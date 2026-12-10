@@ -92,8 +92,8 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - ✅ Prototype page: sample photos get file names; "Order" dropdown (By file name / Free); photo numbers drawn on the rectangles; slider for the file-order weight
 - **STOP**:
   - ✅ run `npm test`: all layout tests pass
-  - 🔲 on `/prototype` with 40 photos, By file name: the numbers roughly run from the top-left to the bottom-right, crop stays under 10%; next seed: a different layout, same rough order; tune the weight and tell Claude the value to keep
-  - 🔲 switch to Free: the numbers are mixed up
+  - ✅ on `/prototype` with 40 photos, By file name: the numbers roughly run from the top-left to the bottom-right, crop stays under 10%; next seed: a different layout, same rough order; tune the weight and tell Claude the value to keep → 0.5 kept (1 doubles the 4-way crossings)
+  - ✅ switch to Free: the numbers are mixed up
 
 ### Task 6: Local rebuild (swap, add, remove)
 - Spec: M36, M37, M38, M28, M55, [layout-algorithm.md](layout-algorithm.md) §6, §9
