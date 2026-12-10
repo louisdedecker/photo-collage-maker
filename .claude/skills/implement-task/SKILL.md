@@ -50,7 +50,8 @@ Follow `CLAUDE.md` and the docs it links to. Load the skill for each kind of wor
 3. Tick the done items 🔲 → ✅ in `docs/tasks.md`. Leave unfinished ones 🔲 and say why.
 4. Update `docs/specs.md` if the task changed or answered something there (open question → ✅).
 5. Update `CLAUDE.md` if the task changed something it describes (status, commands, architecture).
-6. One commit for the task: `Task N: <what it does>`. No secrets, no `.env.local`, no user data.
+6. **Commit automatically, without asking**: one commit for the task, on the current branch, message `Task N: <what it does>`. Stage only the files this task touched (`git add <paths>`, not `git add -A`). No secrets, no `.env.local`, no user data. Don't push.
+   - Checks failing: still commit the work, but say so in the message (`Task N (WIP): …`) and in the report.
 7. Report, then **stop**:
    - what was built
    - checks run, with their result
@@ -66,4 +67,5 @@ Follow `CLAUDE.md` and the docs it links to. Load the skill for each kind of wor
 | "This rule in CLAUDE.md / the spec doesn't apply here" | It does. Ask if it really blocks you. |
 | "I'll add this small extra while I'm here" | Not in the task: note it under Later in the spec. |
 | "Build fails but the feature works" | Not done. Fix it or report it as open. |
+| "I'll ask before committing" | Don't. Commit the task, then report. |
 | "Tests pass, the UI must be fine" | Open it in a browser and look. |

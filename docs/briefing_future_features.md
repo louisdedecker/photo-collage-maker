@@ -1,0 +1,13 @@
+# Future features
+- photo weight: the user clicks a plus or minus button on a photo to increase or decrease its "weight", i.e. its share of the final layout (bigger or smaller frame). Stored per photo in layout.json; the recursive split gives heavier photos a bigger area.
+- blending (next step after the first version):
+    - a "blend" setting, 0 by default (= no blending, sharp edges between photos).
+    - bigger value: photos overlap their neighbours, and their inner edges fade softly into each other (soft fade with a transparency gradient, not a real radial blur). Edges on the outer border of the collage stay sharp.
+    - the overlap uses each photo's own content (photos are scaled up slightly); the layout logic doesn't change, it's drawing-only.
+    - preview (browser) and export (sharp) must look the same.
+- bleed: optional "bleed (mm)" setting for print services that trim the edges. The layout fills the canvas plus the bleed, and the work area shows the trim line.
+- export format chosen by the user (e.g. JPG, PNG, TIFF) and quality.
+- language selection: the user picks the interface language (e.g. English, French). Translations are already in place thanks to i18n (see Technical features).
+- authentication
+  - simple version
+- full undo / redo for swaps and crop adjustments (the first version only has a one-step "Undo arrange").

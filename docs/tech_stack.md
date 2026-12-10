@@ -40,7 +40,7 @@ See [project_methodology.md](project_methodology.md).
 
 | Step | Skill | Why |
 |---|---|---|
-| 1. Analysis | `superpowers:brainstorming` | Settle the big decisions and the "UX suggestions (to validate)" in the briefing. |
+| 1. Analysis | `superpowers:brainstorming` | Settle the big decisions; proposals in the briefing are marked 🔲 until the user validates them (✅). |
 | 2. Spec | `briefing-to-specs` | Write `docs/specs.md` from the briefing. |
 | 3. Plan | `specs-to-tasks` | Turn the spec into `tasks.md`, with small tasks, each ending in a STOP. |
 | 4. Cross-check | `cross-check-tasks` | Spec and tasks agree. |

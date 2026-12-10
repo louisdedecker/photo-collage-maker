@@ -66,7 +66,7 @@ See [tech_stack.md](tech_stack.md).
     - photos keep (close to) their own proportions, trimmed by a few percent where needed so the collage fills the canvas edge to edge (no white gaps)
     - crop position: centred by default; the user can select a photo in the work area and drag the image inside its frame to adjust the crop. The offset is saved in layout.json and used by the export.
     - the layout must look organic: no visible grid, no regular rows or columns. Photo sizes and placement follow the actual shape of each image.
-    - approach: the canvas is split recursively (horizontal and vertical cuts) until each photo has its own frame; cuts are chosen so each frame is close to its photo's proportions. Frames of mixed sizes, packed edge to edge, avoiding long straight lines and 4-way crossings. No tilting or scattering. Details: docs/layout-algorithm.md
+    - approach: the canvas is split recursively (horizontal and vertical cuts) until each photo has its own frame; cuts are chosen so each frame is close to its photo's proportions. Frames of mixed sizes, packed edge to edge, avoiding long straight lines and 4-way crossings. No tilting or scattering. Details: [layout-algorithm.md](layout-algorithm.md)
     - photo sizes: decided by the app from each photo's shape; every photo gets roughly the same area.
     - order: free. Auto-arrange chooses the order that fits best; import order doesn't matter.
     - Auto-arrange button: the only action that rebuilds the whole layout. Otherwise the layout stays stable and only changes through the user's actions.
@@ -79,20 +79,20 @@ See [tech_stack.md](tech_stack.md).
   - creates export of image (sharp, from the originals, see export option)
 
 # Design
-- ✅ look and feel: minimalist, light theme. It's a tool: the interface stays neutral and quiet, the photos are the only colourful part.
-- ✅ component library: [shadcn/ui](https://ui.shadcn.com/) (Radix + Tailwind), icons from [lucide](https://lucide.dev/)
-- ✅ colours (proposed by Claude, can be changed)
+- look and feel: minimalist, light theme. It's a tool: the interface stays neutral and quiet, the photos are the only colourful part.
+- component library: [shadcn/ui](https://ui.shadcn.com/) (Radix + Tailwind), icons from [lucide](https://lucide.dev/)
+- colours
   - base: shadcn/ui "neutral" theme: white background, light grey panels (#fafafa), thin grey borders (#e5e5e5), near-black text (#0a0a0a)
   - primary buttons (Export, Arrange): near-black, white text
   - accent: blue #2563eb, used only for interaction: drag highlight on the target photo, selected photo outline, crop mode, focus rings
   - warning: amber #d97706 (low-resolution icon)
   - destructive: red #dc2626 (delete photo / project)
   - the work area background is white; the collage gets a very soft shadow so its edges are visible
-- ✅ typography
+- typography
   - [Geist Sans](https://vercel.com/font) (default font of new Next.js projects) for the interface
   - Geist Mono for numbers that must line up: dimensions, DPI, photo counter (42 / 100)
   - compact tool sizes: 14px base, 12px for secondary labels, 16px semibold for the project name; no large headings
-- ✅ references (the feel to aim for)
+- references (the feel to aim for)
   - Figma (light mode): a quiet frame of tools around a central canvas
   - Linear: dense, calm, keyboard-friendly, little colour
   - Vercel dashboard: neutral greys, thin borders, Geist typography
@@ -105,8 +105,8 @@ See [tech_stack.md](tech_stack.md).
   - numbers and units (cm, px, dpi) formatted through the i18n library too
   - later: user selects the language (see Future features)
 
-# UX suggestions (to validate)
-Proposals from Claude, not decided yet.
+# UX details
+- Proposals from Claude, validated by the user.
 
 ## Home screen
 ```
@@ -120,7 +120,7 @@ Proposals from Claude, not decided yet.
 ```
 - list of the folders in /projects/, names only (no thumbnails), most recently modified first; click to open.
 - "New project" opens the settings form: name, size (px or cm), DPI, preset picker.
-- per project (menu "⋯"): rename, duplicate, delete (with confirmation).
+- per project (menu "⋯"): rename, delete (with confirmation).
 - saved presets live in one shared file, /projects/presets.json, available to every project.
 
 ## Project screen
@@ -173,13 +173,3 @@ Behaviour:
 - low-resolution warning: if a photo's frame at export size needs more pixels than the original has (at the chosen DPI), mark it with a small warning icon.
 - export: progress indicator, then "done" with the file name and a button to open/download it.
 
-# Future features
-- photo weight: the user clicks a plus or minus button on a photo to increase or decrease its "weight", i.e. its share of the final layout (bigger or smaller frame). Stored per photo in layout.json; the recursive split gives heavier photos a bigger area.
-- blending (next step after the first version):
-  - a "blend" setting, 0 by default (= no blending, sharp edges between photos).
-  - bigger value: photos overlap their neighbours, and their inner edges fade softly into each other (soft fade with a transparency gradient, not a real radial blur). Edges on the outer border of the collage stay sharp.
-  - the overlap uses each photo's own content (photos are scaled up slightly); the layout logic doesn't change, it's drawing-only.
-  - preview (browser) and export (sharp) must look the same.
-- bleed: optional "bleed (mm)" setting for print services that trim the edges. The layout fills the canvas plus the bleed, and the work area shows the trim line.
-- export format chosen by the user (e.g. JPG, PNG, TIFF) and quality.
-- language selection: the user picks the interface language (e.g. English, French). Translations are already in place thanks to i18n (see Technical features).

@@ -11,6 +11,14 @@ We follow the order of [GitHub Spec Kit](https://github.com/github/spec-kit)'s s
   - other docs the briefing or `CLAUDE.md` link to (tech stack, algorithm notes, …).
 - Project rules live in `./CLAUDE.md`; project skills in `./.claude/skills/`.
 
+## Validation marks in the briefing
+
+- Every proposal in `docs/briefing.md` that the user hasn't decided yet is marked 🔲 (not validated).
+- Once the user validates it, it becomes ✅ (validated).
+- Items the user wrote themselves need no mark: they are decided.
+- Never write "to validate", "suggestion" or "proposed" as a status: use the marks.
+- Step 2 (Spec) stops on every 🔲 item and asks the user to validate it, change it or drop it before writing the spec.
+
 ## Steps
 
 1. **Analysis** (Spec Kit's `constitution`): understand the problem and make the big decisions.
@@ -26,7 +34,7 @@ The principles in the spec and the rules in `CLAUDE.md` take the place of Spec K
 
 ## Skills
 
-Each step skill reads `CLAUDE.md` and this file first, does its step, asks for approval, makes one commit, then stops.
+Each step skill reads `CLAUDE.md` and this file first, does its step, asks for approval, makes one commit, then stops. Exception: `/implement-task` commits automatically when the task is done, without asking; the user tests at the STOP afterwards.
 
 ### Step skills (in `./.claude/skills/`)
 

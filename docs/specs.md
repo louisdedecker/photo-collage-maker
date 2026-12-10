@@ -1,0 +1,300 @@
+# Specs — Photo Collage Maker
+
+Source: [briefing.md](briefing.md), plus the answers given during step 2 (marked *(answer)*).
+
+## 1. Goal
+
+- Turn a set of photos (a folder, or files dragged onto the page) into one photo collage that fills a canvas edge to edge.
+- The app chooses the layout and the order: photos sit side by side in frames of mixed sizes, close to their own proportions, with a little cropping and an organic look (no visible grid).
+- The result is exported as one full-size JPG, ready for print (e.g. a 64 × 48 cm puzzle at 300 dpi).
+- User: one person, using the app locally for personal projects.
+
+## 2. Principles
+
+- **Layout is the app's job**: the user never places photos by hand. They can swap photos, adjust a crop, add or remove photos, and re-run Auto-arrange.
+- **Stable layout**: only Auto-arrange rebuilds the whole layout. Every other action changes only the area around the affected photos, and the rest of the collage doesn't move.
+- **Proportions first**: each photo keeps (close to) its own proportions; cropping stays small (normally under 3%, target limit ~10%) and is centred by default.
+- **Edge to edge**: the collage always fills the canvas: no white gaps, no gap between photos, no margin or border.
+- **Organic look**: no regular rows or columns, no long straight lines through the collage, no points where four frames meet. No tilting or scattering.
+- **Equal weight**: every photo gets roughly the same area.
+- **Originals untouched**: imported photos are stored unchanged (except HEIC, converted to JPG on import). The browser only shows lightweight thumbnails; the export uses the originals.
+- **Preview = export**: the layout is stored as fractions of the canvas (not pixels), so the on-screen preview and the full-size export draw exactly the same thing, crops included.
+- **Files, not a database**: everything is saved as files under `/projects/`, one folder per project, plus one shared presets file. All file access goes through one storage layer, so it can move to cloud storage later.
+- **Runs locally, stays hostable**: nothing may depend on the app running on the user's own machine (e.g. no "open in Finder").
+- **Autosave**: every change is saved immediately. There is no Save button.
+- **Limits in configuration**: the max number of photos per project (100) is set in the environment configuration, not in the code.
+- **Translatable interface**: English only for now, but every interface text, number and unit (cm, px, dpi) goes through translation files, never written directly in the interface.
+- **Quiet tool**: minimalist light theme, neutral greys, the photos are the only colourful part (see Design in the briefing).
+
+## 3. Requirements
+
+### Must
+
+| # | Feature | Details |
+|---|---|---|
+| M1 | Project list | Home screen lists the project folders in `/projects/`, names only, most recently modified first. Click opens the project. |
+| M2 | New project | "New project" opens the settings form (name, size, unit, DPI, preset picker); saving creates the project folder with `settings.json` and empty `sources/`, `thumbnails/`, `exports/`. |
+| M3 | Project name rules | Name is required, unique among projects, and may not contain `/ \ : * ? " < > \|`; otherwise a message explains why. *(answer)* |
+| M4 | Rename project | From the "⋯" menu; renames the project folder, same rules as M3. *(answer)* |
+| M6 | Delete project | From the "⋯" menu, after a confirmation; removes the project folder. |
+| M7 | Size in px or cm | Export size is set as width × height in pixels or centimetres (unit picked from a dropdown). |
+| M8 | DPI | DPI is set per project. In cm, export pixels = cm ÷ 2.54 × DPI. The DPI is written into the exported file. |
+| M9 | Default presets | Two presets ship by default: "Puzzle landscape" 64 × 48 cm, 300 dpi and "Puzzle portrait" 48 × 64 cm, 300 dpi. *(answer)* |
+| M10 | Save preset | The user saves the current name / size / DPI as a preset in the shared presets file; it is then available in every project. |
+| M11 | Delete preset | The user can delete a preset (default ones included). *(answer)* |
+| M12 | Apply preset | Picking a preset fills size, unit and DPI in the settings form. |
+| M13 | Edit settings | The "Settings" section of the left pane edits name, size, unit, DPI and preset; changes are saved immediately. |
+| M14 | Ratio change | If a layout exists and a settings change alters the canvas ratio, a dialog asks [Re-arrange] [Cancel]. Re-arrange keeps the change and runs Auto-arrange; Cancel reverts the change. *(answer)* |
+| M14b | Same-ratio change | A size change that keeps the ratio (e.g. 64 × 48 → 32 × 24 cm), or a DPI change, keeps the layout as it is: the change is saved and the low-resolution warnings are updated. No dialog. *(answer)* |
+| M15 | Import by drop | Photos can be dropped on the drop zone in the left pane (and on the big drop zone of an empty project). |
+| M16 | Import by picker | Clicking the drop zone opens a file picker that accepts files or a whole folder. |
+| M17 | Folder import | A dropped or picked folder imports the photos in it and in its subfolders. *(answer)* |
+| M18 | Accepted formats | JPG, PNG, WebP, HEIC are imported. Other files are skipped, with a message giving the number skipped. *(answer)* |
+| M19 | HEIC conversion | HEIC photos are converted to JPG (quality 95) on import; the JPG is what is stored. |
+| M20 | EXIF orientation | Photos are shown, laid out and exported according to their EXIF orientation. |
+| M21 | What import stores | For each photo: the original in `sources/`, a thumbnail (~800 px long side) in `thumbnails/`, and its real width and height (after orientation). |
+| M22 | Import progress | A progress bar "Importing 12 / 40…" shows in the left pane during import. |
+| M23 | Duplicate names | If a photo's stored name already exists in the project, the app asks for that file: [Overwrite] or [Ignore]. One question per duplicate file. Names are compared after HEIC conversion (`IMG_1.heic` is stored as `IMG_1.jpg`). *(answer)* |
+| M23b | Same name in one drop | If two photos in one drop have the same stored name (e.g. from two subfolders, or `IMG_1.heic` next to `IMG_1.jpg`), the later one is renamed with a number, e.g. `IMG_1-2.jpg`, without asking. *(answer)* |
+| M24 | Photo limit | A project holds at most 100 photos (configurable). If a drop would go over the limit, nothing from that drop is imported and a message says how many still fit, e.g. "Only 10 more photos fit (limit 100). This drop has 25." *(answer)* |
+| M25 | Photo counter | The left pane shows the count against the limit, e.g. "42 / 100". |
+| M26 | Source pane grid | All imported photos show as a scrollable grid of thumbnails in the left pane. |
+| M27 | Source hover | Hovering a thumbnail in the source pane highlights that photo's frame in the collage and shows a × button. |
+| M28 | Remove photo | × asks for a confirmation, then deletes the original and thumbnail and removes the photo from the layout (local rebuild, M37). It cannot be undone. *(answer)* |
+| M29 | Offer to arrange | After the first import, or when photos are added while there is no layout, a dialog asks "Arrange 40 photos automatically?" [Arrange] [Later]. |
+| M30 | Later | "Later" leaves an empty canvas at the project ratio in the work area; Auto-arrange in the top bar is the way to build the layout. *(answer)* |
+| M31 | Auto-arrange | The Auto-arrange button builds a new layout for all photos, choosing order and frames. Import order doesn't matter. Each click may give a different result. It is the only action that rebuilds the whole layout. |
+| M32 | Layout fills canvas | The layout fills the canvas exactly, edge to edge, with no gap between frames and no empty space. |
+| M33 | Layout proportions | Each frame is close to its photo's proportions; the cropping needed is normally under 3% and aims to stay under ~10% per photo. |
+| M34 | Layout equal areas | Photos get roughly the same area. |
+| M35 | Layout organic | No regular rows or columns: the layout avoids points where four frames meet and long straight lines across several frames. |
+| M36 | Swap | Dragging a photo onto another highlights the target (blue outline); dropping swaps the two photos. Only the small group of frames around each swapped photo is rebuilt (cut directions may flip); the rest of the collage doesn't move. Frames animate to their new positions. |
+| M37 | Local rebuild | After a swap, add or remove, if a photo in the rebuilt group would be cropped above ~10%, the rebuild widens step by step to a bigger group, up to the whole layout as a last resort. |
+| M38 | Add to existing layout | Photos imported while a layout exists are placed by a local rebuild (M37), not by a full re-arrange. |
+| M39 | Over-crop warning | If a photo still needs more than ~10% cropping (e.g. very few photos, extreme panorama), the layout is made anyway and the photo gets a warning icon showing its crop %. *(answer)* |
+| M40 | Crop mode | Double-clicking a photo enters crop mode: the full photo shows faded outside its frame and can be dragged inside it. Enter or a click outside finishes. The frame is always fully covered (no gap). |
+| M41 | Crop saved | The crop position is saved in the layout and used by the export. Default crop is centred. |
+| M42 | Work area | Shows the collage drawn from thumbnails, centred on a white background with a white margin and a very soft shadow, fit to the screen by default. |
+| M43 | Zoom | Zoom out [−], zoom level, zoom in [+] and [Fit] at the bottom right of the work area. |
+| M44 | Low-resolution warning | If a photo's frame at export size needs more pixels than the original has at the chosen DPI, a ⚠ icon shows on the photo in the collage and in the source pane, with the tooltip "Only 180 dpi at this size" (actual value). |
+| M45 | Undo Auto-arrange | After Auto-arrange, an "Undo arrange" button in the top bar (also Cmd+Z) restores the previous layout, one step only, no redo. It stays available until the next change to the project (swap, crop, import, removal, settings) or until the project is closed or reloaded. Swaps, crops, imports and removals have no undo. *(answer)* |
+| M46 | Autosave | Every change (swap, crop, settings, import, removal, arrange) is saved immediately. The status bar shows "Saved". |
+| M47 | Export | The Export button builds the collage on the server from the originals (not thumbnails), at the full pixel size and DPI from the settings. |
+| M48 | Export format | JPG, quality 95, sRGB, DPI written into the file; only the collage, no margin, no border, no gap between photos. |
+| M49 | Export file name | Saved in `exports/` as `exported_[date]_[time].jpg`, e.g. `exported_2026-12-10_14-32.jpg`; earlier exports are kept. *(answer)* |
+| M50 | Export progress | The Export button turns into a progress bar, then shows "Exported exported_2026-12-10_14-32.jpg" with a [Download] button that downloads the file through the browser. *(answer)* |
+| M51 | Last export | The status bar shows the last export's file name. |
+| M52 | Export disabled | Export is unavailable while the project has no layout. |
+| M53 | English UI via translations | All interface texts, numbers and units come from the English translation file. |
+| M54 | Empty home screen | With no projects, the home screen shows "No projects yet" and a [+ New project] button. *(answer)* |
+
+### Should
+
+| # | Feature | Details |
+|---|---|---|
+| S1 | Look and feel | Follows the briefing's Design section: neutral light theme, blue accent only for interaction, amber for warnings, red for destructive actions, Geist Sans / Geist Mono, compact sizes (14 px base). |
+| S2 | Numbers in mono | Dimensions, DPI and the photo counter use the monospace font so they line up. |
+| S3 | Top bar summary | The top bar shows the size and DPI summary, e.g. "64×48 cm · 300 dpi". |
+
+## 4. Screens
+
+### Home screen
+
+```
+┌──────────────────────────────────────────┐
+│  Photo Collage Maker      [+ New project]│
+├──────────────────────────────────────────┤
+│  Summer 2026                          ⋯  │
+│  Grandma 80                           ⋯  │
+│  ...                                     │
+└──────────────────────────────────────────┘
+
+ no projects yet:
+┌──────────────────────────────────────────┐
+│  Photo Collage Maker      [+ New project]│
+├──────────────────────────────────────────┤
+│                                          │
+│             No projects yet              │
+│             [+ New project]              │
+│                                          │
+└──────────────────────────────────────────┘
+```
+
+#### Content
+
+- Title "Photo Collage Maker".
+- List of projects (names only), most recently modified first (M1).
+- A "⋯" menu on each project row.
+
+#### Actions
+
+- **[+ New project]** (click) → opens the settings form in "new project" mode (M2).
+- **Project name** (click) → opens the project screen (M1).
+- **⋯** (click) → opens the project menu:
+  - **Rename** → asks for a new name, checked with the name rules; renames the project folder (M3, M4).
+  - **Delete** → confirmation dialog, then the project folder is removed (M6).
+- **[+ New project]** in the empty state (click) → same as the top button (M54).
+
+#### States and messages
+
+- No projects: centred "No projects yet" and [+ New project] (M54).
+- Rename errors: empty name, name already used, forbidden characters `/ \ : * ? " < > |` (M3).
+- Delete confirmation: asks to confirm deleting the project and its photos (M6).
+
+### Settings form
+
+Used in two places: "New project" (as a dialog) and the "Settings" section of the project screen's left pane.
+
+```
+┌───────────────────────────────────────┐
+│ Name      [Summer 2026             ]  │
+│ Preset    [Puzzle landscape       ▾]  │
+│ Size      [64   ] × [48   ]  [cm ▾]   │
+│ DPI       [300  ]                     │
+│ [Save as preset]                      │
+│                                       │
+│              (new project only)       │
+│                     [Cancel] [Create] │
+└───────────────────────────────────────┘
+```
+
+#### Content
+
+- Name, preset picker, width, height, unit (px / cm), DPI (M7, M8).
+- The preset list holds the shared presets, starting with "Puzzle landscape" 64 × 48 cm, 300 dpi and "Puzzle portrait" 48 × 64 cm, 300 dpi (M9).
+
+#### Actions
+
+- **Preset picker** (select) → fills size, unit and DPI from the preset (M12).
+- **Delete preset** (in the picker) → removes the preset from the shared list, default ones included (M11).
+- **[Save as preset]** (click) → saves the current size, unit and DPI as a new shared preset under a name (M10).
+- **Unit dropdown** (select) → switches the size between px and cm (M7).
+- **[Create]** (new project only, click) → checks the name rules, creates the project folder and opens the project screen (M2, M3).
+- **[Cancel]** (new project only, click) → closes the form, nothing is created.
+- **Any field** (in the project's Settings section) → saved immediately (M13, M46); a ratio change with a layout first asks [Re-arrange] [Cancel] (M14).
+
+#### States and messages
+
+- Name errors: empty, already used, forbidden characters (M3).
+- Ratio change with an existing layout: dialog [Re-arrange] [Cancel] (M14).
+  - **[Re-arrange]** → keeps the change and runs Auto-arrange.
+  - **[Cancel]** → reverts the change.
+- Same-ratio size or DPI change: no dialog, layout kept, low-resolution warnings updated (M14b).
+
+### Project screen
+
+```
+┌────────────────────────────────────────────────────────────────────────────────────┐
+│ ← Projects  Summer 2026  64×48 cm · 300 dpi [Undo arrange] [Auto-arrange] [Export] │
+├────────────────────┬───────────────────────────────────────────────────────────────┤
+│ ▸ Settings         │                                                               │
+│                    │     ┌───────────────────────────────────────┐                 │
+│ Photos  42 / 100   │     │                                       │                 │
+│ ┌────────────────┐ │     │                                       │                 │
+│ │  Drop photos   │ │     │          collage (thumbnails)         │                 │
+│ │     here       │ │     │                                       │                 │
+│ └────────────────┘ │     │                                       │                 │
+│ [▢][▢][▢]          │     │                                       │                 │
+│ [▢][▢][▢]          │     └───────────────────────────────────────┘                 │
+│ [▢][▢] ⚠           │                                          [−] 100% [+] [Fit]   │
+│   (scrolls)        │                                                               │
+├────────────────────┴───────────────────────────────────────────────────────────────┤
+│ Saved · last export: exported_2026-12-10_14-32.jpg                                 │
+└────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### Content
+
+- **Top bar**: ← Projects, project name, size and DPI summary (S3), [Undo arrange] (only right after an Auto-arrange), [Auto-arrange], [Export].
+- **Left pane** (fixed width, ~280 px):
+  - "Settings" collapsible section: the settings form (see above).
+  - Photo counter "42 / 100" (M25).
+  - Drop zone "Drop photos here" (M15).
+  - Thumbnail grid of all photos, scrollable (M26); ⚠ on low-resolution photos (M44).
+- **Work area** (right): the collage drawn from thumbnails, centred, white background, soft shadow, fit to screen (M42). Zoom controls bottom right (M43).
+- **Status bar**: "Saved" indicator (M46) and the last export file name (M51).
+
+#### Actions
+
+- Top bar:
+  - **← Projects** (click) → back to the home screen.
+  - **[Undo arrange]** (click, or Cmd+Z) → restores the layout from before the last Auto-arrange; one step only (M45).
+  - **[Auto-arrange]** (click) → builds a new layout for all photos (M31).
+  - **[Export]** (click) → exports the collage (M47–M50); unavailable without a layout (M52).
+- Left pane:
+  - **▸ Settings** (click) → opens / closes the settings section.
+  - **Drop zone** (drop files or a folder) → imports the photos (M15, M17).
+  - **Drop zone** (click) → opens a file or folder picker, then imports (M16).
+  - **Thumbnail** (hover) → highlights the photo's frame in the collage and shows × (M27).
+  - **×** on a thumbnail (click) → confirmation, then removes the photo (M28).
+- Work area:
+  - **Big drop zone** (empty project; drop or click) → same as the left-pane drop zone (M15, M16).
+  - **Photo** (drag onto another photo) → swap, with local rebuild (M36, M37).
+  - **Photo** (double-click) → crop mode (M40).
+  - **Photo in crop mode** (drag) → moves the photo inside its frame; the frame stays covered (M40, M41).
+  - **Enter** or **click outside** (crop mode) → ends crop mode (M40).
+  - **[−] / [+]** (click) → zoom out / in (M43).
+  - **[Fit]** (click) → fits the collage to the screen (M43).
+- Dialogs:
+  - **[Arrange]** in "Arrange 40 photos automatically?" → runs Auto-arrange (M29).
+  - **[Later]** → closes the dialog, the canvas stays empty (M30).
+  - **[Overwrite]** in the duplicate-name dialog → replaces the existing photo with the new one (M23).
+  - **[Ignore]** → skips this file (M23).
+  - **[Download]** after an export → downloads the JPG through the browser (M50).
+
+#### States and messages
+
+- Empty project: big drop zone "Drop photos or a folder here".
+- Import: progress bar "Importing 12 / 40…" in the left pane (M22).
+- After the first import (or adding with no layout): "Arrange 40 photos automatically?" [Arrange] [Later] (M29).
+- No layout yet ("Later"): empty canvas at the project ratio; Export unavailable (M30, M52).
+- Duplicate name: per file, "[name] already exists." [Overwrite] [Ignore] (M23).
+- Skipped files: "3 files skipped (not a supported photo)." (M18)
+- Limit reached: the drop is refused, "Only 10 more photos fit (limit 100). This drop has 25." (M24)
+- Remove photo: confirmation dialog, then removal, not undoable (M28).
+- Swap drag: target photo gets a blue outline; on drop, frames animate to their new positions (M36).
+- Crop mode: full photo faded outside its frame (M40).
+- Low resolution: ⚠ icon, tooltip "Only 180 dpi at this size" (M44).
+- Over-crop: warning icon with the crop %, e.g. "Cropped 14%" (M39).
+- Export: button → progress bar → "Exported exported_2026-12-10_14-32.jpg" [Download] (M50).
+- Saved: "Saved" in the status bar after each change (M46).
+
+## 5. Data
+
+All data lives under `/projects/`:
+
+- `/projects/presets.json`: saved presets shared by all projects (name, width, height, unit, DPI). Starts with the two puzzle presets.
+- `/projects/[projectName]/` (folder name = project name):
+  - `settings.json`: name, width, height, unit (px / cm), DPI.
+  - `layout.json`: the layout tree (which photos are side by side or stacked), and for each photo its frame (x, y, width, height as fractions of the canvas) and crop position (cropX, cropY, 0.5 = centred). Also each photo's real width and height, needed for the layout. *(see [layout-algorithm.md](layout-algorithm.md) §7)*
+  - `sources/`: the originals, untouched (HEIC stored as the converted JPG).
+  - `thumbnails/`: one preview per photo, ~800 px on the long side. The browser only loads these.
+  - `exports/`: `exported_[date]_[time].jpg` files.
+- The layout before the last Auto-arrange (for Undo arrange): in memory only, not stored.
+
+## 6. Limits and edge cases
+
+- Max 100 photos per project (configurable); a drop that would go over the limit is refused as a whole, with a message giving how many still fit.
+- Duplicate name on import: asked per file, Overwrite or Ignore. Same name twice in one drop: the later one is renamed (`-2`, `-3`, …).
+- HEIC name clash: compared on the converted `.jpg` name, same rules as any duplicate.
+- Unsupported files (also inside dropped folders and subfolders): skipped, with a count.
+- HEIC: converted to JPG on import.
+- EXIF orientation: applied before width / height are recorded.
+- Very few photos or extreme shapes: the layout is still made; photos cropped above ~10% get a warning.
+- Low resolution: warning only, export still allowed.
+- Ratio change with a layout: re-arrange or cancel; a layout never sits on a canvas of another shape. Same-ratio size or DPI change: layout kept, warnings updated.
+- No layout yet: empty canvas, Export unavailable.
+- Removing a photo: confirmed, permanent, local rebuild.
+- Project name: unique, non-empty, no forbidden characters.
+- Exports never overwrite each other (time in the file name).
+- Undo arrange: one step only; a re-arrange triggered by a size / ratio change (M14) can't be undone, since the old layout doesn't fit the new canvas.
+
+## 7. Open questions
+
+- ✅ Two photos with the same name in one drop → the later one is renamed (M23b).
+- ✅ HEIC name clash → same rules as any duplicate, on the converted name (M23, M23b).
+- ✅ Drop over the limit → the whole drop is refused (M24).
+- ✅ Same-ratio size or DPI change → layout kept, no dialog (M14b).
+- ✅ Duplicate project → dropped, not in the app.
+- ✅ Home screen with no projects → "No projects yet" + [+ New project] (M54).
+- 🔲 Pinwheel block against the first full-canvas cut ([layout-algorithm.md](layout-algorithm.md) §5): decided after the layout prototype. If the line is visible, it becomes a Must; otherwise it is dropped from this version. Doesn't block step 3.
