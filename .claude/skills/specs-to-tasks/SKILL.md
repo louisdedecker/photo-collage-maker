@@ -59,7 +59,10 @@ Follow the md styling in `CLAUDE.md` (bullets, 🔲/✅). Shape:
 - Every item says what gets built, not "work on X". Tests are their own items.
 - Tests are mostly unit tests (Vitest), on the logic behind a feature. Add an `E2E test` item only to the task that builds a main flow (home, import, swap, crop, export): one per flow.
 - A task is small enough for one run and one commit: a few items, one STOP.
-- The STOP is something the user can test by hand: open this, click that, see this. One 🔲 bullet per step; only the user's test turns it ✅ (`/implement-task` asks them).
+- The STOP is written so the user can read it and test it by hand: open this, click that, see this. One 🔲 bullet per step.
+  - `/implement-task` runs each step it can with Playwright; a step the run covers exactly turns ✅ with an `(E2E: …)` mark, and the text stays.
+  - Only steps an E2E run can't cover go to the user (`/implement-task` asks them): how something looks, how it feels to use, real photos from a phone, the quality of an export.
+  - Prefer steps an E2E run can check (visible text, the URL, files on disk); add a by-hand step only where a person's judgement is the point.
 - Last section: **After the line** with the Shoulds.
 
 ## Rules

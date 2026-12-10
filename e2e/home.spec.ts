@@ -110,6 +110,9 @@ test("New project: name rules, then Create makes the folder and opens the projec
   await expect(page.getByRole("heading", { name: "Test" })).toBeVisible();
   expect(await listProjectFolders()).toEqual(["Summer", "Test"]);
   expect((await readdir(projectPath("Test"))).sort()).toEqual(["exports", "settings.json", "sources", "thumbnails"]);
+  for (const folder of ["exports", "sources", "thumbnails"]) {
+    expect(await readdir(join(projectPath("Test"), folder))).toEqual([]);
+  }
   const settings = JSON.parse(await readFile(join(projectPath("Test"), "settings.json"), "utf8"));
   expect(settings).toEqual({
     name: "Test",

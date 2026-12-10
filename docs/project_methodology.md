@@ -34,7 +34,7 @@ The principles in the spec and the rules in `CLAUDE.md` take the place of Spec K
 
 ## Skills
 
-Each step skill reads `CLAUDE.md` and this file first, does its step, asks for approval, makes one commit, then stops. Exception: `/implement-task` commits automatically when the task is done, without asking; the user tests at the STOP afterwards.
+Each step skill reads `CLAUDE.md` and this file first, does its step, asks for approval, makes one commit, then stops. Exception: `/implement-task` commits automatically when the task is done, without asking; the user tests at the STOP afterwards, but only the STOP steps an E2E test can't cover (the others are ticked ✅ with an `(E2E: …)` mark).
 
 ### Step skills (in `./.claude/skills/`)
 

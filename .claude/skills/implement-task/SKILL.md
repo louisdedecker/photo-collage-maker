@@ -51,12 +51,14 @@ Follow `CLAUDE.md` and the docs it links to. Load the skill for each kind of wor
 2. Run whatever part of the STOP you can run yourself (scripts, `curl`, the app with the `run` skill). Name the parts only the user can check.
    - **Command-only STOP step** (a command and its expected result, e.g. "run `npm test`: storage tests pass"): run it yourself and read the output. It passes → tick it ✅ yourself. The user doesn't need to repeat it.
    - **A task that changes the UI is checked with Playwright before the report**, not only with unit tests: write the STOP's steps as a Playwright script, run it, take screenshots and look at them.
+   - **STOP step covered by E2E**: the Playwright run does exactly what the step says (same clicks, same input) and checks exactly what it says to see (text, URL, files on disk), and it passes → tick it ✅ yourself and keep the step's text so the user can still read it, with where it was checked in front: `✅ (E2E: e2e/home.spec.ts) click …` for a kept test, `✅ (Playwright, not kept) click …` for a scratchpad script.
+   - **STOP step only the user can check**: anything that needs a person's eye or hands, e.g. how a layout or crop looks, how drag and drop feels, real photos from a phone (HEIC, rotation), the quality of an exported image, or a step the E2E run can't do or can only do in part. Leave it 🔲 for the user.
    - **Main flow** (home, import, swap, crop, export): keep the script as a test in `e2e/`, so `npm run e2e` catches regressions later.
    - **Run only this task's E2E test** (`npx playwright test e2e/<file>`), not the whole suite. The full `npm run e2e` runs once, at the last task of a feature section.
    - **Anything else**: run the script from the scratchpad and throw it away; don't add it to `e2e/`.
    - **Flaky test** (e.g. dnd-kit drag, folder drop): if it can't be made stable quickly, simplify it or delete it, and check that part by hand instead. Say so in the report.
    - Playwright can't run: say so in the report, don't skip it silently.
-3. Tick the done items 🔲 → ✅ in `docs/tasks.md`. Leave unfinished ones 🔲 and say why. **Leave the other STOP steps 🔲**: only the user's test ticks them (see "After the report"). Command-only steps you ran and passed are ✅ (step 2).
+3. Tick the done items 🔲 → ✅ in `docs/tasks.md`. Leave unfinished ones 🔲 and say why. Command-only steps and steps covered by E2E that passed are ✅ (step 2). **Leave the other STOP steps 🔲**: only the user's test ticks them (see "After the report").
 4. Update `docs/specs.md` if the task changed or answered something there (open question → ✅).
    - **Notes for later**: something a later task or the user must act on (e.g. a rule you added that a later screen has to show) → one line under this task in `docs/tasks.md`: `- ➡️ Task M: <what to do> (<spec id or section>)`, or `- ➡️ User: …`. Point to the spec, don't copy the rule. Only notes that ask for an action: plain information stays in the report and the commit message.
 5. Update `CLAUDE.md` if the task changed something it describes (status, commands, architecture).
@@ -65,7 +67,7 @@ Follow `CLAUDE.md` and the docs it links to. Load the skill for each kind of wor
 7. Report, then **stop**:
    - what was built
    - checks run, with their result
-   - the STOP steps you ran yourself, with their output (e.g. "`npm test`: 14 storage tests pass")
+   - the STOP steps you ran yourself, with their output (e.g. "`npm test`: 14 storage tests pass", "`e2e/home.spec.ts`: 2 passed")
    - the STOP steps left for the user to test, copied from `docs/tasks.md`; none left → say "STOP checked, nothing for you to test"
    - anything skipped or open
 
@@ -73,7 +75,7 @@ Follow `CLAUDE.md` and the docs it links to. Load the skill for each kind of wor
 
 The task is done only when every STOP step is ✅.
 
-- **Every STOP step was command-only and passed**: they're already ✅ in the task commit. Skip this section: say the task is done, then stop.
+- **Every STOP step was command-only or covered by E2E, and passed**: they're already ✅ in the task commit. Skip this section: say the task is done, then stop.
 - Otherwise ask only about the steps still 🔲:
 
 1. Ask the user whether the STOP steps are ok (`AskUserQuestion`: "All ok" / "Some are not ok" / "Not tested yet"). For "Some are not ok", ask which steps fail.
@@ -113,7 +115,8 @@ Open: <anything skipped, WIP or the question, or none; ➡️ notes you added to
 | "I'll add this small extra while I'm here" | Not in the task: note it under Later in the spec. |
 | "Build fails but the feature works" | Not done. Fix it or report it as open. |
 | "I'll ask before committing" | Don't. Commit the task, then report. |
-| "My Playwright run passed, I'll tick the STOP" | Only command-only steps (step 2) are ticked by you. The rest only after the user says they're ok. |
+| "My Playwright run passed, I'll tick the STOP" | Tick only the steps it did and checked exactly (step 2), marked `(E2E: …)`. Anything it skipped or can't judge stays 🔲 for the user. |
+| "The E2E covers it, I'll drop the step from tasks.md" | Keep the step's text: the user reads the STOP to know what was checked. Only the ✅ and the `(E2E: …)` mark change. |
 | "The user hasn't answered about the STOP, I'll start the next task" | Ask until every step is ✅ or the user says to stop for now. |
 | "Tests pass, the UI must be fine" | Run the STOP with Playwright and look at the screenshots. |
 | "I'll test this rule with an E2E test" | Logic gets a unit test. E2E is for the main flows only. |
