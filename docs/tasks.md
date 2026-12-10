@@ -10,24 +10,25 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - ✅ Tailwind CSS + shadcn/ui initialised (`npx shadcn@latest init`), lucide-react installed, Geist Sans / Geist Mono wired in the root layout
 - ✅ Libraries installed: next-intl, sharp, heic-convert, zod, zustand, @dnd-kit/core
 - ✅ next-intl set up with `/messages/en.json` (English only); a first text on the start page comes from it
-- ✅ Vitest set up (`npm test`), with one sample test; Playwright set up (`npm run e2e`), with one test that opens the start page
+- ✅ Vitest set up (`npm test`), with one sample test
+- 🔲 Playwright removed (`e2e/`, `playwright.config.ts`, `npm run e2e`, the dependency): no end-to-end tests, see [tech_stack.md](tech_stack.md)
 - ✅ ESLint passes (`npm run lint`)
 - ✅ `.env.example` with `PROJECTS_DIR=./projects` and `MAX_PHOTOS=100`; a config module reads them (with defaults); `projects/` in `.gitignore`
 - ✅ Empty modules for the architecture: `src/lib/storage/` (all file access), `src/lib/layout/` (pure layout engine, no UI, no file access), `src/lib/images/` (sharp: thumbnails, HEIC, export), `src/lib/config.ts`
 - **STOP**:
   - run `npm run dev`, open http://localhost:3000: a page shows a text from `en.json`
-  - run `npm test` and `npm run e2e`: both pass
+  - run `npm test`: it passes
   - run `npm run build` and `npm run lint`: both pass
 
 ## Feature: Screen scaffold
 
 ### Task 2: All screens with placeholder content
 - Spec: §4 Screens (Home screen, Settings form, Project screen), M53
-- 🔲 Home screen: title, [+ New project], a hard-coded list of 3 project names each with a "⋯" menu (Rename, Delete), and the "No projects yet" empty state (toggle via a query param for now)
-- 🔲 Settings form component: name, preset picker, width × height, unit dropdown (px / cm), DPI, [Save as preset]; [Cancel] [Create] in "new project" mode; no logic
-- 🔲 "New project" opens the settings form as a dialog; [Create] goes to a placeholder project screen
-- 🔲 Project screen at `/projects/[name]`: top bar (← Projects, name, size summary placeholder, [Undo arrange], [Auto-arrange], [Export]), left pane ~280 px (collapsible "Settings" with the form, counter "0 / 100", drop zone, empty thumbnail grid), work area with a grey placeholder canvas and zoom controls [−] 100% [+] [Fit] at the bottom right, status bar
-- 🔲 Every visible text comes from `messages/en.json`
+- ✅ Home screen: title, [+ New project], a hard-coded list of 3 project names each with a "⋯" menu (Rename, Delete), and the "No projects yet" empty state (toggle via a query param for now)
+- ✅ Settings form component: name, preset picker, width × height, unit dropdown (px / cm), DPI, [Save as preset]; [Cancel] [Create] in "new project" mode; no logic
+- ✅ "New project" opens the settings form as a dialog; [Create] goes to a placeholder project screen
+- ✅ Project screen at `/projects/[name]`: top bar (← Projects, name, size summary placeholder, [Undo arrange], [Auto-arrange], [Export]), left pane ~280 px (collapsible "Settings" with the form, counter "0 / 100", drop zone, empty thumbnail grid), work area with a grey placeholder canvas and zoom controls [−] 100% [+] [Fit] at the bottom right, status bar
+- ✅ Every visible text comes from `messages/en.json`
 - **STOP**:
   - open the home screen: see the 3 placeholder projects, open a "⋯" menu, see Rename and Delete
   - add the empty-state param: see "No projects yet" and [+ New project]
@@ -94,7 +95,6 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - 🔲 "⋯" → Rename: dialog with the new name, name rule errors shown inline
 - 🔲 "⋯" → Delete: confirmation dialog, then the folder is removed
 - 🔲 Empty state "No projects yet" + [+ New project] when there are no projects
-- 🔲 E2E test: rename with a forbidden character shows the error; delete removes the row
 - **STOP**:
   - with an empty `projects/`: see "No projects yet"
   - create two folders with a `settings.json` by hand (or copy them): both show, newest first
@@ -139,7 +139,6 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - 🔲 Progress bar "Importing 12 / 40…" in the left pane
 - 🔲 Messages: "3 files skipped (not a supported photo)."; "Only 10 more photos fit (limit 100). This drop has 25."
 - 🔲 Status bar shows "Saved" after the import is stored
-- 🔲 E2E test: drop a folder with photos and a .txt, see the progress and the skipped message
 - **STOP**:
   - open an empty project: see "Drop photos or a folder here"
   - drop a folder with subfolders of photos and one .txt: the progress bar counts up, "1 file skipped" shows, files are in `sources/` and `thumbnails/`
@@ -200,7 +199,6 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - Spec: M36, M37
 - 🔲 Drag a photo onto another with dnd-kit; the target gets a blue outline
 - 🔲 Drop: `swapPhotos` with local rebuild, frames animate to their new positions, saved
-- 🔲 E2E test: drag one frame onto another, both photos changed place
 - **STOP**: drag a portrait photo onto a landscape one: blue outline on hover, on drop the two swap with an animation, the far side of the collage doesn't move
 
 ### Task 20: Over-crop warning
@@ -213,7 +211,6 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - 🔲 Double-click a photo: crop mode, the full photo shows faded outside its frame
 - 🔲 Drag moves the photo inside the frame, clamped so the frame stays covered
 - 🔲 Enter or a click outside ends crop mode; cropX / cropY saved to `layout.json`
-- 🔲 E2E test: double-click, drag, Enter, reload, crop kept
 - **STOP**: double-click a photo, drag it: it can't leave a gap; press Enter: saved; reload: the crop is kept
 
 ## Feature: Project settings
@@ -250,7 +247,6 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - 🔲 [Export] turns into a progress bar, then "Exported exported_2026-12-10_14-32.jpg" with [Download] that downloads the file through the browser
 - 🔲 Status bar shows the last export's file name (latest file in `exports/`)
 - 🔲 [Export] unavailable while there is no layout
-- 🔲 E2E test: export, then download
 - **STOP**:
   - in an arranged 64 × 48 cm 300 dpi project click [Export]: progress, then the message and [Download]
   - download it and open it: 7559 × 5669 px, 300 dpi, same layout and crops as on screen

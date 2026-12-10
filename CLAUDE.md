@@ -12,6 +12,7 @@ This file guides Claude Code when working in this repository.
 ## Status
 
 - ✅ Task 1: project set up (Next.js 16, App Router, `src/`, shadcn/ui, next-intl, Vitest, Playwright).
+- ✅ Task 2: all screens with placeholder content (home `/`, empty state `/?empty`, project `/projects/[name]`).
 - Next.js 16 has breaking changes: read `AGENTS.md` and the docs in `node_modules/next/dist/docs/` before using a framework API. `cacheComponents` is on.
 
 ## Commands
@@ -30,7 +31,8 @@ This file guides Claude Code when working in this repository.
 - `src/lib/layout/`: pure layout engine, no UI, no file access.
 - `src/lib/images/`: sharp / heic-convert (thumbnails, HEIC, export).
 - `src/i18n/request.ts` + `messages/en.json`: every UI text goes through next-intl.
-- `src/components/ui/`: shadcn/ui components (Base UI primitives).
+- `src/components/ui/`: shadcn/ui components. shadcn now ships **Base UI** primitives (not Radix): use the `render` prop instead of `asChild`. For links styled as buttons use `<Link className={buttonVariants(...)}>` (Base UI's Button forces `role="button"`).
+- `src/components/home/`, `src/components/project/`, `src/components/settings/`: screen components (spec §4).
 
 # Md files styling
 - if an item has some sort of status (todo/done), use emoji's 🔲,✅

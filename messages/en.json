@@ -1,5 +1,62 @@
 {
   "App": {
     "title": "Photo Collage Maker"
+  },
+  "Home": {
+    "newProject": "New project",
+    "empty": "No projects yet",
+    "projectsLabel": "Projects",
+    "projectActions": "Actions for {name}",
+    "rename": "Rename",
+    "delete": "Delete"
+  },
+  "Placeholder": {
+    "projects": {
+      "summer": "Summer 2026",
+      "grandma": "Grandma 80",
+      "italy": "Italy road trip"
+    },
+    "presets": {
+      "landscape": "Puzzle landscape",
+      "portrait": "Puzzle portrait"
+    }
+  },
+  "Settings": {
+    "title": "Settings",
+    "newProjectTitle": "New project",
+    "newProjectDescription": "Choose a name and the export size.",
+    "name": "Name",
+    "preset": "Preset",
+    "presetPlaceholder": "Choose a preset",
+    "size": "Size",
+    "width": "Width",
+    "height": "Height",
+    "times": "×",
+    "unit": "Unit",
+    "units": {
+      "px": "px",
+      "cm": "cm"
+    },
+    "dpi": "DPI",
+    "saveAsPreset": "Save as preset",
+    "cancel": "Cancel",
+    "create": "Create"
+  },
+  "Project": {
+    "backToProjects": "Projects",
+    "sizeSummary": "{width}×{height} {unit} · {dpi} dpi",
+    "undoArrange": "Undo arrange",
+    "autoArrange": "Auto-arrange",
+    "export": "Export",
+    "photos": "Photos",
+    "counter": "{count} / {max}",
+    "dropZone": "Drop photos here",
+    "thumbnailsLabel": "Imported photos",
+    "canvasLabel": "Collage",
+    "zoomOut": "Zoom out",
+    "zoomIn": "Zoom in",
+    "zoomLevel": "{percent}%",
+    "fit": "Fit",
+    "saved": "Saved"
   }
 }
