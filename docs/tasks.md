@@ -270,6 +270,7 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - ✅ Photos cropped above ~10% get a warning icon on their frame with "Cropped 14%"
 - **STOP**:
   - ✅ (Playwright, not kept) new project with 2 photos, one of them a panorama, Rearrange: the layout fills the canvas and the over-cropped photo shows the warning with its %
+- ⏱️ Agent time: 3 min
 
 ### Task 21: Crop mode
 - Spec: M40, M41
