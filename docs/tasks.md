@@ -301,6 +301,7 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
   - ✅ (Playwright, not kept) change 64 × 48 to 32 × 24 cm: no dialog, layout kept
   - ✅ (Playwright, not kept) change to 50 × 50 cm: the dialog asks; [Cancel] puts the old value back; [Rearrange] gives a square collage
   - 🔲 switch Layout to Slicing: the collage doesn't change; click [Rearrange]: one line runs across the whole collage; swap two photos: only the area around them changes (the Playwright run checked the first two parts: layout.json unchanged after the switch, an edge-to-edge line after Rearrange; the swap needs your eye)
+- ⏱️ Agent time: 19 min
 
 ### Task 23: Low-resolution warning
 - Spec: M44, M14b
