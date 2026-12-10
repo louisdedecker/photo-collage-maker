@@ -248,7 +248,7 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - ✅ Photos imported while a layout exists are placed with a local rebuild (`addPhotos`), no dialog, saved
 - ✅ Overwritten photo in the layout: crop back to centred; new proportions → local rebuild of its group with the photo pinned to its place (a `replacePhoto` next to `swapPhotos` in `src/lib/layout/rebuild.ts`), saved; same proportions → frame unchanged
 - **STOP**:
-  - 🔲 with an arranged collage, drop 3 more photos: they appear in the collage, most other frames stay where they were; their thumbnails are greyed out like the others (M60)
+  - ✅ with an arranged collage, drop 3 more photos: they appear in the collage, most other frames stay where they were; their thumbnails are greyed out like the others (M60)
   - ✅ (E2E: e2e/collage.spec.ts) with an arranged collage, overwrite a landscape photo with a portrait one of the same name: it stays in its place with a portrait-shaped frame, most other frames stay where they were
 - ⏱️ Agent time: 8 min
 
@@ -259,7 +259,7 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - ✅ E2E test: drag one frame onto another, both photos changed place
 - ✅ After a swap, clear the undo rearrange: call the store's `clearUndo()` (M45, from Task 16)
 - **STOP**:
-  - 🔲 drag a portrait photo onto a landscape one: blue outline on hover, on drop the two swap with an animation, the far side of the collage doesn't move
+  - ✅ drag a portrait photo onto a landscape one: blue outline on hover, on drop the two swap with an animation, the far side of the collage doesn't move
 - ⚠️ **Questions**:
   - ✅ A swapped photo doesn't always land on the other's old place: with 40 mixed photos, about 1 swap in 12 leaves a photo's new frame not touching the other photo's old frame (8 of 87 Pinwheel, 6 of 87 Slicing). The engine keeps the photo at the same place in the tree's leaf order, and a widened group can flip cuts around it (docs/layout-algorithm.md §6). Is that ok, or should a swap keep each photo on (or overlapping) the other's old frame, even if that means more cropping or a wider rebuild? → ok as is
   - ✅ Swaps in a small Pinwheel collage often rebuild the whole canvas: with 20 photos, 11 of 60 swaps moved every frame (40 photos: 1 of 60; Slicing with 20: 1 of 60). The same rule as the Task 17 question (the group widens while a photo would be cropped above ~10%). Is that ok, or should a swap stay more local? → ok as is
@@ -300,7 +300,7 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
   - ✅ (Playwright, not kept) change DPI: saved, no dialog
   - ✅ (Playwright, not kept) change 64 × 48 to 32 × 24 cm: no dialog, layout kept
   - ✅ (Playwright, not kept) change to 50 × 50 cm: the dialog asks; [Cancel] puts the old value back; [Rearrange] gives a square collage
-  - 🔲 switch Layout to Slicing: the collage doesn't change; click [Rearrange]: one line runs across the whole collage; swap two photos: only the area around them changes (the Playwright run checked the first two parts: layout.json unchanged after the switch, an edge-to-edge line after Rearrange; the swap needs your eye)
+  - ✅ switch Layout to Slicing: the collage doesn't change; click [Rearrange]: one line runs across the whole collage; swap two photos: only the area around them changes (the Playwright run checked the first two parts: layout.json unchanged after the switch, an edge-to-edge line after Rearrange; the swap needs your eye)
 - ⏱️ Agent time: 19 min
 
 ### Task 23: Low-resolution warning
@@ -309,7 +309,7 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - ✅ ⚠ on the photo in the collage and in the source pane when below the project DPI, tooltip "Only 180 dpi at this size"
 - ✅ Recomputed after any settings, swap, crop or layout change
 - **STOP**:
-  - 🔲 import a small photo (e.g. 640 × 480) into a 64 × 48 cm 300 dpi project, arrange: ⚠ on it in both places with its dpi; change the size to 8 × 6 cm: the warning goes away (the Playwright run, not kept, with 640 × 480 + nine 4000 × 3000 photos: ⚠ in both places, tooltip "Only 51 dpi at this size"; at 16 × 12 cm its frame was half the canvas wide, so it still showed "Only 203 dpi"; at 8 × 6 cm the warning went away. How the ⚠ and its tooltip look needs your eye)
+  - ✅ import a small photo (e.g. 640 × 480) into a 64 × 48 cm 300 dpi project, arrange: ⚠ on it in both places with its dpi; change the size to 8 × 6 cm: the warning goes away (the Playwright run, not kept, with 640 × 480 + nine 4000 × 3000 photos: ⚠ in both places, tooltip "Only 51 dpi at this size"; at 16 × 12 cm its frame was half the canvas wide, so it still showed "Only 203 dpi"; at 8 × 6 cm the warning went away. How the ⚠ and its tooltip look needs your eye)
 - ⚠️ **Questions**:
   - ✅ A 640 px wide photo reaches 300 dpi only in a frame up to 5.4 cm wide, so at 16 × 12 cm the warning goes away only when its frame is at most a third of the canvas wide. Change the STOP step to a smaller size (e.g. 8 × 6 cm), or keep it and test with enough photos? → use 8 × 6 cm in the STOP step
 - ⏱️ Agent time: 3 min
@@ -334,7 +334,7 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - ✅ E2E test: export, then download
 - **STOP**:
   - ✅ (E2E: e2e/export.spec.ts) in an arranged 64 × 48 cm 300 dpi project click [Export]: progress, then the message and [Download]
-  - 🔲 download it and open it: 7559 × 5669 px, 300 dpi, same layout and crops as on screen (the E2E run downloads it and checks 7559 × 5669 px, 300 dpi and each frame centre's colour against its plain-colour photo; crops on real photos need your eye)
+  - ✅ download it and open it: 7559 × 5669 px, 300 dpi, same layout and crops as on screen (the E2E run downloads it and checks 7559 × 5669 px, 300 dpi and each frame centre's colour against its plain-colour photo; crops on real photos need your eye)
   - ✅ (E2E: e2e/export.spec.ts) the status bar shows the file name; reload: still shown
 - ⏱️ Agent time: 7 min
 
@@ -345,9 +345,9 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - ✅ Theme tokens from the briefing's Design section: neutral light greys, blue accent only for interaction, amber for warnings, red for destructive actions; 14 px base, compact sizes
 - ✅ Applied to every screen and dialog
 - **STOP**:
-  - 🔲 click through every screen: only photos are colourful, warnings amber, Delete / Remove red, hover and focus blue (the Playwright run, not kept, checked the computed colours: body 14 px, left pane #fafafa, ⚠ badge #d97706, Delete / Remove buttons and the thumbnail × on hover #dc2626; screenshots show blue focus rings, a blue outline on the hovered thumbnail's frame and on the drag target, a blue edge in crop mode. How it all looks needs your eye)
+  - ✅ click through every screen: only photos are colourful, warnings amber, Delete / Remove red, hover and focus blue (the Playwright run, not kept, checked the computed colours: body 14 px, left pane #fafafa, ⚠ badge #d97706, Delete / Remove buttons and the thumbnail × on hover #dc2626; screenshots show blue focus rings, a blue outline on the hovered thumbnail's frame and on the drag target, a blue edge in crop mode. How it all looks needs your eye)
 - ⚠️ **Questions**:
-  - 🔲 Hovered rows and menu items stay light grey; blue is kept for focus rings, the drag highlight, the hovered photo's frame and crop mode (briefing: blue for interaction only). Ok, or should "hover blue" also mean rows and menu items?
+  - ✅ Hovered rows and menu items stay light grey; blue is kept for focus rings, the drag highlight, the hovered photo's frame and crop mode (briefing: blue for interaction only). Ok, or should "hover blue" also mean rows and menu items? → ok as is: hover stays grey
 - ⏱️ Agent time: 4 min
 
 ### Task 27: Mono numbers and top bar summary
@@ -356,5 +356,5 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - ✅ Top bar summary "64×48 cm · 300 dpi" from the settings, through translations
 - **STOP**:
   - ✅ (Playwright, not kept; first part also in E2E: e2e/project.spec.ts) on the project screen the summary matches the settings and updates when they change (64×48 cm · 300 dpi → DPI 150 → 64×48 cm · 150 dpi → 32 × 24 → 32×24 cm · 150 dpi, still shown after reload)
-  - 🔲 counter and sizes line up in mono (the Playwright run checked that the top bar summary, the counter, the width and DPI fields and the "px export" line all compute to Geist Mono; how they line up needs your eye)
+  - ✅ counter and sizes line up in mono (the Playwright run checked that the top bar summary, the counter, the width and DPI fields and the "px export" line all compute to Geist Mono; how they line up needs your eye)
 - ⏱️ Agent time: 2 min
