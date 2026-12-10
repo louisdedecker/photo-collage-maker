@@ -12,7 +12,7 @@ This file guides Claude Code when working in this repository.
 ## Status
 
 - ✅ Task 1: project set up (Next.js 16, App Router, `src/`, shadcn/ui, next-intl, Vitest, Playwright).
-- ✅ Task 2: all screens with placeholder content (home `/`, empty state `/?empty`, project `/projects/[name]`).
+- ✅ Task 2: all screens with placeholder content (home `/`, project `/projects/[name]`).
 - ✅ Task 3: layout tree, ratios, frames, crop % and source rectangle, seeded RNG (`src/lib/layout/`).
 - ✅ Task 4: Auto-arrange core (simulated annealing); since Task 5b the slicing system in `src/lib/layout/slicing/`.
 - ✅ Task 5: throwaway layout prototype at `/prototype` (dev only, 404 in production): `src/app/prototype/`. Rendered in the browser only (`use(browser())`): a layout system gives different layouts in Node and the browser.
@@ -20,13 +20,14 @@ This file guides Claude Code when working in this repository.
 - ✅ Task 5c: file-name order: natural sort and the `order` option (`filename` default, `free`) for both systems; "file order" score part (`src/lib/layout/order.ts`, `score.ts`).
 - ✅ Task 6: local rebuild: `swapPhotos` / `addPhotos` / `removePhoto` (`src/lib/layout/rebuild.ts`), each system's `rebuild` on regions of slicing trees (`slicing/local.ts`), pinned swaps (`pins.ts`); prototype click-to-swap, add / remove.
 - ✅ Task 7: storage layer (`src/lib/storage/`): projects (list, create, rename, delete), `settings.json` / `layout.json` / `presets.json` checked with Zod, name rules.
+- ✅ Task 8: home screen on real projects: list from storage, Rename and Delete dialogs (server actions in `src/app/actions/projects.ts`).
 - Next.js 16 has breaking changes: read `AGENTS.md` and the docs in `node_modules/next/dist/docs/` before using a framework API. `cacheComponents` is on.
 
 ## Commands
 
 - `npm run dev`: dev server on http://localhost:3000
 - `npm test`: Vitest unit tests (`src/**/*.test.ts`)
-- `npm run e2e`: Playwright end-to-end tests (`e2e/`, starts its own dev server on port 3100)
+- `npm run e2e`: Playwright end-to-end tests (`e2e/`, starts its own dev server on port 3100, with projects in `.e2e-projects/` and its build in `.next-e2e/`, so it runs next to `npm run dev`)
 - `npm run typecheck`: route types + `tsc --noEmit`
 - `npm run lint`: ESLint
 - `npm run build`: production build
@@ -38,6 +39,7 @@ This file guides Claude Code when working in this repository.
 - `src/lib/layout/`: pure layout engine, no UI, no file access. Outside the engine, import only from `@/lib/layout` (`index.ts`): pick a system with `getLayoutSystem(id)` from the registry, use frames and crop helpers; never read a layout's `data`.
   - shared: `types.ts`, `random.ts`, `crop.ts`, `order.ts` (natural sort, file ranks), `score.ts` + `lines.ts` (score on frames), `anneal.ts` (search loop), `packed.ts` (frames in flat arrays for the search), `system.ts` (the interface, `rebuildInSteps`), `pins.ts` (moves that keep pinned photos in place), `rebuild.ts` (swap / add / remove, dispatched on `layout.system`)
   - systems: `slicing/` (tree, frames, moves, `local.ts`: local rebuild on slicing trees in fixed rectangles), `pinwheel/` (geometry solver + five slicing blocks)
+- `src/app/actions/`: server actions; thin wrappers around storage that check their input and `refresh()` the page.
 - `src/lib/images/`: sharp / heic-convert (thumbnails, HEIC, export).
 - `src/i18n/request.ts` + `messages/en.json`: every UI text goes through next-intl.
 - `src/components/ui/`: shadcn/ui components. shadcn now ships **Base UI** primitives (not Radix): use the `render` prop instead of `asChild`. For links styled as buttons use `<Link className={buttonVariants(...)}>` (Base UI's Button forces `role="button"`).

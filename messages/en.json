@@ -8,13 +8,24 @@
     "projectsLabel": "Projects",
     "projectActions": "Actions for {name}",
     "rename": "Rename",
-    "delete": "Delete"
+    "delete": "Delete",
+    "renameTitle": "Rename project",
+    "renameDescription": "The project folder gets the new name.",
+    "newName": "New name",
+    "renameSubmit": "Rename",
+    "cancel": "Cancel",
+    "deleteTitle": "Delete “{name}”?",
+    "deleteDescription": "The project folder is removed with all its photos and exports. This can’t be undone.",
+    "deleteConfirm": "Delete"
+  },
+  "NameRules": {
+    "required": "Enter a name.",
+    "unique": "A project with this name already exists.",
+    "forbidden": "A name can’t contain {chars} or start with a dot."
   },
   "Placeholder": {
     "projects": {
-      "summer": "Summer 2026",
-      "grandma": "Grandma 80",
-      "italy": "Italy road trip"
+      "summer": "Summer 2026"
     },
     "presets": {
       "landscape": "Puzzle landscape",

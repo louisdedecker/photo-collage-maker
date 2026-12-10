@@ -124,11 +124,11 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 
 ### Task 8: Home screen
 - Spec: M1, M3, M4, M6, M54, §4 Home screen
-- 🔲 Home lists real projects from storage, most recently modified first; click opens the project screen
-- 🔲 "⋯" → Rename: dialog with the new name, name rule errors shown inline
-- 🔲 "⋯" → Delete: confirmation dialog, then the folder is removed
-- 🔲 Empty state "No projects yet" + [+ New project] when there are no projects
-- 🔲 E2E test: rename with a forbidden character shows the error; delete removes the row
+- ✅ Home lists real projects from storage, most recently modified first; click opens the project screen
+- ✅ "⋯" → Rename: dialog with the new name, name rule errors shown inline
+- ✅ "⋯" → Delete: confirmation dialog, then the folder is removed
+- ✅ Empty state "No projects yet" + [+ New project] when there are no projects
+- ✅ E2E test: rename with a forbidden character shows the error; delete removes the row
 - **STOP**:
   - 🔲 with an empty `projects/`: see "No projects yet"
   - 🔲 create two folders with a `settings.json` by hand (or copy them): both show, newest first

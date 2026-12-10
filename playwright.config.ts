@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { E2E_PROJECTS_DIR } from "./e2e/projects-dir";
 
 const PORT = 3100;
 
@@ -13,6 +14,7 @@ export default defineConfig({
   webServer: {
     command: `npm run dev -- --port ${PORT}`,
     url: `http://localhost:${PORT}`,
+    env: { PROJECTS_DIR: E2E_PROJECTS_DIR, NEXT_DIST_DIR: ".next-e2e" },
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },
