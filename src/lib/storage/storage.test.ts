@@ -1,0 +1,232 @@
+import { mkdtemp, mkdir, readdir, readFile, rm, stat, utimes, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { createStorage, DEFAULT_PRESETS, StorageError, type Settings, type Storage } from "./index";
+
+let root: string;
+let storage: Storage;
+
+const settings = (name: string): Settings => ({
+  name,
+  width: 64,
+  height: 48,
+  unit: "cm",
+  dpi: 300,
+  layoutSystem: "pinwheel",
+  order: "filename",
+});
+
+beforeEach(async () => {
+  root = await mkdtemp(join(tmpdir(), "collage-storage-"));
+  storage = createStorage(root);
+});
+
+afterEach(async () => {
+  await rm(root, { recursive: true, force: true });
+});
+
+/** Sets a project folder's and its files' modified time, so list order doesn't depend on timing. */
+async function touch(name: string, seconds: number) {
+  const dir = join(root, name);
+  for (const entry of await readdir(dir)) await utimes(join(dir, entry), seconds, seconds);
+  await utimes(dir, seconds, seconds);
+}
+
+describe("projects", () => {
+  it("creates a project: folder, settings.json and empty sources/, thumbnails/, exports/ (M2)", async () => {
+    expect(await storage.createProject(settings("Holiday"))).toEqual({ ok: true, name: "Holiday" });
+    const dir = join(root, "Holiday");
+    expect((await readdir(dir)).sort()).toEqual(["exports", "settings.json", "sources", "thumbnails"]);
+    for (const sub of ["sources", "thumbnails", "exports"]) expect(await readdir(join(dir, sub))).toEqual([]);
+    expect(JSON.parse(await readFile(join(dir, "settings.json"), "utf8"))).toEqual(settings("Holiday"));
+  });
+
+  it("creates the projects folder when it doesn't exist yet", async () => {
+    const nested = createStorage(join(root, "not", "there"));
+    expect(await nested.listProjects()).toEqual([]);
+    expect((await nested.createProject(settings("A"))).ok).toBe(true);
+    expect(await nested.listProjects()).toEqual(["A"]);
+  });
+
+  it("trims spaces around a new project's name", async () => {
+    expect(await storage.createProject(settings("  Holiday  "))).toEqual({ ok: true, name: "Holiday" });
+    expect((await storage.readSettings("Holiday")).name).toBe("Holiday");
+  });
+
+  it("refuses to create a project whose name breaks a rule, and says which (M3)", async () => {
+    await storage.createProject(settings("Holiday"));
+    expect(await storage.createProject(settings(""))).toEqual({ ok: false, rule: "required" });
+    expect(await storage.createProject(settings("a/b"))).toEqual({ ok: false, rule: "forbidden" });
+    expect(await storage.createProject(settings("holiday"))).toEqual({ ok: false, rule: "unique" });
+    expect(await storage.listProjects()).toEqual(["Holiday"]);
+  });
+
+  it("lists project folders, most recently modified first (M1)", async () => {
+    for (const name of ["Old", "Newest", "Middle"]) await storage.createProject(settings(name));
+    await touch("Old", 1_000);
+    await touch("Middle", 2_000);
+    await touch("Newest", 3_000);
+    expect(await storage.listProjects()).toEqual(["Newest", "Middle", "Old"]);
+  });
+
+  it("counts a changed file inside the folder as a modification", async () => {
+    for (const name of ["A", "B"]) await storage.createProject(settings(name));
+    await touch("A", 1_000);
+    await touch("B", 2_000);
+    await utimes(join(root, "A", "settings.json"), 3_000, 3_000);
+    expect(await storage.listProjects()).toEqual(["A", "B"]);
+  });
+
+  it("lists only folders: presets.json, plain files and hidden folders are left out", async () => {
+    await storage.createProject(settings("A"));
+    await storage.readPresets();
+    await writeFile(join(root, "notes.txt"), "x");
+    await mkdir(join(root, ".cache"));
+    expect(await storage.listProjects()).toEqual(["A"]);
+  });
+
+  it("renames a project folder and the name in its settings.json (M4)", async () => {
+    await storage.createProject(settings("Holiday"));
+    expect(await storage.renameProject("Holiday", "Summer")).toEqual({ ok: true, name: "Summer" });
+    expect(await storage.listProjects()).toEqual(["Summer"]);
+    expect((await storage.readSettings("Summer")).name).toBe("Summer");
+  });
+
+  it("renames with the same rules as create (M3, M4)", async () => {
+    await storage.createProject(settings("Holiday"));
+    await storage.createProject(settings("Other"));
+    expect(await storage.renameProject("Holiday", "")).toEqual({ ok: false, rule: "required" });
+    expect(await storage.renameProject("Holiday", "a:b")).toEqual({ ok: false, rule: "forbidden" });
+    expect(await storage.renameProject("Holiday", "OTHER")).toEqual({ ok: false, rule: "unique" });
+    expect((await storage.listProjects()).sort()).toEqual(["Holiday", "Other"]);
+  });
+
+  it("lets a rename change only the case of a name", async () => {
+    await storage.createProject(settings("Holiday"));
+    expect(await storage.renameProject("Holiday", "HOLIDAY")).toEqual({ ok: true, name: "HOLIDAY" });
+    expect(await storage.listProjects()).toEqual(["HOLIDAY"]);
+    expect((await storage.readSettings("HOLIDAY")).name).toBe("HOLIDAY");
+  });
+
+  it("deletes a project folder with everything in it (M6)", async () => {
+    await storage.createProject(settings("Holiday"));
+    await writeFile(join(root, "Holiday", "sources", "IMG_1.jpg"), "x");
+    await storage.deleteProject("Holiday");
+    expect(await storage.listProjects()).toEqual([]);
+    await expect(stat(join(root, "Holiday"))).rejects.toThrow();
+  });
+
+  it("refuses a project that doesn't exist, and a name that leaves the projects folder", async () => {
+    await expect(storage.readSettings("Nope")).rejects.toMatchObject({ kind: "not-found" });
+    await expect(storage.renameProject("Nope", "Other")).rejects.toMatchObject({ kind: "not-found" });
+    await expect(storage.deleteProject("Nope")).rejects.toMatchObject({ kind: "not-found" });
+    await expect(storage.deleteProject("..")).rejects.toBeInstanceOf(StorageError);
+    await expect(storage.readSettings("../x")).rejects.toBeInstanceOf(StorageError);
+  });
+});
+
+describe("settings.json", () => {
+  it("writes and reads settings", async () => {
+    await storage.createProject(settings("A"));
+    const changed: Settings = { ...settings("A"), width: 4000, height: 3000, unit: "px", dpi: 150, layoutSystem: "slicing", order: "free" };
+    await storage.writeSettings("A", changed);
+    expect(await storage.readSettings("A")).toEqual(changed);
+  });
+
+  it("uses pinwheel and file-name order when settings.json doesn't say (M58, M59)", async () => {
+    await storage.createProject(settings("A"));
+    await writeFile(join(root, "A", "settings.json"), JSON.stringify({ name: "A", width: 64, height: 48, unit: "cm", dpi: 300 }));
+    const read = await storage.readSettings("A");
+    expect(read.layoutSystem).toBe("pinwheel");
+    expect(read.order).toBe("filename");
+  });
+
+  it("rejects a settings.json that isn't JSON", async () => {
+    await storage.createProject(settings("A"));
+    await writeFile(join(root, "A", "settings.json"), "{ not json");
+    await expect(storage.readSettings("A")).rejects.toMatchObject({ kind: "invalid" });
+  });
+
+  it("rejects a settings.json with wrong values", async () => {
+    await storage.createProject(settings("A"));
+    for (const bad of [
+      { ...settings("A"), unit: "inch" },
+      { ...settings("A"), width: -1 },
+      { ...settings("A"), dpi: 0 },
+      { ...settings("A"), layoutSystem: "grid" },
+      { ...settings("A"), order: "random" },
+    ]) {
+      await writeFile(join(root, "A", "settings.json"), JSON.stringify(bad));
+      await expect(storage.readSettings("A")).rejects.toMatchObject({ kind: "invalid" });
+    }
+  });
+
+  it("refuses to write invalid settings", async () => {
+    await storage.createProject(settings("A"));
+    await expect(storage.writeSettings("A", { ...settings("A"), dpi: -3 })).rejects.toMatchObject({ kind: "invalid" });
+    expect((await storage.readSettings("A")).dpi).toBe(300);
+  });
+});
+
+describe("layout.json", () => {
+  const layout = {
+    system: "slicing" as const,
+    frames: {
+      "IMG_1.jpg": { x: 0, y: 0, w: 0.5, h: 1, cropX: 0.5, cropY: 0.5 },
+      "IMG_2.jpg": { x: 0.5, y: 0, w: 0.5, h: 1, cropX: 0.2, cropY: 0.5 },
+    },
+    data: { tree: { split: "side-by-side", children: [{ photo: "IMG_1.jpg" }, { photo: "IMG_2.jpg" }] } },
+  };
+
+  it("has no layout until one is written", async () => {
+    await storage.createProject(settings("A"));
+    expect(await storage.readLayout("A")).toBeNull();
+  });
+
+  it("writes and reads system, frames and the system's data as they are", async () => {
+    await storage.createProject(settings("A"));
+    await storage.writeLayout("A", layout);
+    expect(await storage.readLayout("A")).toEqual(layout);
+  });
+
+  it("rejects a layout.json that isn't JSON or doesn't match the shape", async () => {
+    await storage.createProject(settings("A"));
+    const file = join(root, "A", "layout.json");
+    await writeFile(file, "nope");
+    await expect(storage.readLayout("A")).rejects.toMatchObject({ kind: "invalid" });
+    await writeFile(file, JSON.stringify({ ...layout, system: "grid" }));
+    await expect(storage.readLayout("A")).rejects.toMatchObject({ kind: "invalid" });
+    await writeFile(file, JSON.stringify({ ...layout, frames: { "IMG_1.jpg": { x: 0, y: 0, w: 1 } } }));
+    await expect(storage.readLayout("A")).rejects.toMatchObject({ kind: "invalid" });
+  });
+});
+
+describe("presets.json", () => {
+  it("ships the two puzzle presets: 64 × 48 cm and 48 × 64 cm at 300 dpi (M9)", () => {
+    expect(DEFAULT_PRESETS).toEqual([
+      { name: "Puzzle landscape", width: 64, height: 48, unit: "cm", dpi: 300 },
+      { name: "Puzzle portrait", width: 48, height: 64, unit: "cm", dpi: 300 },
+    ]);
+  });
+
+  it("creates presets.json with the default presets when it's missing", async () => {
+    expect(await storage.readPresets()).toEqual(DEFAULT_PRESETS);
+    expect(JSON.parse(await readFile(join(root, "presets.json"), "utf8"))).toEqual(DEFAULT_PRESETS);
+  });
+
+  it("keeps the saved presets, also when the defaults were deleted", async () => {
+    const mine = [{ name: "Small", width: 20, height: 15, unit: "cm" as const, dpi: 300 }];
+    await storage.writePresets(mine);
+    expect(await storage.readPresets()).toEqual(mine);
+    await storage.writePresets([]);
+    expect(await storage.readPresets()).toEqual([]);
+  });
+
+  it("rejects a presets.json that isn't JSON or has wrong values", async () => {
+    await writeFile(join(root, "presets.json"), "[");
+    await expect(storage.readPresets()).rejects.toMatchObject({ kind: "invalid" });
+    await writeFile(join(root, "presets.json"), JSON.stringify([{ name: "X", width: 1, height: 1, unit: "mm", dpi: 300 }]));
+    await expect(storage.readPresets()).rejects.toMatchObject({ kind: "invalid" });
+  });
+});

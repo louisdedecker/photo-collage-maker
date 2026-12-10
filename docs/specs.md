@@ -295,7 +295,7 @@ All data lives under `/projects/`:
 - Ratio change with a layout: rearrange or cancel; a layout never sits on a canvas of another shape. Same-ratio size or DPI change: layout kept, warnings updated.
 - No layout yet: empty canvas, Export unavailable.
 - Removing a photo: confirmed, permanent, local rebuild.
-- Project name: unique, non-empty, no forbidden characters.
+- Project name: unique, non-empty, no forbidden characters. Also refused, since they break the folder layout: a name starting with `.` (counts as forbidden) and `presets.json` (counts as taken). Uniqueness ignores case and spaces around the name (Task 7).
 - Exports never overwrite each other (time in the file name).
 - Undo rearrange: one step only; a rearrange triggered by a size / ratio change (M14) can't be undone, since the old layout doesn't fit the new canvas.
 

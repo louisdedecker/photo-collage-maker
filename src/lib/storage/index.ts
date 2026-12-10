@@ -1,6 +1,22 @@
 /**
  * Storage layer: the only module that touches the disk (spec §2 Files, not a database).
  * Rooted at `config.projectsDir`, so it can be swapped for cloud storage later.
- * Implemented in Task 7.
+ * Server only. Forms that need the name rules import `@/lib/storage/names` (no file access).
  */
-export {};
+import { config } from "@/lib/config";
+import { createStorage } from "./storage";
+
+export { checkProjectName, FORBIDDEN_NAME_CHARS, type NameRule } from "./names";
+export { UNITS, type Preset, type Settings, type Unit } from "./schemas";
+export {
+  createStorage,
+  DEFAULT_PRESETS,
+  PROJECT_FOLDERS,
+  StorageError,
+  type NameResult,
+  type Storage,
+  type StorageErrorKind,
+} from "./storage";
+
+/** The app's storage, rooted at `PROJECTS_DIR`. */
+export const storage = createStorage(config.projectsDir);

@@ -113,14 +113,14 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 
 ### Task 7: Storage layer
 - Spec: M1, M2, M3, M4, M6, M9, §2 Files not a database, §5 Data
-- 🔲 `src/lib/storage/`: the only module that touches the disk, rooted at `PROJECTS_DIR`
-- 🔲 List projects (folder names, most recently modified first); create (folder + `settings.json` + empty `sources/`, `thumbnails/`, `exports/`); rename folder; delete folder
-- 🔲 Read / write `settings.json`, `layout.json`, `presets.json`, checked with Zod schemas; `settings.json` holds the layout system (`pinwheel` when missing) and the order (`filename` when missing), `layout.json` holds `system`, `frames` and the system's `data` (layout-algorithm §7)
-- 🔲 `presets.json` created with the two default presets "Puzzle landscape" 64 × 48 cm 300 dpi and "Puzzle portrait" 48 × 64 cm 300 dpi when missing
-- 🔲 Name rules: required, unique, none of `/ \ : * ? " < > |`; returns which rule failed
-- 🔲 Tests on a temp folder: create / list order / rename / delete, each name rule, invalid JSON is rejected, default presets
+- ✅ `src/lib/storage/`: the only module that touches the disk, rooted at `PROJECTS_DIR`
+- ✅ List projects (folder names, most recently modified first); create (folder + `settings.json` + empty `sources/`, `thumbnails/`, `exports/`); rename folder; delete folder
+- ✅ Read / write `settings.json`, `layout.json`, `presets.json`, checked with Zod schemas; `settings.json` holds the layout system (`pinwheel` when missing) and the order (`filename` when missing), `layout.json` holds `system`, `frames` and the system's `data` (layout-algorithm §7)
+- ✅ `presets.json` created with the two default presets "Puzzle landscape" 64 × 48 cm 300 dpi and "Puzzle portrait" 48 × 64 cm 300 dpi when missing
+- ✅ Name rules: required, unique, none of `/ \ : * ? " < > |`; returns which rule failed
+- ✅ Tests on a temp folder: create / list order / rename / delete, each name rule, invalid JSON is rejected, default presets
 - **STOP**:
-  - 🔲 run `npm test`: storage tests pass
+  - ✅ run `npm test`: storage tests pass
 
 ### Task 8: Home screen
 - Spec: M1, M3, M4, M6, M54, §4 Home screen
