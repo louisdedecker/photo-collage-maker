@@ -149,3 +149,51 @@ test("Arrange in the dialog builds the layout right away (M29)", async ({ page }
   await expect(statusBar(page)).toHaveText("Saved");
   expect(Object.keys((await layoutFile()).frames)).toHaveLength(6);
 });
+
+test("Undo rearrange puts the layout from before the last Rearrange back, once; gone after a reload (M45)", async ({
+  page,
+}) => {
+  await page.goto("/projects/Trip");
+  await page.waitForLoadState("networkidle");
+  await page.getByTestId("big-files-input").setInputFiles(await photos(12));
+  const dialog = page.getByRole("alertdialog");
+  await dialog.getByRole("button", { name: "Later" }).click();
+
+  const rearrange = page.getByRole("button", { name: "Rearrange", exact: true });
+  const undo = page.getByRole("button", { name: "Undo rearrange" });
+
+  // Rearrange twice.
+  await rearrange.click();
+  await expect(page.locator("[data-photo]")).toHaveCount(12);
+  await expect(rearrange).toBeEnabled();
+  const first = await layoutFile();
+  const firstTiles = await tileBoxes(page);
+  await rearrange.click();
+  await expect.poll(async () => JSON.stringify((await layoutFile()).frames)).not.toBe(JSON.stringify(first.frames));
+  await expect(rearrange).toBeEnabled();
+
+  // Undo: the first layout is back, on disk and on screen; the button is gone.
+  await expect(undo).toBeVisible();
+  await page.screenshot({ path: "test-results/undo-before.png" });
+  await undo.click();
+  await expect(undo).toHaveCount(0);
+  await expect.poll(async () => (await layoutFile()).frames).toEqual(first.frames);
+  await expect.poll(() => tileBoxes(page)).toEqual(firstTiles);
+  await expect(statusBar(page)).toHaveText("Saved");
+  await page.screenshot({ path: "test-results/undo-after.png" });
+
+  // Cmd+Z / Ctrl+Z does the same.
+  await rearrange.click();
+  await expect(undo).toBeVisible();
+  await page.locator("body").press("ControlOrMeta+z");
+  await expect(undo).toHaveCount(0);
+  await expect.poll(async () => (await layoutFile()).frames).toEqual(first.frames);
+
+  // Rearrange, then reload: no Undo rearrange.
+  await rearrange.click();
+  await expect(undo).toBeVisible();
+  await page.reload();
+  await expect(page.locator("[data-photo]")).toHaveCount(12);
+  await expect(rearrange).toBeVisible();
+  await expect(undo).toHaveCount(0);
+});

@@ -42,7 +42,7 @@ async function addPhotos(count: number) {
 describe("rearrangeProject (M31)", () => {
   it("saves a layout for every photo and refreshes the page", async () => {
     await addPhotos(6);
-    expect(await actions.rearrangeProject("Trip")).toBe(true);
+    expect(await actions.rearrangeProject("Trip")).toEqual({ previous: null });
     expect(Object.keys((await layoutFile()).frames)).toHaveLength(6);
     expect(refresh).toHaveBeenCalled();
   });
@@ -58,11 +58,50 @@ describe("rearrangeProject (M31)", () => {
   });
 
   it("without photos: nothing saved, no refresh", async () => {
-    expect(await actions.rearrangeProject("Trip")).toBe(false);
+    expect(await actions.rearrangeProject("Trip")).toBeNull();
     expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("returns the layout it replaced, for undo (M45)", async () => {
+    await addPhotos(6);
+    await actions.rearrangeProject("Trip");
+    const first = await layoutFile();
+    const result = await actions.rearrangeProject("Trip");
+    expect(result?.previous).toEqual({ system: first.system, frames: first.frames, data: first.data });
   });
 
   it("rejects a name that isn't a string", async () => {
     await expect(actions.rearrangeProject(42 as unknown as string)).rejects.toThrow();
+  });
+});
+
+describe("undoRearrangeProject (M45)", () => {
+  it("saves the previous layout back and refreshes the page", async () => {
+    await addPhotos(6);
+    await actions.rearrangeProject("Trip");
+    const first = await layoutFile();
+    const { previous } = (await actions.rearrangeProject("Trip"))!;
+    refresh.mockClear();
+    expect(await actions.undoRearrangeProject("Trip", previous!)).toBe(true);
+    expect((await layoutFile()).frames).toEqual(first.frames);
+    expect(Object.keys((await layoutFile()).photos)).toHaveLength(6);
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it("a layout for other photos is refused: nothing saved, no refresh", async () => {
+    await addPhotos(6);
+    const { previous } = (await actions.rearrangeProject("Trip"))!;
+    expect(previous).toBeNull();
+    await actions.rearrangeProject("Trip");
+    const { previous: layout } = (await actions.rearrangeProject("Trip"))!;
+    await addPhotos(7);
+    refresh.mockClear();
+    expect(await actions.undoRearrangeProject("Trip", layout!)).toBe(false);
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("rejects input that isn't a layout", async () => {
+    await expect(actions.undoRearrangeProject("Trip", null as never)).rejects.toThrow();
+    await expect(actions.undoRearrangeProject(42 as unknown as string, { system: "pinwheel", frames: {}, data: null })).rejects.toThrow();
   });
 });

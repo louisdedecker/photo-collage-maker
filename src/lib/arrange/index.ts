@@ -19,3 +19,16 @@ export async function rearrange(storage: Storage, project: string, seed: number)
   await storage.writeLayout(project, layout);
   return layout;
 }
+
+/**
+ * Undo rearrange (M45): saves `layout` back, only when it places exactly the project's photos
+ * (else false, nothing saved). The shape is checked by storage (`invalid` error).
+ */
+export async function restoreLayout(storage: Storage, project: string, layout: Layout): Promise<boolean> {
+  const photos = await storage.readPhotos(project);
+  const placed = Object.keys(layout.frames ?? {});
+  const ids = new Set(photos.map((p) => p.id));
+  if (placed.length !== ids.size || !placed.every((id) => ids.has(id))) return false;
+  await storage.writeLayout(project, layout);
+  return true;
+}

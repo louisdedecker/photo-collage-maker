@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { ImportResult } from "@/lib/import";
 import type { PickedFile } from "@/lib/import/drop";
-import { createProjectStore, type Upload } from "./project-store";
+import type { Layout } from "@/lib/layout";
+import { createProjectStore, type Rearrange, type Upload } from "./project-store";
 
 const picked = (path: string): PickedFile => ({ file: new File(["x"], path.split("/").pop()!), path });
 const files: PickedFile[] = [picked("a.jpg")];
@@ -189,7 +190,7 @@ describe("project store: arrange (M29, M31, M46)", () => {
       upload: imported(["a.jpg"]),
       rearrange: (project) => {
         calls.push(project);
-        return new Promise((resolve) => (finish = resolve));
+        return new Promise((resolve) => (finish = (ok) => resolve(ok ? { previous: null } : null)));
       },
     });
     await store.getState().importFiles(files);
@@ -210,8 +211,149 @@ describe("project store: arrange (M29, M31, M46)", () => {
   });
 
   it("nothing to arrange (no photos): the save status stays", async () => {
-    const store = createProjectStore("P", { rearrange: async () => false });
+    const store = createProjectStore("P", { rearrange: async () => null });
     expect(await store.getState().rearrange()).toBe(false);
     expect(store.getState()).toMatchObject({ rearranging: false, save: "idle", rearrangeFailed: false });
+  });
+});
+
+describe("project store: undo rearrange (M45)", () => {
+  const layout = (n: number): Layout => ({
+    system: "slicing",
+    frames: { "a.jpg": { x: 0, y: 0, w: n / 10, h: 1, cropX: 0.5, cropY: 0.5 } },
+    data: n,
+  });
+
+  /** Each Rearrange replaces the saved layout with the next one, starting from `start`. */
+  function server(start: Layout | null) {
+    let saved = start;
+    let n = 1;
+    const restored: Layout[] = [];
+    const rearrange: Rearrange = async () => {
+      const previous = saved;
+      saved = layout(++n);
+      return { previous };
+    };
+    const undo = async (_project: string, l: Layout) => {
+      restored.push(l);
+      saved = l;
+      return true;
+    };
+    return { rearrange, undo, restored, saved: () => saved };
+  }
+
+  it("nothing to undo before a Rearrange", async () => {
+    const store = createProjectStore("P");
+    expect(store.getState().canUndoRearrange).toBe(false);
+    expect(await store.getState().undoRearrange()).toBe(false);
+  });
+
+  it("undo after Rearrange saves the layout from before it back, once (no redo)", async () => {
+    const s = server(layout(1));
+    const store = createProjectStore("P", { rearrange: s.rearrange, undo: s.undo });
+    await store.getState().rearrange();
+    await store.getState().rearrange();
+    expect(store.getState().canUndoRearrange).toBe(true);
+
+    const undoing = store.getState().undoRearrange();
+    expect(store.getState().save).toBe("saving");
+    expect(await undoing).toBe(true);
+    expect(s.restored).toEqual([layout(2)]);
+    expect(s.saved()).toEqual(layout(2));
+    expect(store.getState()).toMatchObject({ canUndoRearrange: false, save: "saved" });
+    // One step only.
+    expect(await store.getState().undoRearrange()).toBe(false);
+    expect(s.restored).toHaveLength(1);
+  });
+
+  it("the first Rearrange (no layout before it) has nothing to undo", async () => {
+    const s = server(null);
+    const store = createProjectStore("P", { rearrange: s.rearrange, undo: s.undo });
+    await store.getState().rearrange();
+    expect(store.getState().canUndoRearrange).toBe(false);
+  });
+
+  it("an import that stores photos clears it", async () => {
+    const s = server(layout(1));
+    const upload: Upload = async () => ({ ok: true, imported: ["b.jpg"], duplicates: [], skipped: 0 });
+    const store = createProjectStore("P", { rearrange: s.rearrange, undo: s.undo, upload });
+    await store.getState().rearrange();
+    await store.getState().importFiles(files);
+    expect(store.getState().canUndoRearrange).toBe(false);
+    expect(await store.getState().undoRearrange()).toBe(false);
+    expect(s.restored).toHaveLength(0);
+  });
+
+  it("an import that stores nothing keeps it", async () => {
+    const s = server(layout(1));
+    const upload: Upload = async () => ({ ok: true, imported: [], duplicates: [], skipped: 2 });
+    const store = createProjectStore("P", { rearrange: s.rearrange, undo: s.undo, upload });
+    await store.getState().rearrange();
+    await store.getState().importFiles(files);
+    expect(store.getState().canUndoRearrange).toBe(true);
+  });
+
+  it("any other change clears it (clearUndo, for swap, crop, removal, settings)", async () => {
+    const s = server(layout(1));
+    const store = createProjectStore("P", { rearrange: s.rearrange, undo: s.undo });
+    await store.getState().rearrange();
+    store.getState().clearUndo();
+    expect(store.getState().canUndoRearrange).toBe(false);
+  });
+
+  it("a new store (project closed or reloaded) has nothing to undo", async () => {
+    const s = server(layout(1));
+    const first = createProjectStore("P", { rearrange: s.rearrange, undo: s.undo });
+    await first.getState().rearrange();
+    expect(createProjectStore("P").getState().canUndoRearrange).toBe(false);
+  });
+
+  it("refused by the server (photos changed): cleared, the save status stays", async () => {
+    const s = server(layout(1));
+    const store = createProjectStore("P", { rearrange: s.rearrange, undo: async () => false });
+    await store.getState().rearrange();
+    expect(await store.getState().undoRearrange()).toBe(false);
+    expect(store.getState()).toMatchObject({ canUndoRearrange: false, save: "saved", undoFailed: false });
+  });
+
+  it("a failed undo keeps it, so it can be tried again", async () => {
+    const s = server(layout(1));
+    const store = createProjectStore("P", { rearrange: s.rearrange, undo: async () => Promise.reject(new Error("x")) });
+    await store.getState().rearrange();
+    expect(await store.getState().undoRearrange()).toBe(false);
+    expect(store.getState()).toMatchObject({ canUndoRearrange: true, save: "saved", undoFailed: true });
+  });
+
+  it("no undo while a Rearrange runs", async () => {
+    const s = server(layout(1));
+    let calls = 0;
+    const store = createProjectStore("P", {
+      rearrange: async (p) => (++calls === 2 ? new Promise(() => {}) : s.rearrange(p)),
+      undo: s.undo,
+    });
+    await store.getState().rearrange();
+    void store.getState().rearrange();
+    expect(await store.getState().undoRearrange()).toBe(false);
+  });
+});
+
+describe("project store: undo rearrange, one request at a time", () => {
+  it("a second undo while the first runs sends nothing", async () => {
+    let finish!: (ok: boolean) => void;
+    let sent = 0;
+    const store = createProjectStore("P", {
+      rearrange: async () => ({ previous: { system: "slicing", frames: {}, data: null } }),
+      undo: () => {
+        sent++;
+        return new Promise((resolve) => (finish = resolve));
+      },
+    });
+    await store.getState().rearrange();
+    const first = store.getState().undoRearrange();
+    expect(store.getState().canUndoRearrange).toBe(false);
+    expect(await store.getState().undoRearrange()).toBe(false);
+    finish(true);
+    expect(await first).toBe(true);
+    expect(sent).toBe(1);
   });
 });

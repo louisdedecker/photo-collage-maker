@@ -5,9 +5,11 @@ test("the project screen shows its panes and goes back home", async ({ page }) =
   await addProject("Summer 2026");
   await page.goto("/projects/Summer%202026");
   await expect(page.getByRole("heading", { name: "Summer 2026" })).toBeVisible();
-  for (const name of ["Undo rearrange", "Rearrange", "Export", "Zoom out", "Zoom in", "Fit"]) {
+  for (const name of ["Rearrange", "Export", "Zoom out", "Zoom in", "Fit"]) {
     await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
   }
+  // Only right after a Rearrange (M45).
+  await expect(page.getByRole("button", { name: "Undo rearrange" })).toHaveCount(0);
   await expect(page.getByText("0 / 100")).toBeVisible();
   await expect(page.getByText("Drop photos here")).toBeVisible();
   await expect(page.getByText("Drop photos or a folder here")).toBeVisible();

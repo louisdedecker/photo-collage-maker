@@ -206,7 +206,7 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - ✅ Work area draws the collage from thumbnails using the frames and source rectangles (Task 3)
 - ✅ With no layout: empty canvas at the project ratio; [Export] disabled
 - ✅ Source pane: thumbnails of photos in the layout greyed out, photos not in it at full colour
-- ➡️ Task 16: the layout lives in the page props (server), and `rearrangeProject` (`src/app/actions/arrange.ts`) only returns whether it saved: have it return the layout it replaced, for the store's undo (M45)
+- ✅ Task 16: the layout lives in the page props (server), and `rearrangeProject` (`src/app/actions/arrange.ts`) only returns whether it saved: have it return the layout it replaced, for the store's undo (M45)
 - **STOP**:
   - ✅ (E2E: e2e/collage.spec.ts) import 40 photos into a new project: the dialog asks; [Later]: an empty canvas at 4:3, Export disabled, every thumbnail at full colour
   - ✅ (E2E: e2e/collage.spec.ts) click [Rearrange]: the collage fills the canvas, photos roughly in file-name order from the top-left; click again: a different layout; reload: the last layout is still there; every thumbnail is greyed out
@@ -223,13 +223,17 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 
 ### Task 16: Undo rearrange
 - Spec: M45
-- 🔲 Zustand project store keeps the layout before the last Rearrange, in memory only
-- 🔲 [Undo rearrange] in the top bar (only right after a Rearrange) and Cmd+Z restore it, one step, no redo, and save
-- 🔲 Cleared by any other change (swap, crop, import, removal, settings), by closing or reloading the project
-- 🔲 Tests for the store: undo after arrange, nothing to undo after another change
+- ✅ Zustand project store keeps the layout before the last Rearrange, in memory only
+- ✅ [Undo rearrange] in the top bar (only right after a Rearrange) and Cmd+Z restore it, one step, no redo, and save
+- ✅ Cleared by any other change (swap, crop, import, removal, settings), by closing or reloading the project
+- ✅ Tests for the store: undo after arrange, nothing to undo after another change
+- ➡️ Task 17: after a photo is removed, call the store's `clearUndo()` (M45)
+- ➡️ Task 19: after a swap, call the store's `clearUndo()` (M45)
+- ➡️ Task 21: after a crop change, call the store's `clearUndo()` (M45)
+- ➡️ Task 22: after a settings change, call the store's `clearUndo()` (M45)
 - **STOP**:
-  - 🔲 Rearrange twice, click [Undo rearrange]: the first layout is back, the button is gone
-  - 🔲 Rearrange, then reload: no [Undo rearrange]
+  - ✅ (E2E: e2e/collage.spec.ts) Rearrange twice, click [Undo rearrange]: the first layout is back, the button is gone
+  - ✅ (E2E: e2e/collage.spec.ts) Rearrange, then reload: no [Undo rearrange]
 
 ### Task 17: Remove a photo
 - Spec: M27, M28, M37

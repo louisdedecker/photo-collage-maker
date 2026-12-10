@@ -1,21 +1,27 @@
 /**
  * Client state of the project screen (Zustand), one store per open project: the photo import
  * (progress, last answer, duplicate questions, spec M15–M24), the offer to arrange and Rearrange
- * (M29–M31), and the "Saved" status (M46). The layout itself comes from the server (page props).
+ * (M29–M31), the one-step undo of Rearrange (M45), and the "Saved" status (M46). The layout itself
+ * comes from the server (page props); the store only keeps the one from before the last Rearrange,
+ * in memory, so closing or reloading the project drops it.
  */
 import { createStore } from "zustand/vanilla";
 import type { ImportResult } from "@/lib/import";
 import type { PickedFile } from "@/lib/import/drop";
 import { storedName } from "@/lib/import/plan";
 import { uploadDrop } from "@/lib/import/upload";
-import { rearrangeProject } from "@/app/actions/arrange";
+import type { Layout } from "@/lib/layout";
+import { rearrangeProject, undoRearrangeProject, type Rearranged } from "@/app/actions/arrange";
 
 export type Upload = typeof uploadDrop;
 
-/** Builds and saves a new layout for every photo; false when there was nothing to arrange. */
-export type Rearrange = (project: string) => Promise<boolean>;
+/** Builds and saves a new layout for every photo; null when there was nothing to arrange. */
+export type Rearrange = (project: string) => Promise<Rearranged | null>;
 
-export type ProjectStoreDeps = { upload: Upload; rearrange: Rearrange };
+/** Saves `layout` back; false when the server refused it (it no longer fits the photos). */
+export type UndoRearrange = (project: string, layout: Layout) => Promise<boolean>;
+
+export type ProjectStoreDeps = { upload: Upload; rearrange: Rearrange; undo: UndoRearrange };
 
 /** `total` is null until the server has planned the drop. */
 export type ImportProgress = { done: number; total: number | null };
@@ -60,6 +66,15 @@ export type ProjectState = {
   rearrangeFailed: boolean;
   /** Rearrange (M31) or [Arrange] (M29): a new layout for every photo, saved; true when one was saved. */
   rearrange: () => Promise<boolean>;
+  /** The layout from before the last Rearrange (M45), or null: nothing to undo. */
+  undoLayout: Layout | null;
+  /** [Undo rearrange] shows only while this is true. */
+  canUndoRearrange: boolean;
+  undoFailed: boolean;
+  /** Restores and saves the layout from before the last Rearrange; one step, no redo. True when saved. */
+  undoRearrange: () => Promise<boolean>;
+  /** Any other change to the project (swap, crop, import, removal, settings) ends the undo (M45). */
+  clearUndo: () => void;
 };
 
 export type ProjectStore = ReturnType<typeof createProjectStore>;
@@ -77,7 +92,9 @@ function findDuplicates(files: readonly PickedFile[], duplicates: readonly { nam
   });
 }
 
-const DEFAULT_DEPS: ProjectStoreDeps = { upload: uploadDrop, rearrange: rearrangeProject };
+const DEFAULT_DEPS: ProjectStoreDeps = { upload: uploadDrop, rearrange: rearrangeProject, undo: undoRearrangeProject };
+
+const NO_UNDO = { undoLayout: null, canUndoRearrange: false } as const;
 
 export function createProjectStore(project: string, overrides: Partial<ProjectStoreDeps> = {}) {
   const deps = { ...DEFAULT_DEPS, ...overrides };
@@ -98,7 +115,7 @@ export function createProjectStore(project: string, overrides: Partial<ProjectSt
           onProgress: (done, total) => set({ importing: { done, total } }),
         });
         const stored = result.ok && result.imported.length > 0;
-        set({ importing: null, save: stored ? "saved" : before });
+        set({ importing: null, save: stored ? "saved" : before, ...(stored ? NO_UNDO : {}) });
         return result;
       } catch {
         set({ importing: null, importFailed: true, save: before });
@@ -118,6 +135,8 @@ export function createProjectStore(project: string, overrides: Partial<ProjectSt
       arrangeOffer: null,
       rearranging: false,
       rearrangeFailed: false,
+      ...NO_UNDO,
+      undoFailed: false,
 
       async importFiles(files) {
         if (files.length === 0 || get().importing || get().duplicates.length > 0) return null;
@@ -171,13 +190,39 @@ export function createProjectStore(project: string, overrides: Partial<ProjectSt
         const before = get().save;
         set({ rearranging: true, rearrangeFailed: false, arrangeOffer: null, save: "saving" });
         try {
-          const saved = await deps.rearrange(project);
-          set({ rearranging: false, save: saved ? "saved" : before });
-          return saved;
+          const result = await deps.rearrange(project);
+          if (!result) {
+            set({ rearranging: false, save: before });
+            return false;
+          }
+          const undoLayout = result.previous;
+          set({ rearranging: false, save: "saved", undoLayout, canUndoRearrange: undoLayout !== null, undoFailed: false });
+          return true;
         } catch {
           set({ rearranging: false, rearrangeFailed: true, save: before });
           return false;
         }
+      },
+
+      async undoRearrange() {
+        const { undoLayout, canUndoRearrange, rearranging, importing } = get();
+        if (!undoLayout || !canUndoRearrange || rearranging || importing) return false;
+        const before = get().save;
+        // Hidden at once: a second click or Cmd+Z can't send it twice.
+        set({ canUndoRearrange: false, undoFailed: false, save: "saving" });
+        try {
+          const restored = await deps.undo(project, undoLayout);
+          set({ ...NO_UNDO, save: restored ? "saved" : before });
+          return restored;
+        } catch {
+          // Still undoable, unless another change came in meanwhile.
+          set({ canUndoRearrange: get().undoLayout !== null, undoFailed: true, save: before });
+          return false;
+        }
+      },
+
+      clearUndo() {
+        set(NO_UNDO);
       },
     };
   });

@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createStorage, type Settings, type Storage } from "@/lib/storage";
-import { rearrange } from ".";
+import { rearrange, restoreLayout } from ".";
 
 let root: string;
 let storage: Storage;
@@ -95,5 +95,34 @@ describe("rearrange (M31, M55, M59)", () => {
     await project(1);
     const layout = (await rearrange(storage, "Trip", 1))!;
     expect(layout.frames["IMG_1.jpg"]).toMatchObject({ x: 0, y: 0, w: 1, h: 1 });
+  });
+});
+
+describe("restoreLayout (M45)", () => {
+  it("saves the given layout back, photo list kept", async () => {
+    await project(12);
+    const first = (await rearrange(storage, "Trip", 1))!;
+    await rearrange(storage, "Trip", 2);
+    expect(await restoreLayout(storage, "Trip", first)).toBe(true);
+    expect(await storage.readLayout("Trip")).toEqual(first);
+    expect(await storage.readPhotos("Trip")).toHaveLength(12);
+  });
+
+  it("refuses a layout that doesn't place exactly the project's photos: nothing saved", async () => {
+    await project(12);
+    const layout = (await rearrange(storage, "Trip", 1))!;
+    const frames = Object.fromEntries(Object.entries(layout.frames).filter(([id]) => id !== "IMG_1.jpg"));
+    expect(await restoreLayout(storage, "Trip", { ...layout, frames })).toBe(false);
+    const extra = { ...layout.frames, "IMG_99.jpg": layout.frames["IMG_1.jpg"] };
+    expect(await restoreLayout(storage, "Trip", { ...layout, frames: extra })).toBe(false);
+    expect(await storage.readLayout("Trip")).toEqual(layout);
+  });
+
+  it("refuses a layout of the wrong shape", async () => {
+    await project(2);
+    await rearrange(storage, "Trip", 1);
+    await expect(
+      restoreLayout(storage, "Trip", { system: "nope", frames: { "IMG_1.jpg": {}, "IMG_2.jpg": {} } } as never),
+    ).rejects.toMatchObject({ kind: "invalid" });
   });
 });
