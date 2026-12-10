@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { config } from "@/lib/config";
+import { storage } from "@/lib/storage";
 import { TopBar } from "@/components/project/top-bar";
 import { LeftPane } from "@/components/project/left-pane";
 import { WorkArea } from "@/components/project/work-area";
@@ -19,13 +20,14 @@ export default function ProjectPage({ params }: PageProps<"/projects/[name]">) {
 
 async function ProjectScreen({ params }: { params: PageProps<"/projects/[name]">["params"] }) {
   const name = decodeURIComponent((await params).name);
+  const presets = await storage.readPresets();
 
   return (
     <>
       <TopBar name={name} />
       <div className="flex min-h-0 flex-1">
         {/* Settings: placeholder values until Task 22 reads settings.json. */}
-        <LeftPane settings={{ ...NEW_PROJECT_SETTINGS, name }} choices={SETTINGS_CHOICES} maxPhotos={config.maxPhotos} />
+        <LeftPane settings={{ ...NEW_PROJECT_SETTINGS, name }} choices={SETTINGS_CHOICES} presets={presets} maxPhotos={config.maxPhotos} />
         <WorkArea />
       </div>
       <StatusBar />

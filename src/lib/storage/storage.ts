@@ -8,6 +8,7 @@ import { join } from "node:path";
 import type { z } from "zod";
 import type { Layout } from "@/lib/layout";
 import { checkProjectName, FORBIDDEN_NAME_CHARS, PRESETS_FILE, type NameRule } from "./names";
+import { addPreset as withPreset, removePreset, type PresetResult } from "./presets";
 import { layoutSchema, presetsSchema, settingsSchema, type Preset, type Settings } from "./schemas";
 
 /** `not-found`: no such project. `invalid`: a file or value that doesn't match its shape. `bad-name`: a name that would leave the projects folder. */
@@ -174,6 +175,20 @@ export function createStorage(root: string) {
     await writeJson(join(root, PRESETS_FILE), presetsSchema, presets);
   }
 
+  /** Saves a new shared preset (M10); returns the new list, or which name rule failed. */
+  async function addPreset(preset: Preset): Promise<PresetResult> {
+    const result = withPreset(await readPresets(), preset);
+    if (result.ok) await writePresets(result.presets);
+    return result;
+  }
+
+  /** Deletes the preset called `name`, default ones included (M11); returns the new list. */
+  async function deletePreset(name: string): Promise<Preset[]> {
+    const presets = removePreset(await readPresets(), name);
+    await writePresets(presets);
+    return presets;
+  }
+
   return {
     listProjects,
     createProject,
@@ -185,5 +200,7 @@ export function createStorage(root: string) {
     writeLayout,
     readPresets,
     writePresets,
+    addPreset,
+    deletePreset,
   };
 }

@@ -7,6 +7,7 @@ import { config } from "@/lib/config";
 import { createStorage } from "./storage";
 
 export { checkProjectName, FORBIDDEN_NAME_CHARS, type NameRule } from "./names";
+export { checkPresetName, matchingPreset, type PresetResult, type PresetRule, type PresetSize } from "./presets";
 export { UNITS, type Preset, type Settings, type Unit } from "./schemas";
 export {
   createStorage,

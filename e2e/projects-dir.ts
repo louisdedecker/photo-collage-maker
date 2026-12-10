@@ -27,6 +27,8 @@ export async function addProject(name: string, secondsAgo = 0): Promise<void> {
   await utimes(dir, time, time);
 }
 
+/** The project folders (files such as `presets.json` left out), sorted. */
 export async function listProjectFolders(): Promise<string[]> {
-  return (await readdir(root)).sort();
+  const entries = await readdir(root, { withFileTypes: true });
+  return entries.filter((e) => e.isDirectory()).map((e) => e.name).sort();
 }

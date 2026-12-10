@@ -146,9 +146,10 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 
 ### Task 10: Presets
 - Spec: M9, M10, M11, M12, §4 Settings form
-- 🔲 Preset picker lists `presets.json`; picking one fills size, unit and DPI
-- 🔲 [Save as preset]: asks a name, saves current size, unit and DPI to `presets.json`
-- 🔲 Delete a preset from the picker (default ones included)
+- ✅ Preset picker lists `presets.json`; picking one fills size, unit and DPI
+- ✅ [Save as preset]: asks a name, saves current size, unit and DPI to `presets.json`
+- ✅ Delete a preset from the picker (default ones included)
+- ➡️ Task 22: in the project's Settings section, picking a preset changes the size like any field: save it and run the ratio check (M13, M14)
 - **STOP**:
   - 🔲 in the new-project form pick "Puzzle portrait": 48 × 64 cm, 300 dpi filled in
   - 🔲 save a preset "Small", reopen the form in another project: "Small" is there

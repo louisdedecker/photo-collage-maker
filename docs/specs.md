@@ -174,8 +174,8 @@ Used in two places: "New project" (as a dialog) and the "Settings" section of th
 #### Actions
 
 - **Preset picker** (select) → fills size, unit and DPI from the preset (M12).
-- **Delete preset** (in the picker) → removes the preset from the shared list, default ones included (M11).
-- **[Save as preset]** (click) → saves the current size, unit and DPI as a new shared preset under a name (M10).
+- **Delete preset** (bin button next to the picker, deletes the picked preset) → removes the preset from the shared list, default ones included (M11).
+- **[Save as preset]** (click) → asks a name in a row under the form, then saves the current size, unit and DPI as a new shared preset under that name (M10).
 - **Unit dropdown** (select) → switches the size between px and cm; the values are converted with the DPI, so the export size stays the same (M7).
 - **Layout dropdown** (select) → Pinwheel or Slicing; saved, used at the next Rearrange, the current layout stays (M58).
 - **Order dropdown** (select) → By file name or Free; saved, used at the next Rearrange, the current layout stays (M59).
@@ -296,6 +296,8 @@ All data lives under `/projects/`:
 - No layout yet: empty canvas, Export unavailable.
 - Removing a photo: confirmed, permanent, local rebuild.
 - Project name: unique, non-empty, no forbidden characters. Also refused, since they break the folder layout: a name starting with `.` (counts as forbidden) and `presets.json` (counts as taken). Uniqueness ignores case and spaces around the name (Task 7).
+- Preset name: non-empty and unique among the presets (case and spaces around the name ignored); a used name is refused, not overwritten (Task 10).
+- Preset picker: shows the preset whose size, unit and DPI match the form, or "Choose a preset" when none does (Task 10).
 - Exports never overwrite each other (time in the file name).
 - Undo rearrange: one step only; a rearrange triggered by a size / ratio change (M14) can't be undone, since the old layout doesn't fit the new canvas.
 

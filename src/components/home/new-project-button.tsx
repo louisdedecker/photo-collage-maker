@@ -14,13 +14,18 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { SettingsForm, type SettingsChoices } from "@/components/settings/settings-form";
-import type { Settings } from "@/lib/storage";
+import type { Preset, Settings } from "@/lib/storage";
 import { createProject } from "@/app/actions/projects";
 
-type NewProjectButtonProps = { defaultValues: Settings; choices: SettingsChoices };
+type NewProjectButtonProps = {
+  defaultValues: Settings;
+  choices: SettingsChoices;
+  /** The shared presets; while they load (undefined) the button is disabled. */
+  presets?: readonly Preset[];
+};
 
 /** [+ New project]: the settings form as a dialog; [Create] makes the project and opens it (M2, M3). */
-export function NewProjectButton({ defaultValues, choices }: NewProjectButtonProps) {
+export function NewProjectButton({ defaultValues, choices, presets }: NewProjectButtonProps) {
   const t = useTranslations();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -33,7 +38,7 @@ export function NewProjectButton({ defaultValues, choices }: NewProjectButtonPro
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button />}>
+      <DialogTrigger render={<Button disabled={!presets} />}>
         <PlusIcon aria-hidden />
         {t("Home.newProject")}
       </DialogTrigger>
@@ -46,6 +51,7 @@ export function NewProjectButton({ defaultValues, choices }: NewProjectButtonPro
           mode="new"
           defaultValues={defaultValues}
           choices={choices}
+          presets={presets ?? []}
           onCancel={() => setOpen(false)}
           onCreate={create}
         />

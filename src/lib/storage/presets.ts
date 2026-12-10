@@ -1,0 +1,46 @@
+/**
+ * Shared presets (spec M9 to M12): pure list operations, no file access, so forms can use them too.
+ * The storage layer reads and writes the list in `presets.json`.
+ */
+import type { Preset } from "./schemas";
+
+/** Which rule a preset name breaks: empty, or already used by another preset. */
+export type PresetRule = "required" | "unique";
+
+export type PresetResult = { ok: true; presets: Preset[] } | { ok: false; rule: PresetRule };
+
+/** The values a preset fills in the settings form (M12). */
+export type PresetSize = Omit<Preset, "name">;
+
+/** The first rule `name` breaks, or null. Spaces around the name and case are ignored. */
+export function checkPresetName(name: string, presets: readonly Preset[]): PresetRule | null {
+  const lower = name.trim().toLowerCase();
+  if (lower === "") return "required";
+  if (presets.some((p) => p.name.trim().toLowerCase() === lower)) return "unique";
+  return null;
+}
+
+/** The list with `preset` added at the end (name trimmed), or the rule its name breaks (M10). */
+export function addPreset(presets: readonly Preset[], preset: Preset): PresetResult {
+  const rule = checkPresetName(preset.name, presets);
+  if (rule) return { ok: false, rule };
+  return { ok: true, presets: [...presets, { ...preset, name: preset.name.trim() }] };
+}
+
+/** The list without the preset called `name`, default ones included (M11). */
+export function removePreset(presets: readonly Preset[], name: string): Preset[] {
+  return presets.filter((p) => p.name !== name);
+}
+
+const sameSize = (p: PresetSize, size: PresetSize) =>
+  p.width === size.width && p.height === size.height && p.unit === size.unit && p.dpi === size.dpi;
+
+/**
+ * The preset the picker shows as picked: one with exactly this size, unit and DPI.
+ * `preferred` (the preset just picked or saved) wins while its values still match; otherwise the first match.
+ */
+export function matchingPreset(presets: readonly Preset[], size: PresetSize, preferred?: string): Preset | undefined {
+  const named = presets.find((p) => p.name === preferred);
+  if (named && sameSize(named, size)) return named;
+  return presets.find((p) => sameSize(p, size));
+}

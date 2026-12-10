@@ -1,0 +1,88 @@
+"use client";
+
+import { useId, useRef, useState, useTransition } from "react";
+import { useTranslations } from "next-intl";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import type { PresetRule, PresetSize } from "@/lib/storage/presets";
+
+type SavePresetProps = {
+  /** The form's size, unit and DPI; null while a field isn't a valid number. */
+  values: PresetSize | null;
+  /** Saves the values under the name; resolves to the broken name rule, or null once saved. */
+  onSave: (name: string, values: PresetSize) => Promise<PresetRule | null>;
+};
+
+/**
+ * [Save as preset] (M10): asks a name in a row inside the settings form, then saves.
+ * Not a nested `<form>`: Enter in the name field saves instead of submitting the settings form.
+ */
+export function SavePreset({ values, onSave }: SavePresetProps) {
+  const t = useTranslations("Settings");
+  const tr = useTranslations("PresetRules");
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  const [error, setError] = useState<PresetRule | null>(null);
+  const [pending, startTransition] = useTransition();
+  const field = useRef<HTMLInputElement>(null);
+
+  function save() {
+    const name = field.current?.value ?? "";
+    if (!values) return;
+    startTransition(async () => {
+      const rule = await onSave(name, values);
+      setError(rule);
+      if (rule === null) setOpen(false);
+    });
+  }
+
+  function close() {
+    setOpen(false);
+    setError(null);
+  }
+
+  if (!open) {
+    return (
+      <div>
+        <Button type="button" variant="outline" size="sm" disabled={!values} onClick={() => setOpen(true)}>
+          {t("saveAsPreset")}
+        </Button>
+      </div>
+    );
+  }
+
+  const errorId = `${id}-error`;
+  return (
+    <div className="grid gap-1">
+      <div className="flex items-center gap-1.5">
+        <Input
+          ref={field}
+          aria-label={t("presetName")}
+          aria-invalid={error !== null}
+          aria-describedby={error ? errorId : undefined}
+          placeholder={t("presetNamePlaceholder")}
+          autoComplete="off"
+          spellCheck={false}
+          autoFocus
+          className="min-w-0 flex-1"
+          onChange={() => setError(null)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              save();
+            }
+          }}
+        />
+        <Button type="button" size="sm" disabled={pending || !values} onClick={save}>
+          {t("savePreset")}
+        </Button>
+        <Button type="button" variant="outline" size="sm" onClick={close}>
+          {t("cancel")}
+        </Button>
+      </div>
+      <p id={errorId} role="alert" className="min-h-5 text-sm text-destructive">
+        {error === null ? null : tr(error)}
+      </p>
+    </div>
+  );
+}

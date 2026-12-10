@@ -23,11 +23,9 @@
     "unique": "A project with this name already exists.",
     "forbidden": "A name can’t contain {chars} or start with a dot."
   },
-  "Placeholder": {
-    "presets": {
-      "landscape": "Puzzle landscape",
-      "portrait": "Puzzle portrait"
-    }
+  "PresetRules": {
+    "required": "Enter a preset name.",
+    "unique": "A preset with this name already exists."
   },
   "Settings": {
     "title": "Settings",
@@ -36,6 +34,9 @@
     "name": "Name",
     "preset": "Preset",
     "presetPlaceholder": "Choose a preset",
+    "noPresets": "No presets",
+    "deletePreset": "Delete preset “{name}”",
+    "deletePresetNone": "Delete preset: pick one first",
     "size": "Size",
     "width": "Width",
     "height": "Height",
@@ -58,6 +59,9 @@
       "free": "Free"
     },
     "saveAsPreset": "Save as preset",
+    "presetName": "Preset name",
+    "presetNamePlaceholder": "e.g. Small poster…",
+    "savePreset": "Save",
     "cancel": "Cancel",
     "create": "Create"
   },

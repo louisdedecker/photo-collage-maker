@@ -21,6 +21,7 @@ This file guides Claude Code when working in this repository.
 - ✅ Task 6: local rebuild: `swapPhotos` / `addPhotos` / `removePhoto` (`src/lib/layout/rebuild.ts`), each system's `rebuild` on regions of slicing trees (`slicing/local.ts`), pinned swaps (`pins.ts`); prototype click-to-swap, add / remove.
 - ✅ Task 7: storage layer (`src/lib/storage/`): projects (list, create, rename, delete), `settings.json` / `layout.json` / `presets.json` checked with Zod, name rules.
 - ✅ Task 8: home screen on real projects: list from storage, Rename and Delete dialogs (server actions in `src/app/actions/projects.ts`).
+- ✅ Task 10: presets in the settings form: picker fills size, unit and DPI; save and delete (`src/lib/storage/presets.ts`, server actions in `src/app/actions/presets.ts`).
 - Next.js 16 has breaking changes: read `AGENTS.md` and the docs in `node_modules/next/dist/docs/` before using a framework API. `cacheComponents` is on.
 
 ## Commands
@@ -35,7 +36,7 @@ This file guides Claude Code when working in this repository.
 ## Architecture
 
 - `src/lib/config.ts`: settings from `.env` (`PROJECTS_DIR`, `MAX_PHOTOS`), with defaults. Copy `.env.example` to `.env`.
-- `src/lib/storage/`: all file access, rooted at `PROJECTS_DIR`. Nothing else touches the disk. Server code imports `storage` from `@/lib/storage` (tests: `createStorage(tempDir)`); errors are `StorageError` (`not-found`, `invalid`, `bad-name`); create / rename return `{ ok: false, rule }` for a broken name rule. Client code needing the name rules imports `@/lib/storage/names` (no file access).
+- `src/lib/storage/`: all file access, rooted at `PROJECTS_DIR`. Nothing else touches the disk. Pure parts that forms import directly: `names.ts` (project name rules), `presets.ts` (preset list operations, picker match). Server code imports `storage` from `@/lib/storage` (tests: `createStorage(tempDir)`); errors are `StorageError` (`not-found`, `invalid`, `bad-name`); create / rename return `{ ok: false, rule }` for a broken name rule. Client code needing the name rules imports `@/lib/storage/names` (no file access).
 - `src/lib/layout/`: pure layout engine, no UI, no file access. Outside the engine, import only from `@/lib/layout` (`index.ts`): pick a system with `getLayoutSystem(id)` from the registry, use frames and crop helpers; never read a layout's `data`.
   - shared: `types.ts`, `random.ts`, `crop.ts`, `order.ts` (natural sort, file ranks), `score.ts` + `lines.ts` (score on frames), `anneal.ts` (search loop), `packed.ts` (frames in flat arrays for the search), `system.ts` (the interface, `rebuildInSteps`), `pins.ts` (moves that keep pinned photos in place), `rebuild.ts` (swap / add / remove, dispatched on `layout.system`)
   - systems: `slicing/` (tree, frames, moves, `local.ts`: local rebuild on slicing trees in fixed rectangles), `pinwheel/` (geometry solver + five slicing blocks)

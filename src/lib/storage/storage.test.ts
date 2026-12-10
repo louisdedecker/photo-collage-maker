@@ -229,4 +229,29 @@ describe("presets.json", () => {
     await writeFile(join(root, "presets.json"), JSON.stringify([{ name: "X", width: 1, height: 1, unit: "mm", dpi: 300 }]));
     await expect(storage.readPresets()).rejects.toMatchObject({ kind: "invalid" });
   });
+
+  const small = { name: "Small", width: 20, height: 15, unit: "cm" as const, dpi: 300 };
+  const onDisk = async () => JSON.parse(await readFile(join(root, "presets.json"), "utf8"));
+
+  it("saves a new preset after the others in presets.json (M10)", async () => {
+    expect(await storage.addPreset({ ...small, name: " Small " })).toEqual({ ok: true, presets: [...DEFAULT_PRESETS, small] });
+    expect(await onDisk()).toEqual([...DEFAULT_PRESETS, small]);
+  });
+
+  it("refuses an empty or used preset name and writes nothing", async () => {
+    expect(await storage.addPreset({ ...small, name: "" })).toEqual({ ok: false, rule: "required" });
+    expect(await storage.addPreset({ ...small, name: "puzzle portrait" })).toEqual({ ok: false, rule: "unique" });
+    expect(await onDisk()).toEqual(DEFAULT_PRESETS);
+  });
+
+  it("rejects preset values that don't fit presets.json", async () => {
+    await expect(storage.addPreset({ ...small, dpi: 0 })).rejects.toMatchObject({ kind: "invalid" });
+    await expect(storage.addPreset({ ...small, unit: "mm" as "cm" })).rejects.toMatchObject({ kind: "invalid" });
+  });
+
+  it("deletes a preset, default ones included (M11)", async () => {
+    expect(await storage.deletePreset("Puzzle landscape")).toEqual([DEFAULT_PRESETS[1]]);
+    expect(await onDisk()).toEqual([DEFAULT_PRESETS[1]]);
+    expect(await storage.deletePreset("Nope")).toEqual([DEFAULT_PRESETS[1]]);
+  });
 });

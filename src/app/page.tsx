@@ -10,7 +10,11 @@ import { storage } from "@/lib/storage";
 /** Home screen (spec §4): the projects on disk, most recently modified first (M1), or the empty state (M54). */
 export default function HomePage() {
   const t = useTranslations();
-  const newProject = <NewProjectButton defaultValues={NEW_PROJECT_SETTINGS} choices={SETTINGS_CHOICES} />;
+  const newProject = (
+    <Suspense fallback={<NewProjectButton defaultValues={NEW_PROJECT_SETTINGS} choices={SETTINGS_CHOICES} />}>
+      <NewProject />
+    </Suspense>
+  );
 
   return (
     <div className="flex flex-1 flex-col">
@@ -25,6 +29,13 @@ export default function HomePage() {
       </main>
     </div>
   );
+}
+
+/** [+ New project] with the shared presets, read fresh on every request (M9, M10). */
+async function NewProject() {
+  await connection();
+  const presets = await storage.readPresets();
+  return <NewProjectButton defaultValues={NEW_PROJECT_SETTINGS} choices={SETTINGS_CHOICES} presets={presets} />;
 }
 
 async function ProjectList({ newProject }: { newProject: React.ReactNode }) {

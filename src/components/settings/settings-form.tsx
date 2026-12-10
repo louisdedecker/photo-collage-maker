@@ -2,6 +2,7 @@
 
 import { useId, useState, useTransition } from "react";
 import { useFormatter, useTranslations } from "next-intl";
+import { Trash2Icon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,8 +16,10 @@ import {
 import { useNameRuleMessage } from "@/components/use-name-rule-message";
 import type { LayoutSystemId, PhotoOrder } from "@/lib/layout";
 import { convertSize, exportPixels, UNITS, type Unit } from "@/lib/size";
-import type { NameResult, Settings } from "@/lib/storage";
+import type { NameResult, Preset, Settings } from "@/lib/storage";
 import type { NameRule } from "@/lib/storage/names";
+import { SavePreset } from "./save-preset";
+import { usePresets } from "./use-presets";
 
 /** The layout systems and orders to offer: see `SETTINGS_CHOICES` in `./choices`. */
 export type SettingsChoices = {
@@ -29,6 +32,8 @@ type SettingsFormProps = {
   mode: "new" | "edit";
   defaultValues: Settings;
   choices: SettingsChoices;
+  /** The shared presets from `presets.json` (M9). */
+  presets: readonly Preset[];
   onCancel?: () => void;
   /** [Create]: creates the project; a broken name rule is shown under the name (M3). */
   onCreate?: (settings: Settings) => Promise<NameResult>;
@@ -40,10 +45,9 @@ function positive(value: string): number | null {
   return value.trim() !== "" && Number.isFinite(n) && n > 0 ? n : null;
 }
 
-/** Settings form (spec §4 Settings form): name, size, unit, DPI, layout system, order (M2, M7, M8, M58, M59). */
-export function SettingsForm({ mode, defaultValues, choices, onCancel, onCreate }: SettingsFormProps) {
+/** Settings form (spec §4 Settings form): name, presets, size, unit, DPI, layout system, order (M2, M7 to M12, M58, M59). */
+export function SettingsForm({ mode, defaultValues, choices, presets: savedPresets, onCancel, onCreate }: SettingsFormProps) {
   const t = useTranslations("Settings");
-  const tp = useTranslations("Placeholder.presets");
   const format = useFormatter();
   const ruleMessage = useNameRuleMessage();
   const id = useId();
@@ -56,12 +60,8 @@ export function SettingsForm({ mode, defaultValues, choices, onCancel, onCreate 
   const [order, setOrder] = useState(defaultValues.order);
   const [nameError, setNameError] = useState<NameRule | null>(null);
   const [pending, startTransition] = useTransition();
+  const [deleting, startDeleting] = useTransition();
 
-  // Preset picker: placeholder until Task 10.
-  const presets = [
-    { value: "landscape", label: tp("landscape") },
-    { value: "portrait", label: tp("portrait") },
-  ];
   const units = UNITS.map((value) => ({ value, label: t(`units.${value}`) }));
   const layoutSystems = choices.layoutSystems.map((value) => ({ value, label: t(`system.${value}`) }));
   const orders = choices.orders.map((value) => ({ value, label: t(`orderOption.${value}`) }));
@@ -71,6 +71,20 @@ export function SettingsForm({ mode, defaultValues, choices, onCancel, onCreate 
     unit === "cm" && size.width && size.height && size.dpi
       ? exportPixels({ width: size.width, height: size.height, unit, dpi: size.dpi })
       : null;
+  const values = size.width && size.height && size.dpi ? { width: size.width, height: size.height, unit, dpi: size.dpi } : null;
+
+  const presets = usePresets(savedPresets, values);
+  const presetItems = presets.presets.map((p) => ({ value: p.name, label: p.name }));
+
+  /** Picking a preset fills size, unit and DPI (M12). */
+  function pickPreset(name: string) {
+    const preset = presets.pick(name);
+    if (!preset) return;
+    setWidth(String(preset.width));
+    setHeight(String(preset.height));
+    setUnit(preset.unit);
+    setDpi(String(preset.dpi));
+  }
 
   /** Switching the unit converts the size, so the export size stays the same (M7). */
   function changeUnit(next: Unit) {
@@ -125,18 +139,38 @@ export function SettingsForm({ mode, defaultValues, choices, onCancel, onCreate 
         ) : null}
 
         <Label id={`${id}-preset`}>{t("preset")}</Label>
-        <Select items={presets} defaultValue="landscape">
-          <SelectTrigger aria-labelledby={`${id}-preset`} className="w-full">
-            <SelectValue placeholder={t("presetPlaceholder")} />
-          </SelectTrigger>
-          <SelectContent>
-            {presets.map((p) => (
-              <SelectItem key={p.value} value={p.value}>
-                {p.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <div className="flex min-w-0 items-center gap-1.5">
+          <Select
+            items={presetItems}
+            value={presets.current?.name ?? null}
+            onValueChange={(next) => next && pickPreset(next)}
+          >
+            <SelectTrigger aria-labelledby={`${id}-preset`} className="min-w-0 flex-1">
+              <SelectValue placeholder={t(presetItems.length ? "presetPlaceholder" : "noPresets")} />
+            </SelectTrigger>
+            <SelectContent>
+              {presetItems.map((p) => (
+                <SelectItem key={p.value} value={p.value}>
+                  {p.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            disabled={!presets.current || deleting}
+            aria-label={presets.current ? t("deletePreset", { name: presets.current.name }) : t("deletePresetNone")}
+            title={presets.current ? t("deletePreset", { name: presets.current.name }) : t("deletePresetNone")}
+            onClick={() => {
+              const name = presets.current?.name;
+              if (name) startDeleting(() => presets.remove(name));
+            }}
+          >
+            <Trash2Icon aria-hidden />
+          </Button>
+        </div>
 
         <span className="text-sm font-medium">{t("size")}</span>
         <div className="flex items-center gap-1.5">
@@ -237,11 +271,7 @@ export function SettingsForm({ mode, defaultValues, choices, onCancel, onCreate 
         </Select>
       </div>
 
-      <div>
-        <Button type="button" variant="outline" size="sm">
-          {t("saveAsPreset")}
-        </Button>
-      </div>
+      <SavePreset values={values} onSave={presets.save} />
 
       {mode === "new" ? (
         <div className="flex justify-end gap-2 pt-2">
