@@ -46,6 +46,13 @@ Give it nothing else from this session: the skill and the docs are its brief. On
 
 Something doesn't match → treat it as a pause and tell the user what's off.
 
+### 2b. Record the agent's time
+
+- Take the subagent's duration from its completion notification (`duration_ms`), rounded to whole minutes.
+- In `docs/tasks.md`, add a line right after the task's STOP steps: `- ⏱️ Agent time: 6 min`.
+- A fix subagent for the same task → add its time to the same line: `- ⏱️ Agent time: 6 min (+ 3 min fix)`.
+- Commit it on its own: `Task N: agent time`.
+
 ### 3. Decide after each task
 
 | Report | What to do |

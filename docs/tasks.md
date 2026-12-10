@@ -170,6 +170,7 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - ➡️ User: overwriting a photo that's already in the collage can change its shape; the spec doesn't say what the layout does then (M23, M33)
 - **STOP**:
   - 🔲 run `npm test`: import tests pass; open `projects/<test>/` from a test run and see the original, thumbnail and dimensions
+- ⏱️ Agent time: 6 min
 
 ### Task 12: Import from the browser
 - Spec: M15, M16, M17, M18, M22, M24, M46, §4 Project screen
