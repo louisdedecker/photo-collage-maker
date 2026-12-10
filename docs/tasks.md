@@ -283,6 +283,7 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
   - ✅ (E2E: e2e/crop.spec.ts) double-click a photo, drag it: it can't leave a gap; press Enter: saved; reload: the crop is kept
 - ⚠️ **Questions**:
   - 🔲 Crop mode works with the mouse only (double-click, then drag), like the spec says (M40); a keyboard user can swap photos (Space / arrow keys) but not crop. Is that ok, or should a focused photo also enter crop mode from the keyboard and move with the arrow keys?
+- ⏱️ Agent time: 8 min
 
 ## Feature: Project settings
 
