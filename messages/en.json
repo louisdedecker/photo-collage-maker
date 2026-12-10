@@ -62,6 +62,11 @@
   "Prototype": {
     "title": "Layout prototype",
     "subtitle": "Dev only: coloured rectangles stand for photos.",
+    "layout": "Layout",
+    "system": {
+      "pinwheel": "Pinwheel",
+      "slicing": "Slicing"
+    },
     "photos": "Photos",
     "canvasRatio": "Canvas ratio",
     "customRatio": "Custom",
@@ -75,15 +80,21 @@
       "ratio": "Ratio fit",
       "area": "Equal areas",
       "crossings": "4-way crossings",
-      "seams": "Long seams"
+      "seams": "Long seams",
+      "lines": "Lines across canvas"
     },
     "resetWeights": "Reset weights",
-    "showFirstCut": "Show first cut",
+    "showLines": "Show lines across the canvas",
+    "madeBy": "Made by",
+    "linesAcross": "Lines across",
     "maxCrop": "Max crop",
     "medianCrop": "Median crop",
     "overCropped": "Over 10%",
     "time": "Arrange time",
     "milliseconds": "{value, number, integer} ms",
+    "fallbackRate": "Fallback rate",
+    "measuring": "{done} / {total} seeds…",
+    "measure": "Measure over {count} seeds",
     "canvasLabel": "Collage of {count} photos",
     "legend": {
       "portrait": "Portrait",

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { computeFrames } from "./frames";
-import { photoRatios } from "./tree";
-import type { Frame, Photo, Tree } from "./types";
+import { photoRatios, type Frame, type Photo } from "../types";
+import type { Tree } from "./tree";
 
 const photos: Photo[] = [
   { id: "a", width: 2000, height: 3000 },

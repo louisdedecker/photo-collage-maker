@@ -83,6 +83,7 @@ How it's tuned (Task 4, `src/lib/layout/arrange.ts`):
 - **3 independent runs**, the best one kept: a single run sometimes gets stuck on a poor layout.
 - The equal-areas score has an extra penalty for frames outside ~0.6×–1.6× their fair share, so one oversized photo isn't hidden by the average.
 - Measured on 20–100 mixed photos (4:3 canvas): cropping well under 1%, every frame between ~0.4× and ~2.6× its fair share, 100 photos in ~0.4 s.
+- Since Task 5b the score is computed on the frames (§9), so it fits every layout system; frames past ~2.5× (or under ~0.4×) their fair share get a steep extra penalty, since M34 allows 3× (⅓×) at most. Measured over 50 seeds of 40 and 100 prototype photos: every frame within ~0.4×–2.7×.
 
 ### The score (lower = better)
 
@@ -145,6 +146,8 @@ How the pinwheel layout works:
 - **Search**: the same guided random search (§3), with one extra move: move a photo from one block to another.
 - **Fallback**: some combinations have no valid pinwheel (a block would get a negative size, e.g. with very few photos). The pinwheel layout then uses the slicing layout instead, and the saved layout says `"system": "slicing"`. It also does so when the pinwheel's score is worse than the slicing layout's.
 - **Score**: a new penalty for a line that runs edge to edge across the whole canvas, so a pinwheel wins whenever it works without hurting crops.
+- How it's built (Task 5b, `src/lib/layout/pinwheel/`): with height 1, the five block ratios give two linear equations in block 5's top and bottom; the rest (its left and right, the pinwheel's own width) follows, exactly, with no numerical solving. Valid when 0 < top < bottom < 1. The whole pinwheel is then squeezed to the canvas like a slicing tree (§4). The random start gives each block photos in proportion to its area (block 5 in the middle, ~6% of the canvas); a quarter of the moves move a photo to another block (or swap it, if it is its block's only photo).
+- Measured (4:3, prototype photo mix, 50 seeds): fallback 0 of 50 for 40 and 100 photos, max crop under 0.5%, no edge-to-edge line. 100 photos in ~0.8 s, the slicing run for the fallback included (slicing alone ~0.45 s).
 - The pinwheel layout needs at least 5 photos (one per block); fewer photos always use the fallback.
 
 ## 6. Local rebuild (swap, add, remove)

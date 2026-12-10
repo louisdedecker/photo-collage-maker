@@ -69,17 +69,17 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 
 ### Task 5b: Layout systems (Slicing and Pinwheel)
 - Spec: §2 Pluggable layout systems, M32–M35, M39, M55, M56, M57, [layout-algorithm.md](layout-algorithm.md) §5, §7, §9
-- 🔲 Layout system interface and registry in `src/lib/layout/`: `id`, `arrange(photos, canvasRatio, seed, options)`, `rebuild(...)` (stub until Task 6); a layout = `{ system, frames, data }`
-- 🔲 Today's engine moved behind the interface as the slicing system (`src/lib/layout/slicing/`): same results, existing tests still pass
-- 🔲 Shared search loop (simulated annealing) taking a random start, a random move and "to frames" from the system
-- 🔲 Score computed on frames instead of the tree, plus a new part: penalty for a line edge to edge across the canvas
-- 🔲 Pinwheel system (`src/lib/layout/pinwheel/`): five blocks, each a slicing sub-tree; block sizes solved from the blocks' ratios; extra move: move a photo to another block
-- 🔲 Fallback: fewer than 5 photos, no valid pinwheel, or a worse score than the slicing layout → the slicing layout is returned (`system: "slicing"`)
-- 🔲 The prototype page and `CLAUDE.md` (Architecture) use the registry, not `arrange.ts` directly
-- 🔲 Tests: for each system: same seed gives the same layout, frames fill the canvas, crop targets of Task 4 hold; pinwheel: no edge-to-edge line when used; fallback with 2 photos and with an extreme panorama; 100 photos in under 1 s for each system
-- 🔲 Prototype page: "Layout" dropdown (Pinwheel / Slicing), shows which system made the layout, and the fallback rate over 50 seeds
+- ✅ Layout system interface and registry in `src/lib/layout/`: `id`, `arrange(photos, canvasRatio, seed, options)`, `rebuild(...)` (stub until Task 6); a layout = `{ system, frames, data }`
+- ✅ Today's engine moved behind the interface as the slicing system (`src/lib/layout/slicing/`): same results, existing tests still pass
+- ✅ Shared search loop (simulated annealing) taking a random start, a random move and "to frames" from the system
+- ✅ Score computed on frames instead of the tree, plus a new part: penalty for a line edge to edge across the canvas
+- ✅ Pinwheel system (`src/lib/layout/pinwheel/`): five blocks, each a slicing sub-tree; block sizes solved from the blocks' ratios; extra move: move a photo to another block
+- ✅ Fallback: fewer than 5 photos, no valid pinwheel, or a worse score than the slicing layout → the slicing layout is returned (`system: "slicing"`)
+- ✅ The prototype page and `CLAUDE.md` (Architecture) use the registry, not `arrange.ts` directly
+- ✅ Tests: for each system: same seed gives the same layout, frames fill the canvas, crop targets of Task 4 hold; pinwheel: no edge-to-edge line when used; fallback with 2 photos and with an extreme panorama; 100 photos in under 1 s for each system
+- ✅ Prototype page: "Layout" dropdown (Pinwheel / Slicing), shows which system made the layout, and the fallback rate over 50 seeds
 - **STOP**:
-  - 🔲 run `npm test`: all layout tests pass, including the timing tests
+  - ✅ run `npm test`: all layout tests pass, including the timing tests
   - 🔲 on `/prototype`, Pinwheel with 40 and 100 photos: no line across the whole canvas, the fallback is rare, max crop under 10%
   - 🔲 switch to Slicing: looks like before (one line across the canvas)
 

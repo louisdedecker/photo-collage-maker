@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { createRandom } from "./random";
-import { applyRandomMove, flip, movePhoto, randomTree, swapPhotos } from "./search";
-import { leafIds } from "./tree";
-import type { Tree } from "./types";
+import { createRandom } from "../random";
+import { applyRandomMove, flip, insertPhoto, movePhoto, randomTree, removePhoto, swapPhotos } from "./moves";
+import { leafIds, type Tree } from "./tree";
 
 const ids = (n: number) => Array.from({ length: n }, (_, i) => `p${i}`);
 const sorted = (tree: Tree) => leafIds(tree).sort();
@@ -51,6 +50,24 @@ describe("moves", () => {
       split: "side-by-side",
       children: [{ split: "stacked", children: [{ photo: "a" }, { photo: "c" }] }, { photo: "b" }],
     });
+  });
+
+  it("remove a photo: its sibling takes its parent's place", () => {
+    const three: Tree = {
+      split: "side-by-side",
+      children: [{ photo: "a" }, { split: "stacked", children: [{ photo: "b" }, { photo: "c" }] }],
+    };
+    expect(removePhoto(three, "b")).toEqual({ split: "side-by-side", children: [{ photo: "a" }, { photo: "c" }] });
+    expect(removePhoto({ photo: "a" }, "a")).toBeNull();
+  });
+
+  it("insert a photo glues it next to the n-th node (preorder)", () => {
+    // preorder nodes of two: 0 = root, 1 = a, 2 = b
+    expect(insertPhoto(two, "c", 2, "stacked", "before")).toEqual({
+      split: "side-by-side",
+      children: [{ photo: "a" }, { split: "stacked", children: [{ photo: "c" }, { photo: "b" }] }],
+    });
+    expect(insertPhoto({ photo: "a" }, "b", 0, "side-by-side", "after")).toEqual(two);
   });
 
   it("moves never touch the tree they're given", () => {

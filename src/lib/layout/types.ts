@@ -1,14 +1,7 @@
-/** Layout types. Shapes match `layout.json`, see docs/layout-algorithm.md §7. */
+/** Layout types shared by every layout system. Shapes match `layout.json`, see docs/layout-algorithm.md §7, §9. */
 
 /** A photo as the layout sees it: its real size after EXIF orientation. */
 export type Photo = { id: string; width: number; height: number };
-
-export type Split = "side-by-side" | "stacked";
-
-export type Leaf = { photo: string };
-export type Branch = { split: Split; children: Tree[] };
-/** Photos are the leaves; each branch glues its children side by side or stacked. */
-export type Tree = Leaf | Branch;
 
 /**
  * Where a photo sits, as fractions of the canvas (0–1), plus where the visible
@@ -16,12 +9,22 @@ export type Tree = Leaf | Branch;
  */
 export type Frame = { x: number; y: number; w: number; h: number; cropX: number; cropY: number };
 
+export type Frames = Record<string, Frame>;
+
 /** A rectangle as fractions of the canvas. */
 export type Rect = { x: number; y: number; w: number; h: number };
-
-export type Layout = { tree: Tree; frames: Record<string, Frame> };
 
 /** Photo ratio (width ÷ height) by photo id. */
 export type Ratios = ReadonlyMap<string, number>;
 
-export const isLeaf = (tree: Tree): tree is Leaf => "photo" in tree;
+export type LayoutSystemId = "slicing" | "pinwheel";
+
+/**
+ * A layout: the system that made it, the frames, and the system's own data.
+ * Only the system that made the layout reads `data`.
+ */
+export type Layout<Data = unknown> = { system: LayoutSystemId; frames: Frames; data: Data };
+
+export function photoRatios(photos: readonly Photo[]): Ratios {
+  return new Map(photos.map((p) => [p.id, p.width / p.height]));
+}

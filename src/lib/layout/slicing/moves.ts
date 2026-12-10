@@ -4,9 +4,8 @@
  * change the one they're given: unchanged subtrees are shared, never mutated.
  * Trees built here are binary.
  */
-import type { Random } from "./random";
-import { leafIds } from "./tree";
-import { isLeaf, type Split, type Tree } from "./types";
+import type { Random } from "../random";
+import { isLeaf, leafIds, type Split, type Tree } from "./tree";
 
 const SPLITS: readonly Split[] = ["side-by-side", "stacked"];
 const randomSplit = (rng: Random): Split => SPLITS[rng.int(2)];
@@ -65,25 +64,10 @@ export function swapPhotos(tree: Tree, a: string, b: string): Tree {
   return swap(tree);
 }
 
-/**
- * Takes a photo out of the tree (its sibling takes its parent's place), then glues
- * it next to the `targetIndex`-th node (preorder, counted after taking it out).
- */
-export function movePhoto(
-  tree: Tree,
-  photo: string,
-  targetIndex: number,
-  split: Split,
-  side: "before" | "after",
-): Tree {
-  // Copy without the photo: the branch holding it is replaced by its other child.
-  let found = false;
+/** The tree without the photo (its sibling takes its parent's place); null when the photo was the whole tree. */
+export function removePhoto(tree: Tree, photo: string): Tree | null {
   const without = (node: Tree): Tree | null => {
-    if (isLeaf(node)) {
-      if (node.photo !== photo) return node;
-      found = true;
-      return null;
-    }
+    if (isLeaf(node)) return node.photo === photo ? null : node;
     const [first, second] = node.children;
     const a = without(first);
     const b = without(second);
@@ -91,9 +75,11 @@ export function movePhoto(
     if (b === null) return a;
     return withChildren(node, [a, b]);
   };
-  const rest = without(tree);
-  if (!found || rest === null) return tree; // unknown photo, or the photo is the whole tree
+  return without(tree);
+}
 
+/** Glues the photo next to the `targetIndex`-th node (preorder), `before` or `after` it. */
+export function insertPhoto(tree: Tree, photo: string, targetIndex: number, split: Split, side: "before" | "after"): Tree {
   const leaf: Tree = { photo };
   let seen = -1;
   const insert = (node: Tree): Tree => {
@@ -102,7 +88,24 @@ export function movePhoto(
     const copy: Tree = isLeaf(node) ? node : withChildren(node, node.children.map(insert));
     return isTarget ? { split, children: side === "before" ? [leaf, copy] : [copy, leaf] } : copy;
   };
-  return insert(rest);
+  return insert(tree);
+}
+
+/**
+ * Takes a photo out of the tree, then glues it next to the `targetIndex`-th node
+ * (preorder, counted after taking it out).
+ */
+export function movePhoto(
+  tree: Tree,
+  photo: string,
+  targetIndex: number,
+  split: Split,
+  side: "before" | "after",
+): Tree {
+  const rest = removePhoto(tree, photo);
+  // unknown photo, or the photo is the whole tree
+  if (rest === null || rest === tree) return tree;
+  return insertPhoto(rest, photo, targetIndex, split, side);
 }
 
 /** One random small change: flip a branch, swap two photos or move a photo elsewhere. */

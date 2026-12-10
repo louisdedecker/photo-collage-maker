@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { clampCrop, cropPercent, cropPercents, frameRatio, sourceRect } from "./crop";
-import { computeFrames } from "./frames";
-import { photoRatios } from "./tree";
-import type { Frame, Photo } from "./types";
+import { computeFrames } from "./slicing/frames";
+import { photoRatios, type Frame, type Photo } from "./types";
 
 const frame = (f: Partial<Frame>): Frame => ({ x: 0, y: 0, w: 1, h: 1, cropX: 0.5, cropY: 0.5, ...f });
 

@@ -1,8 +1,13 @@
-import { isLeaf, type Photo, type Ratios, type Tree } from "./types";
+import type { Ratios } from "../types";
 
-export function photoRatios(photos: readonly Photo[]): Ratios {
-  return new Map(photos.map((p) => [p.id, p.width / p.height]));
-}
+export type Split = "side-by-side" | "stacked";
+
+export type Leaf = { photo: string };
+export type Branch = { split: Split; children: Tree[] };
+/** Photos are the leaves; each branch glues its children side by side or stacked. */
+export type Tree = Leaf | Branch;
+
+export const isLeaf = (tree: Tree): tree is Leaf => "photo" in tree;
 
 export function ratioOf(id: string, ratios: Ratios): number {
   const ratio = ratios.get(id);

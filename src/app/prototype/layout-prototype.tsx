@@ -1,18 +1,25 @@
 "use client";
 
-import { Fragment, use, useDeferredValue, useId, useMemo, useState } from "react";
+import { Fragment, use, useDeferredValue, useEffect, useId, useMemo, useRef, useState } from "react";
 import { browser } from "react-dom";
 import { useFormatter, useTranslations } from "next-intl";
 import { RefreshCwIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { arrange } from "@/lib/layout/arrange";
-import { DEFAULT_WEIGHTS, type ScoreWeights } from "@/lib/layout/score";
+import {
+  DEFAULT_LAYOUT_SYSTEM,
+  DEFAULT_WEIGHTS,
+  edgeToEdgeLines,
+  getLayoutSystem,
+  LAYOUT_SYSTEM_IDS,
+  type LayoutSystemId,
+  type ScoreWeights,
+} from "@/lib/layout";
 import {
   cropSummary,
   DEFAULT_MIX,
-  firstCuts,
+  measureFallbackRate,
   mixShares,
   samplePhotos,
   SHAPE_KINDS,
@@ -33,7 +40,9 @@ const RATIOS = [
 const CUSTOM = RATIOS.length;
 const UNITS = ["cm", "px"] as const;
 type Unit = (typeof UNITS)[number];
-const WEIGHT_KEYS = ["ratio", "area", "crossings", "seams"] as const;
+const WEIGHT_KEYS = ["ratio", "area", "crossings", "seams", "lines"] as const;
+/** Seeds used to measure how often the pinwheel falls back to slicing. */
+const FALLBACK_SEEDS = 50;
 const SHAPE_HUES: Record<ShapeKind, number> = {
   portrait: 210,
   square: 150,
@@ -46,6 +55,7 @@ const MAX_PHOTOS = 100;
 
 type CustomSize = { width: number; height: number; unit: Unit };
 type Settings = {
+  system: LayoutSystemId;
   count: number;
   /** The kinds of photo shapes to simulate (ticked); never empty. */
   kinds: readonly ShapeKind[];
@@ -57,21 +67,27 @@ type Settings = {
   weights: ScoreWeights;
 };
 
-/** Runs `arrange` on random photo shapes and draws the frames as coloured rectangles. */
 /** The mix of the ticked kinds only. */
 const activeMix = ({ kinds, mix }: Pick<Settings, "kinds" | "mix">): ShapeMix =>
   Object.fromEntries(kinds.map((kind) => [kind, mix[kind]]));
 
-function runArrange({ count, kinds, mix, ratioIndex, custom, seed, weights }: Settings) {
+/** Arranges random photo shapes with the chosen layout system. */
+function runArrange({ system, count, kinds, mix, ratioIndex, custom, seed, weights }: Settings) {
   const photos = samplePhotos(count, seed, activeMix({ kinds, mix }));
   // The unit doesn't matter for the ratio: 64 × 48 cm and 640 × 480 px are both 4:3.
   const canvasRatio = ratioIndex === CUSTOM ? custom.width / custom.height : RATIOS[ratioIndex].value;
   const start = performance.now();
-  const result = arrange(photos, canvasRatio, seed, weights);
+  const result = getLayoutSystem(system).arrange(photos, canvasRatio, seed, { weights });
   const time = performance.now() - start;
   return { photos, canvasRatio, result, time, ...cropSummary(result.crops) };
 }
 
+type FallbackRate =
+  | { status: "idle" }
+  | { status: "running"; done: number }
+  | { status: "done"; rate: number; for: Settings };
+
+/** Runs the layout system on random photo shapes and draws the frames as coloured rectangles. */
 export function LayoutPrototype() {
   // Math.exp / Math.log differ in their last bits between Node and the browser, and the
   // search amplifies that into a different layout: render in the browser only.
@@ -80,6 +96,7 @@ export function LayoutPrototype() {
   const format = useFormatter();
   const id = useId();
   const [settings, setSettings] = useState<Settings>({
+    system: DEFAULT_LAYOUT_SYSTEM,
     count: 40,
     // Panoramas are off by default: tick them to see how they fit.
     kinds: ["portrait", "square", "landscape"],
@@ -89,14 +106,34 @@ export function LayoutPrototype() {
     seed: 1,
     weights: DEFAULT_WEIGHTS,
   });
-  const [showFirstCut, setShowFirstCut] = useState(false);
+  const [showLines, setShowLines] = useState(false);
+  const [fallback, setFallback] = useState<FallbackRate>({ status: "idle" });
+  const measuring = useRef<AbortController | null>(null);
+  // Stop a running measurement when the page goes away.
+  useEffect(() => () => measuring.current?.abort(), []);
   // Arranging 100 photos takes a few hundred ms: keep the sliders responsive.
   const deferred = useDeferredValue(settings);
   const run = useMemo(() => runArrange(deferred), [deferred]);
-  const cuts = useMemo(() => firstCuts(run.result.layout), [run]);
+  const lines = useMemo(() => edgeToEdgeLines(run.result.layout.frames), [run]);
   const stale = deferred !== settings;
 
   const update = (patch: Partial<Settings>) => setSettings((s) => ({ ...s, ...patch }));
+  const measureFallback = async () => {
+    measuring.current?.abort();
+    const controller = new AbortController();
+    measuring.current = controller;
+    const measured = settings;
+    setFallback({ status: "running", done: 0 });
+    const seeds = Array.from({ length: FALLBACK_SEEDS }, (_, i) => measured.seed + i);
+    const rate = await measureFallbackRate(
+      measured.system,
+      seeds,
+      (seed) => runArrange({ ...measured, seed }).result.layout.system,
+      (done) => setFallback({ status: "running", done }),
+      controller.signal,
+    );
+    if (rate !== null) setFallback({ status: "done", rate, for: measured });
+  };
   const setCustom = (patch: Partial<CustomSize>) =>
     setSettings((s) => ({ ...s, custom: { ...s.custom, ...patch } }));
   const toggleKind = (kind: ShapeKind, on: boolean) =>
@@ -124,6 +161,22 @@ export function LayoutPrototype() {
         </div>
 
         <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-2">
+          <Label htmlFor={`${id}-system`}>{t("layout")}</Label>
+          <select
+            id={`${id}-system`}
+            name="system"
+            value={settings.system}
+            onChange={(e) => update({ system: e.target.value as LayoutSystemId })}
+            className="h-8 rounded-lg border border-input bg-background px-2 text-foreground"
+            data-testid="system"
+          >
+            {LAYOUT_SYSTEM_IDS.map((system) => (
+              <option key={system} value={system}>
+                {t(`system.${system}`)}
+              </option>
+            ))}
+          </select>
+
           <Label htmlFor={`${id}-count`}>{t("photos")}</Label>
           <Input
             id={`${id}-count`}
@@ -296,11 +349,11 @@ export function LayoutPrototype() {
         <label className="flex items-center gap-2">
           <input
             type="checkbox"
-            checked={showFirstCut}
-            onChange={(e) => setShowFirstCut(e.target.checked)}
+            checked={showLines}
+            onChange={(e) => setShowLines(e.target.checked)}
             className="accent-primary"
           />
-          {t("showFirstCut")}
+          {t("showLines")}
         </label>
 
         <dl
@@ -308,6 +361,12 @@ export function LayoutPrototype() {
           className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-2 gap-y-1 border-t pt-3"
           data-testid="stats"
         >
+          <dt className="text-muted-foreground">{t("madeBy")}</dt>
+          <dd data-testid="made-by">{t(`system.${result.layout.system}`)}</dd>
+          <dt className="text-muted-foreground">{t("linesAcross")}</dt>
+          <dd className="font-mono tabular-nums" data-testid="lines-across">
+            {format.number(lines.length)}
+          </dd>
           <dt className="text-muted-foreground">{t("maxCrop")}</dt>
           <dd className="font-mono tabular-nums" data-testid="max-crop">
             {percent(run.max)}
@@ -321,6 +380,25 @@ export function LayoutPrototype() {
           <dt className="text-muted-foreground">{t("time")}</dt>
           <dd className="font-mono tabular-nums" data-testid="arrange-time">
             {t("milliseconds", { value: run.time })}
+          </dd>
+          <dt className="text-muted-foreground">{t("fallbackRate")}</dt>
+          <dd className="flex items-center gap-2" data-testid="fallback-rate">
+            {fallback.status === "running" ? (
+              <span className="font-mono tabular-nums text-muted-foreground">
+                {t("measuring", { done: fallback.done, total: FALLBACK_SEEDS })}
+              </span>
+            ) : (
+              <>
+                {fallback.status === "done" && fallback.for === settings ? (
+                  <span className="font-mono tabular-nums">
+                    {format.number(fallback.rate, { style: "percent", maximumFractionDigits: 0 })}
+                  </span>
+                ) : null}
+                <Button variant="outline" size="sm" onClick={measureFallback}>
+                  {t("measure", { count: FALLBACK_SEEDS })}
+                </Button>
+              </>
+            )}
           </dd>
         </dl>
       </aside>
@@ -356,8 +434,8 @@ export function LayoutPrototype() {
               />
             );
           })}
-          {showFirstCut
-            ? cuts.map((c, i) => (
+          {showLines
+            ? lines.map((c, i) => (
                 <line
                   key={i}
                   x1={c.x1 * canvasRatio}
@@ -366,7 +444,7 @@ export function LayoutPrototype() {
                   y2={c.y2}
                   stroke="#dc2626"
                   strokeWidth={0.006}
-                  data-testid="first-cut"
+                  data-testid="line-across"
                 />
               ))
             : null}

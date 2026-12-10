@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Layout } from "@/lib/layout";
-import { cropSummary, DEFAULT_MIX, firstCuts, mixShares, samplePhotos, SHAPE_KINDS, SHAPES, shapeKind } from "./sample";
+import { cropSummary, DEFAULT_MIX, measureFallbackRate, mixShares, samplePhotos, SHAPE_KINDS, SHAPES, shapeKind } from "./sample";
 
 describe("samplePhotos", () => {
   it("makes the requested number of photos with unique ids", () => {
@@ -64,33 +63,34 @@ describe("cropSummary", () => {
   });
 });
 
-describe("firstCuts", () => {
-  const frame = (x: number, y: number, w: number, h: number) => ({ x, y, w, h, cropX: 0.5, cropY: 0.5 });
+describe("measureFallbackRate", () => {
+  it("is the share of seeds whose layout was made by another system than the one asked", async () => {
+    const made = (seed: number) => (seed % 4 === 0 ? "slicing" : "pinwheel");
+    const rate = await measureFallbackRate("pinwheel", [1, 2, 3, 4, 5, 6, 7, 8], made);
+    expect(rate).toBe(0.25);
+  });
 
-  it("gives the full-height lines between the root's side-by-side children", () => {
-    const layout: Layout = {
-      tree: {
-        split: "side-by-side",
-        children: [{ photo: "a" }, { split: "stacked", children: [{ photo: "b" }, { photo: "c" }] }, { photo: "d" }],
+  it("reports its progress after each seed", async () => {
+    const progress: number[] = [];
+    await measureFallbackRate("slicing", [1, 2, 3], () => "slicing", (done) => progress.push(done));
+    expect(progress).toEqual([1, 2, 3]);
+  });
+
+  it("stops early when aborted, giving null", async () => {
+    const controller = new AbortController();
+    let runs = 0;
+    const rate = await measureFallbackRate(
+      "pinwheel",
+      [1, 2, 3, 4],
+      () => {
+        if (++runs === 2) controller.abort();
+        return "pinwheel";
       },
-      frames: { a: frame(0, 0, 0.3, 1), b: frame(0.3, 0, 0.4, 0.5), c: frame(0.3, 0.5, 0.4, 0.5), d: frame(0.7, 0, 0.3, 1) },
-    };
-    const cuts = firstCuts(layout);
-    expect(cuts).toHaveLength(2);
-    expect(cuts[0]).toMatchObject({ x1: 0.3, y1: 0, x2: 0.3, y2: 1 });
-    expect(cuts[1].x1).toBeCloseTo(0.7);
-  });
-
-  it("gives full-width lines for a stacked root", () => {
-    const layout: Layout = {
-      tree: { split: "stacked", children: [{ photo: "a" }, { photo: "b" }] },
-      frames: { a: frame(0, 0, 1, 0.4), b: frame(0, 0.4, 1, 0.6) },
-    };
-    expect(firstCuts(layout)).toEqual([{ x1: 0, y1: 0.4, x2: 1, y2: 0.4 }]);
-  });
-
-  it("has no cut for a single photo", () => {
-    expect(firstCuts({ tree: { photo: "a" }, frames: { a: frame(0, 0, 1, 1) } })).toEqual([]);
+      undefined,
+      controller.signal,
+    );
+    expect(rate).toBeNull();
+    expect(runs).toBe(2);
   });
 });
 

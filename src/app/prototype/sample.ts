@@ -1,6 +1,5 @@
 /** Throwaway helpers for the layout prototype page (Task 5). */
-import { createRandom, isLeaf, type Layout, type Photo } from "@/lib/layout";
-import { leafIds } from "@/lib/layout/tree";
+import { createRandom, type LayoutSystemId, type Photo } from "@/lib/layout";
 
 export const SHAPE_KINDS = ["portrait", "square", "landscape", "panoramaPortrait", "panoramaLandscape"] as const;
 export type ShapeKind = (typeof SHAPE_KINDS)[number];
@@ -64,24 +63,27 @@ export function cropSummary(crops: Record<string, number>): { max: number; media
   return { max: values[values.length - 1], median };
 }
 
-/** A line on the canvas, in canvas fractions. */
-export type Line = { x1: number; y1: number; x2: number; y2: number };
-
 /**
- * The cuts made by the tree's root: they run across the whole canvas
- * (docs/layout-algorithm.md §5), shown to judge whether they are visible.
+ * Share of the seeds (0–1) whose layout was made by another system than `system`
+ * (the pinwheel's fallback to slicing). `run` arranges for one seed and says which
+ * system made the layout. Yields to the browser between seeds, so the page stays
+ * responsive; null when aborted.
  */
-export function firstCuts({ tree, frames }: Layout): Line[] {
-  if (isLeaf(tree)) return [];
-  const sideBySide = tree.split === "side-by-side";
-  return tree.children.slice(0, -1).map((child) => {
-    let end = 0;
-    for (const id of leafIds(child)) {
-      const f = frames[id];
-      end = Math.max(end, sideBySide ? f.x + f.w : f.y + f.h);
-    }
-    return sideBySide ? { x1: end, y1: 0, x2: end, y2: 1 } : { x1: 0, y1: end, x2: 1, y2: end };
-  });
+export async function measureFallbackRate(
+  system: LayoutSystemId,
+  seeds: readonly number[],
+  run: (seed: number) => LayoutSystemId,
+  onProgress?: (done: number) => void,
+  signal?: AbortSignal,
+): Promise<number | null> {
+  let fallbacks = 0;
+  for (let i = 0; i < seeds.length; i++) {
+    if (run(seeds[i]) !== system) fallbacks++;
+    if (signal?.aborted) return null;
+    onProgress?.(i + 1);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+  return seeds.length ? fallbacks / seeds.length : 0;
 }
 
 /** Which kind of shape a photo ratio (width ÷ height) is. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { photoRatios, treeRatio } from "./tree";
-import type { Photo, Tree } from "./types";
+import { photoRatios, type Photo } from "../types";
+import { treeRatio, type Tree } from "./tree";
 
 const photos: Photo[] = [
   { id: "portrait", width: 2000, height: 3000 },
