@@ -20,11 +20,11 @@ export function TopBar({ name }: { name: string }) {
       <div className="ml-auto flex items-center gap-2">
         <Button variant="ghost" size="sm">
           <Undo2Icon aria-hidden />
-          {t("undoArrange")}
+          {t("undoRearrange")}
         </Button>
         <Button variant="outline" size="sm">
           <WandSparklesIcon aria-hidden />
-          {t("autoArrange")}
+          {t("rearrange")}
         </Button>
         <Button size="sm">
           <DownloadIcon aria-hidden />

@@ -10,7 +10,7 @@
 - language selection: the user picks the interface language (e.g. English, French). Translations are already in place thanks to i18n (see Technical features).
 - authentication
   - simple version
-- full undo / redo for swaps and crop adjustments (the first version only has a one-step "Undo arrange").
+- full undo / redo for swaps and crop adjustments (the first version only has a one-step "Undo rearrange").
 - manual layout: a new layout system where the user places and resizes the frames by hand (picked in the Layout dropdown, next to Pinwheel and Slicing).
   - plugs into the layout system interface ([layout-algorithm.md](layout-algorithm.md) §9), so the collage view, crop mode and export need no change.
   - goes against the "Layout is the app's job" principle (spec §2): that principle must be revised first.

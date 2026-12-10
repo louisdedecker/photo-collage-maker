@@ -80,6 +80,7 @@ The search accepts an occasional worse step early on, so it doesn't get stuck on
 
 How it's tuned (Task 4, `src/lib/layout/arrange.ts`):
 - The random start is **balanced**: photos shuffled, the list cut near its middle, blocks glued side by side when wider than tall. A fully random start gave deep, lopsided trees the small moves couldn't repair (one photo got 50× another's area).
+- With the "By file name" order, the start uses the photos in file-name order instead of shuffled, so the search starts close to the wanted order (still balanced, as above). Different seeds still give different results through the moves.
 - **3 independent runs**, the best one kept: a single run sometimes gets stuck on a poor layout.
 - The equal-areas score has an extra penalty for frames outside ~0.6×–1.6× their fair share, so one oversized photo isn't hidden by the average.
 - Measured on 20–100 mixed photos (4:3 canvas): cropping well under 1%, every frame between ~0.4× and ~2.6× its fair share, 100 photos in ~0.4 s.
@@ -91,6 +92,9 @@ How it's tuned (Task 4, `src/lib/layout/arrange.ts`):
 - **Equal areas** (weight: high): how much photo areas differ from each other. "Every photo gets roughly the same area".
 - **No 4-way crossings** (weight: medium): points where four frames meet (a `+`). Crossings make it look like a grid.
 - **No long straight seams** (weight: medium): edges that line up across several frames. Long lines look like rows/columns.
+- **File order** (weight: low; only with the "By file name" order setting, spec M59): how far each photo sits from its place in file-name order (natural sort). The frames are read from the top-left to the bottom-right (by frame centre), and each photo's place in that reading order is compared with its file rank. The weight is low on purpose: the order bends wherever it clearly costs fit or cropping. With "Free" the weight is 0.
+  - How it's measured (Task 5c, `src/lib/layout/score.ts`, `order.ts`): rows about one typical frame high, slanted (one row down = one canvas width across) so a small move of a frame always changes its place a little. A frame's place is its reading key scaled from 0 (first frame) to 1 (last), compared with its file rank (0–1); squared and averaged, scaled so a random order costs about 1. Using the scaled key instead of the exact rank in reading order skips a sort and keeps the search about as fast as before.
+  - Default weight 0.5 (40 mixed photos, 4:3, 20 seeds): rank correlation between file order and reading order ~0.86 (Free: ~0), max crop still well under 1%, a 4-way crossing in 2–3 seeds out of 20 (Free: 1–2). Weight 1 gives ~0.88 but doubles the crossings.
 
 ```
  grid-like (penalised)             organic (preferred)
@@ -173,6 +177,8 @@ If a photo would be cropped more than ~10% inside its branch, the app moves one 
 
 In a pinwheel layout, the rebuild works the same way inside the block's own slicing layout. Widening stops at the whole block; the next step up is the whole canvas (a new pinwheel, its blocks re-solved). A photo added to a pinwheel goes into the block where it fits best.
 
+The local rebuild doesn't use the file-order part of the score: a swap is the user's choice of order, and an added photo goes where it fits best.
+
 Each layout system brings its own rebuild (§9): the layout is always rebuilt by the system that made it.
 
 ## 7. What gets saved in layout.json
@@ -203,7 +209,7 @@ The layout system that made the layout, the computed frames as fractions of the 
 ## 8. How it gets built
 
 - The layout code is a **plain TypeScript module** with no UI and no file access: photos and canvas ratio in, frames out (plus the system's own data, §9). The browser (instant feedback) and the server (export) use the same code.
-- The random search uses a **seed**, so the same photos and seed always give the same layout. That makes it testable and lets "Auto-arrange" offer a different result each click.
+- The random search uses a **seed**, so the same photos and seed always give the same layout. That makes it testable and lets "Rearrange" offer a different result each click.
   - Only **within one JavaScript engine**: Node and the browser give slightly different `Math.exp` / `Math.log` / `**` results, and the search turns that into a different layout (found in Task 5). So a layout is computed once and **saved** (frames + data in `layout.json`), never recomputed from its seed on the other side.
 - **Build it first, as a throwaway prototype:** a page that draws coloured rectangles for 40–100 random photo shapes, with sliders for the score weights. That shows whether the result looks organic before any real screen is built.
 
@@ -222,8 +228,8 @@ Each way of laying out the photos is a **layout system** behind one interface. T
 ```
 
 The interface, in words:
-- `id`: the system's name, saved in `settings.json` (which system Auto-arrange uses) and in `layout.json` (which system made the layout).
-- `arrange(photos, canvasRatio, seed, options)` → a layout (Auto-arrange).
+- `id`: the system's name, saved in `settings.json` (which system Rearrange uses) and in `layout.json` (which system made the layout).
+- `arrange(photos, canvasRatio, seed, options)` → a layout (Rearrange). `options` holds the score weights and the order setting (`filename` or `free`).
 - `rebuild(layout, change, photos, canvasRatio, seed)` → a layout, where `change` is a swap, an add or a remove (local rebuild, §6).
 - A layout = `{ system, frames, data }`; `data` is the system's own and nobody else reads it.
 

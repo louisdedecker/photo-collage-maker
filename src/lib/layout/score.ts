@@ -18,13 +18,15 @@ export type ScoreWeights = {
   seams: number;
   /** Lines that run edge to edge across the whole canvas (a slicing layout's first cut). */
   lines: number;
+  /** How far photos sit from their place in file-name order (only with file ranks, i.e. the "By file name" order). */
+  order: number;
 };
 
 /**
  * The ratio term is squared and scaled (see RATIO_SCALE), so even at weight 1 it
  * dominates as soon as the cropping passes a few percent: 10% costs 25.
  */
-export const DEFAULT_WEIGHTS: ScoreWeights = { ratio: 1, area: 1, crossings: 0.5, seams: 0.2, lines: 1 };
+export const DEFAULT_WEIGHTS: ScoreWeights = { ratio: 1, area: 1, crossings: 0.5, seams: 0.2, lines: 1, order: 0.5 };
 
 /** A ratio misfit of this much (2%) costs 1 × the ratio weight; much less below it. */
 const RATIO_SCALE = 0.02;
@@ -39,14 +41,32 @@ const CROSSING_TOLERANCE = 0.15;
 /** A line longer than this × the typical frame side starts to count as a long seam. */
 const SEAM_FREE_LENGTH = 1.5;
 
-export type ScoreParts = { ratio: number; area: number; crossings: number; seams: number; lines: number; total: number };
+export type ScoreParts = {
+  ratio: number;
+  area: number;
+  crossings: number;
+  seams: number;
+  lines: number;
+  order: number;
+  total: number;
+};
 
-export function scoreFrames(frames: Frames, ratios: Ratios, canvasRatio: number, weights: ScoreWeights): ScoreParts {
-  return scorePacked(pack(frames), ratios, canvasRatio, weights);
+/** Each photo's place in file-name order, 0 (first) to 1 (last): see `fileRanks`. */
+export type FileRanks = ReadonlyMap<string, number>;
+
+/** The score; `ranks` turns on the file-order part (left out: the "Free" order). */
+export function scoreFrames(frames: Frames, ratios: Ratios, canvasRatio: number, weights: ScoreWeights, ranks?: FileRanks): ScoreParts {
+  return scorePacked(pack(frames), ratios, canvasRatio, weights, ranks);
 }
 
 /** The same score on packed frames: the search's fast path. */
-export function scorePacked(frames: PackedFrames, ratios: Ratios, canvasRatio: number, weights: ScoreWeights): ScoreParts {
+export function scorePacked(
+  frames: PackedFrames,
+  ratios: Ratios,
+  canvasRatio: number,
+  weights: ScoreWeights,
+  ranks?: FileRanks,
+): ScoreParts {
   const { ids, rects } = frames;
   const photoCount = ids.length;
   const fairShare = canvasRatio / photoCount;
@@ -94,6 +114,7 @@ export function scorePacked(frames: PackedFrames, ratios: Ratios, canvasRatio: n
     crossings: crossings / photoCount,
     seams: seams / photoCount,
     lines,
+    order: ranks && weights.order > 0 ? fileOrder(frames, ranks, typicalSide) : 0,
   };
   return {
     ...parts,
@@ -102,6 +123,43 @@ export function scorePacked(frames: PackedFrames, ratios: Ratios, canvasRatio: n
       weights.area * parts.area +
       weights.crossings * parts.crossings +
       weights.seams * parts.seams +
-      weights.lines * parts.lines,
+      weights.lines * parts.lines +
+      weights.order * parts.order,
   };
+}
+
+/** Reused between calls: the search scores thousands of layouts. */
+let keyBuffer = new Float64Array(128);
+
+/**
+ * How far the frames' reading order is from file-name order: 0 = read exactly in
+ * file-name order, about 1 = no relation. Frames are read like text, from the
+ * top-left to the bottom-right by their centre, in rows about one typical frame
+ * high; the rows are slanted (one row down = one canvas width across), so moving
+ * a frame a little always changes its place a little. A frame's place is its
+ * reading key scaled to 0 (first frame) – 1 (last frame): close to its rank in
+ * reading order, without the cost of sorting.
+ */
+function fileOrder({ ids, rects }: PackedFrames, ranks: FileRanks, typicalSide: number): number {
+  const n = ids.length;
+  if (n < 2) return 0;
+  if (keyBuffer.length < n) keyBuffer = new Float64Array(2 * n);
+  const keys = keyBuffer;
+  let min = Infinity;
+  let max = -Infinity;
+  for (let i = 0; i < n; i++) {
+    const key = (rects[4 * i + 1] + rects[4 * i + 3] / 2) / typicalSide + rects[4 * i] + rects[4 * i + 2] / 2;
+    keys[i] = key;
+    if (key < min) min = key;
+    if (key > max) max = key;
+  }
+  const span = max - min || 1;
+  let sum = 0;
+  for (let i = 0; i < n; i++) {
+    const rank = ranks.get(ids[i]);
+    if (rank === undefined) throw new Error(`Unknown photo in layout: ${ids[i]}`);
+    sum += ((keys[i] - min) / span - rank) ** 2;
+  }
+  // A random order averages 1/6 per photo: scaled so it costs about 1.
+  return (6 * sum) / n;
 }

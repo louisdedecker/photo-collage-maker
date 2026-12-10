@@ -4,7 +4,7 @@
 
 The goal of this project is to create photo collages.
  
-For example, the user provides a folder of photos, or drags and drops them onto the web page. The app then creates a canvas, a photo collage: it places all the photos side by side, choosing the order that fits best (see Auto-arrange). The canvas layout is chosen by the app.
+For example, the user provides a folder of photos, or drags and drops them onto the web page. The app then creates a canvas, a photo collage: it places all the photos side by side, choosing the order that fits best, loosely following the file names (see Rearrange). The canvas layout is chosen by the app.
 
 # tech stack
 See [tech_stack.md](tech_stack.md).
@@ -30,7 +30,8 @@ See [tech_stack.md](tech_stack.md).
     - examples:
       - puzzle landscape: 64 x 48 cm, 300dpi, 
       - puzzle portrait 48 cm x 64 cm, 300dpi, 
-  - ✅ layout system: "Pinwheel" (default) or "Slicing", see Auto-arrange
+  - ✅ layout system: "Pinwheel" (default) or "Slicing", see Rearrange
+  - ✅ order: "By file name" (default) or "Free", see Rearrange
 - extra options: none in the first version (blending moved to Future features)
 - export option
   - assembles images as one, server-side, using the original files from /sources/ (not the thumbnails), at the full size and DPI from the settings
@@ -71,10 +72,10 @@ See [tech_stack.md](tech_stack.md).
     - ✅ layout systems: each way of laying out the photos is a separate "layout system" behind one interface, so new ones can be added later (e.g. a manual layout, see Future features)
       - Slicing layout: the recursive split above. Its first cut always runs across the whole canvas.
       - Pinwheel layout (default): the canvas is first split into five interlocking blocks (a pinwheel), each filled with a slicing layout, so no line runs across the whole canvas. When a pinwheel doesn't fit the photos, it falls back to the slicing layout.
-      - the project settings pick the system; it applies at the next Auto-arrange
+      - the project settings pick the system; it applies at the next Rearrange
     - photo sizes: decided by the app from each photo's shape; every photo gets roughly the same area.
-    - order: free. Auto-arrange chooses the order that fits best; import order doesn't matter.
-    - Auto-arrange button: the only action that rebuilds the whole layout. Otherwise the layout stays stable and only changes through the user's actions.
+    - ✅ order: by default a soft preference for file-name order (natural sort, IMG_2 before IMG_10): photos tend to run from the top-left to the bottom-right, but the app breaks that order where it clearly improves fit or cropping. The "Free" order setting drops the preference. Import order doesn't matter.
+    - ✅ Rearrange button (was "Auto-arrange"): the only action that rebuilds the whole layout. Otherwise the layout stays stable and only changes through the user's actions.
     - swap (drag a photo onto another): priority is keeping each photo's own proportions.
       - the app rebuilds only the small group of frames around each swapped photo (the photo + its few nearest neighbours), flipping cut directions if needed (e.g. a landscape frame becomes a portrait frame).
       - if the result still crops a photo too much (above a threshold, ~10%), the rebuild widens to a bigger group, step by step, up to the whole layout as a last resort.
@@ -134,7 +135,7 @@ See [tech_stack.md](tech_stack.md).
 ## Project screen
 ```
 ┌──────────────────────────────────────────────────────────────────────────┐
-│ ← Projects   Summer 2026   64×48 cm · 300 dpi      ↶ ↷  [Auto-arrange] [Export] │
+│ ← Projects   Summer 2026   64×48 cm · 300 dpi      ↶ ↷  [Rearrange]  [Export] │
 ├────────────────────┬─────────────────────────────────────────────────────┤
 │ ▸ Settings         │                                                     │
 │                    │     ┌───────────────────────────────────────┐       │
@@ -151,9 +152,9 @@ See [tech_stack.md](tech_stack.md).
 │ Saved · last export: exported_2026-12-10.jpg                              │
 └──────────────────────────────────────────────────────────────────────────┘
 ```
-- top bar: back to projects, project name, size and DPI summary, undo / redo, Auto-arrange, Export.
+- top bar: back to projects, project name, size and DPI summary, undo / redo, Rearrange, Export.
 - left pane (fixed width, ~280px):
-  - "Settings" collapsible section: name, size (px/cm), DPI, preset picker. Changing the size or ratio asks to re-run Auto-arrange.
+  - "Settings" collapsible section: name, size (px/cm), DPI, preset picker. Changing the size or ratio asks to rearrange.
   - photo counter (42 / 100).
   - drop zone (also clickable to open a file picker; accepts a whole folder).
   - thumbnail grid of all source photos, scrollable. Hover: × to delete, and the photo's frame is highlighted in the collage.
@@ -171,7 +172,7 @@ States:
 
 Behaviour:
 - autosave: every change (swap, crop, settings) is saved immediately to layout.json / settings.json. No "Save" button.
-- undo / redo (Cmd+Z / Shift+Cmd+Z) for swaps, crop adjustments, add/remove, auto-arrange.
+- undo / redo (Cmd+Z / Shift+Cmd+Z) for swaps, crop adjustments, add/remove, rearrange.
 - drag conflict: dragging a photo swaps it, but dragging inside a frame adjusts the crop. Suggestion:
   - simple drag = swap (shows a highlight on the target photo while dragging).
   - double-click a photo = crop mode: drag the image inside its frame, Enter / click outside to finish.

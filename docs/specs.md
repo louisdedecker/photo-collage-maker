@@ -5,15 +5,15 @@ Source: [briefing.md](briefing.md), plus the answers given during step 2 (marked
 ## 1. Goal
 
 - Turn a set of photos (a folder, or files dragged onto the page) into one photo collage that fills a canvas edge to edge.
-- The app chooses the layout and the order: photos sit side by side in frames of mixed sizes, close to their own proportions, with a little cropping and an organic look (no visible grid).
+- The app chooses the layout and the order (by default loosely following file names, M31, M59): photos sit side by side in frames of mixed sizes, close to their own proportions, with a little cropping and an organic look (no visible grid).
 - The result is exported as one full-size JPG, ready for print (e.g. a 64 × 48 cm puzzle at 300 dpi).
 - User: one person, using the app locally for personal projects.
 
 ## 2. Principles
 
-- **Layout is the app's job**: the user never places photos by hand. They can swap photos, adjust a crop, add or remove photos, and re-run Auto-arrange.
+- **Layout is the app's job**: the user never places photos by hand. They can swap photos, adjust a crop, add or remove photos, and click Rearrange.
 - **Pluggable layout systems**: each way of laying out the photos (today: Pinwheel and Slicing) is a separate layout system behind one interface. The rest of the app only sees frames, so a new system (e.g. a manual layout) can be added later without touching the collage view, crop mode or export. *(answer)*
-- **Stable layout**: only Auto-arrange rebuilds the whole layout. Every other action changes only the area around the affected photos, and the rest of the collage doesn't move.
+- **Stable layout**: only Rearrange rebuilds the whole layout. Every other action changes only the area around the affected photos, and the rest of the collage doesn't move.
 - **Proportions first**: each photo keeps (close to) its own proportions; cropping stays small (normally under 3%, target limit ~10%) and is centred by default.
 - **Edge to edge**: the collage always fills the canvas: no white gaps, no gap between photos, no margin or border.
 - **Organic look**: no regular rows or columns, no long straight lines through the collage, no points where four frames meet. No tilting or scattering.
@@ -45,7 +45,7 @@ Source: [briefing.md](briefing.md), plus the answers given during step 2 (marked
 | M11 | Delete preset | The user can delete a preset (default ones included). *(answer)* |
 | M12 | Apply preset | Picking a preset fills size, unit and DPI in the settings form. |
 | M13 | Edit settings | The "Settings" section of the left pane edits name, size, unit, DPI and preset; changes are saved immediately. |
-| M14 | Ratio change | If a layout exists and a settings change alters the canvas ratio, a dialog asks [Re-arrange] [Cancel]. Re-arrange keeps the change and runs Auto-arrange; Cancel reverts the change. *(answer)* |
+| M14 | Ratio change | If a layout exists and a settings change alters the canvas ratio, a dialog asks [Rearrange] [Cancel]. Rearrange keeps the change and rebuilds the whole layout (M31); Cancel reverts the change. *(answer)* |
 | M14b | Same-ratio change | A size change that keeps the ratio (e.g. 64 × 48 → 32 × 24 cm), or a DPI change, keeps the layout as it is: the change is saved and the low-resolution warnings are updated. No dialog. *(answer)* |
 | M15 | Import by drop | Photos can be dropped on the drop zone in the left pane (and on the big drop zone of an empty project). |
 | M16 | Import by picker | Clicking the drop zone opens a file picker that accepts files or a whole folder. |
@@ -63,22 +63,22 @@ Source: [briefing.md](briefing.md), plus the answers given during step 2 (marked
 | M27 | Source hover | Hovering a thumbnail in the source pane highlights that photo's frame in the collage and shows a × button. |
 | M28 | Remove photo | × asks for a confirmation, then deletes the original and thumbnail and removes the photo from the layout (local rebuild, M37). It cannot be undone. *(answer)* |
 | M29 | Offer to arrange | After the first import, or when photos are added while there is no layout, a dialog asks "Arrange 40 photos automatically?" [Arrange] [Later]. |
-| M30 | Later | "Later" leaves an empty canvas at the project ratio in the work area; Auto-arrange in the top bar is the way to build the layout. *(answer)* |
-| M31 | Auto-arrange | The Auto-arrange button builds a new layout for all photos, choosing order and frames. Import order doesn't matter. Each click may give a different result. It is the only action that rebuilds the whole layout. |
+| M30 | Later | "Later" leaves an empty canvas at the project ratio in the work area; Rearrange in the top bar is the way to build the layout. *(answer)* |
+| M31 | Rearrange | The Rearrange button builds a new layout for all photos, choosing order and frames. It replaces the current layout, swaps included. With the "By file name" order setting (M59, default), file-name order is a soft preference: photos sorted by file name (natural order, so IMG_2 comes before IMG_10) tend to run from the top-left to the bottom-right, but the layout breaks that order where it clearly improves fit or cropping (M33, M34); with "Free", order plays no part. Import order doesn't matter. Each click may give a different result. It is the only action that rebuilds the whole layout. |
 | M32 | Layout fills canvas | The layout fills the canvas exactly, edge to edge, with no gap between frames and no empty space. |
 | M33 | Layout proportions | Each frame is close to its photo's proportions; the cropping needed is normally under 3% and aims to stay under ~10% per photo. |
 | M34 | Layout equal areas | Photos get roughly the same area: each between ⅓ and 3× its fair share of the canvas. *(answer)* |
 | M35 | Layout organic | No regular rows or columns: the layout avoids points where four frames meet and long straight lines across several frames. Two cuts meeting within 0.5% of the canvas height count as a four-way point. *(answer)* |
 | M36 | Swap | Dragging a photo onto another highlights the target (blue outline); dropping swaps the two photos. Only the small group of frames around each swapped photo is rebuilt (cut directions may flip); the rest of the collage doesn't move. Frames animate to their new positions. |
 | M37 | Local rebuild | After a swap, add or remove, if a photo in the rebuilt group would be cropped above ~10%, the rebuild widens step by step to a bigger group, up to the whole layout as a last resort. |
-| M38 | Add to existing layout | Photos imported while a layout exists are placed by a local rebuild (M37), not by a full re-arrange. |
+| M38 | Add to existing layout | Photos imported while a layout exists are placed by a local rebuild (M37), not by a full rearrange. |
 | M39 | Over-crop warning | If a photo still needs more than ~10% cropping (e.g. very few photos, extreme panorama), the layout is made anyway and the photo gets a warning icon showing its crop %. *(answer)* |
 | M40 | Crop mode | Double-clicking a photo enters crop mode: the full photo shows faded outside its frame and can be dragged inside it. Enter or a click outside finishes. The frame is always fully covered (no gap). |
 | M41 | Crop saved | The crop position is saved in the layout and used by the export. Default crop is centred. |
 | M42 | Work area | Shows the collage drawn from thumbnails, centred on a white background with a white margin and a very soft shadow, fit to the screen by default. |
 | M43 | Zoom | Zoom out [−], zoom level, zoom in [+] and [Fit] at the bottom right of the work area. |
 | M44 | Low-resolution warning | If a photo's frame at export size needs more pixels than the original has at the chosen DPI, a ⚠ icon shows on the photo in the collage and in the source pane, with the tooltip "Only 180 dpi at this size" (actual value). |
-| M45 | Undo Auto-arrange | After Auto-arrange, an "Undo arrange" button in the top bar (also Cmd+Z) restores the previous layout, one step only, no redo. It stays available until the next change to the project (swap, crop, import, removal, settings) or until the project is closed or reloaded. Swaps, crops, imports and removals have no undo. *(answer)* |
+| M45 | Undo rearrange | After Rearrange, an "Undo rearrange" button in the top bar (also Cmd+Z) restores the previous layout, one step only, no redo. It stays available until the next change to the project (swap, crop, import, removal, settings) or until the project is closed or reloaded. Swaps, crops, imports and removals have no undo. *(answer)* |
 | M46 | Autosave | Every change (swap, crop, settings, import, removal, arrange) is saved immediately. The status bar shows "Saved". |
 | M47 | Export | The Export button builds the collage on the server from the originals (not thumbnails), at the full pixel size and DPI from the settings. |
 | M48 | Export format | JPG, quality 95, sRGB, DPI written into the file; only the collage, no margin, no border, no gap between photos. |
@@ -88,10 +88,11 @@ Source: [briefing.md](briefing.md), plus the answers given during step 2 (marked
 | M52 | Export disabled | Export is unavailable while the project has no layout. |
 | M53 | English UI via translations | All interface texts, numbers and units come from the English translation file. |
 | M54 | Empty home screen | With no projects, the home screen shows "No projects yet" and a [+ New project] button. *(answer)* |
-| M55 | Layout systems | Auto-arrange uses the project's layout system: "Pinwheel" (default) or "Slicing". Both meet M32–M35 and M39. The layout records which system made it; swaps, adds and removes (M36–M38) use that same system. *(answer)* |
+| M55 | Layout systems | Rearrange uses the project's layout system: "Pinwheel" (default) or "Slicing". Both meet M32–M35 and M39. The layout records which system made it; swaps, adds and removes (M36–M38) use that same system. *(answer)* |
 | M56 | Pinwheel layout | The canvas is first split into five interlocking blocks (a pinwheel), each laid out like the slicing layout, so no straight line runs across the whole canvas. If no pinwheel fits the photos (e.g. fewer than 5 photos) or it gives a worse layout, the slicing layout is used for that arrange. *(answer)* |
 | M57 | Slicing layout | The canvas is split in two again and again (side by side or stacked) until each photo has its frame. The first cut runs across the whole canvas. *(answer)* |
-| M58 | Layout setting | The settings form has a "Layout" dropdown (Pinwheel / Slicing), saved in `settings.json`. Changing it keeps the current layout; the new system is used at the next Auto-arrange. No dialog. *(answer)* |
+| M58 | Layout setting | The settings form has a "Layout" dropdown (Pinwheel / Slicing), saved in `settings.json`. Changing it keeps the current layout; the new system is used at the next Rearrange. No dialog. *(answer)* |
+| M59 | Order setting | The settings form has an "Order" dropdown: "By file name" (default) or "Free", saved in `settings.json`. "By file name" makes file-name order a soft preference (M31); "Free" leaves the order to fit alone, for the best fit and the most variety. Changing it keeps the current layout; the new choice is used at the next Rearrange. No dialog. The strength of the preference is fixed in the app, not a setting. |
 
 ### Should
 
@@ -157,6 +158,7 @@ Used in two places: "New project" (as a dialog) and the "Settings" section of th
 │ Size      [64   ] × [48   ]  [cm ▾]   │
 │ DPI       [300  ]                     │
 │ Layout    [Pinwheel               ▾]  │
+│ Order     [By file name           ▾]  │
 │ [Save as preset]                      │
 │                                       │
 │              (new project only)       │
@@ -166,7 +168,7 @@ Used in two places: "New project" (as a dialog) and the "Settings" section of th
 
 #### Content
 
-- Name, preset picker, width, height, unit (px / cm), DPI (M7, M8), layout system (M58).
+- Name, preset picker, width, height, unit (px / cm), DPI (M7, M8), layout system (M58), order (M59).
 - The preset list holds the shared presets, starting with "Puzzle landscape" 64 × 48 cm, 300 dpi and "Puzzle portrait" 48 × 64 cm, 300 dpi (M9).
 
 #### Actions
@@ -175,16 +177,17 @@ Used in two places: "New project" (as a dialog) and the "Settings" section of th
 - **Delete preset** (in the picker) → removes the preset from the shared list, default ones included (M11).
 - **[Save as preset]** (click) → saves the current size, unit and DPI as a new shared preset under a name (M10).
 - **Unit dropdown** (select) → switches the size between px and cm (M7).
-- **Layout dropdown** (select) → Pinwheel or Slicing; saved, used at the next Auto-arrange, the current layout stays (M58).
+- **Layout dropdown** (select) → Pinwheel or Slicing; saved, used at the next Rearrange, the current layout stays (M58).
+- **Order dropdown** (select) → By file name or Free; saved, used at the next Rearrange, the current layout stays (M59).
 - **[Create]** (new project only, click) → checks the name rules, creates the project folder and opens the project screen (M2, M3).
 - **[Cancel]** (new project only, click) → closes the form, nothing is created.
-- **Any field** (in the project's Settings section) → saved immediately (M13, M46); a ratio change with a layout first asks [Re-arrange] [Cancel] (M14).
+- **Any field** (in the project's Settings section) → saved immediately (M13, M46); a ratio change with a layout first asks [Rearrange] [Cancel] (M14).
 
 #### States and messages
 
 - Name errors: empty, already used, forbidden characters (M3).
-- Ratio change with an existing layout: dialog [Re-arrange] [Cancel] (M14).
-  - **[Re-arrange]** → keeps the change and runs Auto-arrange.
+- Ratio change with an existing layout: dialog [Rearrange] [Cancel] (M14).
+  - **[Rearrange]** → keeps the change and rebuilds the whole layout (M31).
   - **[Cancel]** → reverts the change.
 - Same-ratio size or DPI change: no dialog, layout kept, low-resolution warnings updated (M14b).
 
@@ -192,7 +195,7 @@ Used in two places: "New project" (as a dialog) and the "Settings" section of th
 
 ```
 ┌────────────────────────────────────────────────────────────────────────────────────┐
-│ ← Projects  Summer 2026  64×48 cm · 300 dpi [Undo arrange] [Auto-arrange] [Export] │
+│ ← Projects  Summer 2026  64×48 cm · 300 dpi [Undo rearrange] [Rearrange] [Export] │
 ├────────────────────┬───────────────────────────────────────────────────────────────┤
 │ ▸ Settings         │                                                               │
 │                    │     ┌───────────────────────────────────────┐                 │
@@ -212,7 +215,7 @@ Used in two places: "New project" (as a dialog) and the "Settings" section of th
 
 #### Content
 
-- **Top bar**: ← Projects, project name, size and DPI summary (S3), [Undo arrange] (only right after an Auto-arrange), [Auto-arrange], [Export].
+- **Top bar**: ← Projects, project name, size and DPI summary (S3), [Undo rearrange] (only right after a Rearrange), [Rearrange], [Export].
 - **Left pane** (fixed width, ~280 px):
   - "Settings" collapsible section: the settings form (see above).
   - Photo counter "42 / 100" (M25).
@@ -225,8 +228,8 @@ Used in two places: "New project" (as a dialog) and the "Settings" section of th
 
 - Top bar:
   - **← Projects** (click) → back to the home screen.
-  - **[Undo arrange]** (click, or Cmd+Z) → restores the layout from before the last Auto-arrange; one step only (M45).
-  - **[Auto-arrange]** (click) → builds a new layout for all photos (M31).
+  - **[Undo rearrange]** (click, or Cmd+Z) → restores the layout from before the last Rearrange; one step only (M45).
+  - **[Rearrange]** (click) → builds a new layout for all photos (M31).
   - **[Export]** (click) → exports the collage (M47–M50); unavailable without a layout (M52).
 - Left pane:
   - **▸ Settings** (click) → opens / closes the settings section.
@@ -243,7 +246,7 @@ Used in two places: "New project" (as a dialog) and the "Settings" section of th
   - **[−] / [+]** (click) → zoom out / in (M43).
   - **[Fit]** (click) → fits the collage to the screen (M43).
 - Dialogs:
-  - **[Arrange]** in "Arrange 40 photos automatically?" → runs Auto-arrange (M29).
+  - **[Arrange]** in "Arrange 40 photos automatically?" → builds the layout for all photos, the same way as Rearrange (M29, M31).
   - **[Later]** → closes the dialog, the canvas stays empty (M30).
   - **[Overwrite]** in the duplicate-name dialog → replaces the existing photo with the new one (M23).
   - **[Ignore]** → skips this file (M23).
@@ -272,12 +275,12 @@ All data lives under `/projects/`:
 
 - `/projects/presets.json`: saved presets shared by all projects (name, width, height, unit, DPI). Starts with the two puzzle presets.
 - `/projects/[projectName]/` (folder name = project name):
-  - `settings.json`: name, width, height, unit (px / cm), DPI, layout system (`pinwheel` or `slicing`; `pinwheel` when missing).
+  - `settings.json`: name, width, height, unit (px / cm), DPI, layout system (`pinwheel` or `slicing`; `pinwheel` when missing), order (`filename` or `free`; `filename` when missing).
   - `layout.json`: the layout system that made the layout, for each photo its frame (x, y, width, height as fractions of the canvas) and crop position (cropX, cropY, 0.5 = centred), and the system's own data (for Pinwheel and Slicing: the layout tree). Also each photo's real width and height, needed for the layout. *(see [layout-algorithm.md](layout-algorithm.md) §7, §9)*
   - `sources/`: the originals, untouched (HEIC stored as the converted JPG).
   - `thumbnails/`: one preview per photo, ~800 px on the long side. The browser only loads these.
   - `exports/`: `exported_[date]_[time].jpg` files.
-- The layout before the last Auto-arrange (for Undo arrange): in memory only, not stored.
+- The layout before the last Rearrange (for Undo rearrange): in memory only, not stored.
 
 ## 6. Limits and edge cases
 
@@ -289,12 +292,12 @@ All data lives under `/projects/`:
 - EXIF orientation: applied before width / height are recorded.
 - Very few photos or extreme shapes: the layout is still made; photos cropped above ~10% get a warning.
 - Low resolution: warning only, export still allowed.
-- Ratio change with a layout: re-arrange or cancel; a layout never sits on a canvas of another shape. Same-ratio size or DPI change: layout kept, warnings updated.
+- Ratio change with a layout: rearrange or cancel; a layout never sits on a canvas of another shape. Same-ratio size or DPI change: layout kept, warnings updated.
 - No layout yet: empty canvas, Export unavailable.
 - Removing a photo: confirmed, permanent, local rebuild.
 - Project name: unique, non-empty, no forbidden characters.
 - Exports never overwrite each other (time in the file name).
-- Undo arrange: one step only; a re-arrange triggered by a size / ratio change (M14) can't be undone, since the old layout doesn't fit the new canvas.
+- Undo rearrange: one step only; a rearrange triggered by a size / ratio change (M14) can't be undone, since the old layout doesn't fit the new canvas.
 
 ## 7. Open questions
 

@@ -26,7 +26,7 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - ✅ Home screen: title, [+ New project], a hard-coded list of 3 project names each with a "⋯" menu (Rename, Delete), and the "No projects yet" empty state (toggle via a query param for now)
 - ✅ Settings form component: name, preset picker, width × height, unit dropdown (px / cm), DPI, [Save as preset]; [Cancel] [Create] in "new project" mode; no logic
 - ✅ "New project" opens the settings form as a dialog; [Create] goes to a placeholder project screen
-- ✅ Project screen at `/projects/[name]`: top bar (← Projects, name, size summary placeholder, [Undo arrange], [Auto-arrange], [Export]), left pane ~280 px (collapsible "Settings" with the form, counter "0 / 100", drop zone, empty thumbnail grid), work area with a grey placeholder canvas and zoom controls [−] 100% [+] [Fit] at the bottom right, status bar
+- ✅ Project screen at `/projects/[name]`: top bar (← Projects, name, size summary placeholder, [Undo rearrange], [Rearrange], [Export]), left pane ~280 px (collapsible "Settings" with the form, counter "0 / 100", drop zone, empty thumbnail grid), work area with a grey placeholder canvas and zoom controls [−] 100% [+] [Fit] at the bottom right, status bar
 - ✅ Every visible text comes from `messages/en.json`
 - **STOP**:
   - ✅ open the home screen: see the 3 placeholder projects, open a "⋯" menu, see Rename and Delete
@@ -83,6 +83,18 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
   - ✅ on `/prototype`, Pinwheel with 40 and 100 photos: no line across the whole canvas, the fallback is rare, max crop under 10%
   - ✅ switch to Slicing: looks like before (one line across the canvas)
 
+### Task 5c: File-name order
+- Spec: M31, M59, [layout-algorithm.md](layout-algorithm.md) §3
+- ✅ Natural sort of photo ids (`IMG_2` before `IMG_10`, case ignored)
+- ✅ New score part "file order", computed on frames: reading order (top-left to bottom-right, by frame centre) against file rank; low weight; 0 when the order option is `free`
+- ✅ `arrange(…, options)` takes `order: "filename" | "free"` (default `filename`) for both systems; with `filename` the balanced start uses file order instead of a shuffle
+- ✅ Tests: with `filename`, sorted photos land mostly top-left to bottom-right (rank correlation clearly positive over several seeds); crop targets of Task 4 still hold; different seeds still give different layouts; with `free`, results are as before
+- ✅ Prototype page: sample photos get file names; "Order" dropdown (By file name / Free); photo numbers drawn on the rectangles; slider for the file-order weight
+- **STOP**:
+  - ✅ run `npm test`: all layout tests pass
+  - 🔲 on `/prototype` with 40 photos, By file name: the numbers roughly run from the top-left to the bottom-right, crop stays under 10%; next seed: a different layout, same rough order; tune the weight and tell Claude the value to keep
+  - 🔲 switch to Free: the numbers are mixed up
+
 ### Task 6: Local rebuild (swap, add, remove)
 - Spec: M36, M37, M38, M28, M55, [layout-algorithm.md](layout-algorithm.md) §6, §9
 - 🔲 `rebuild(layout, change, …)` for each system, picked by `layout.system`; `change` = swap, add or remove
@@ -102,7 +114,7 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - Spec: M1, M2, M3, M4, M6, M9, §2 Files not a database, §5 Data
 - 🔲 `src/lib/storage/`: the only module that touches the disk, rooted at `PROJECTS_DIR`
 - 🔲 List projects (folder names, most recently modified first); create (folder + `settings.json` + empty `sources/`, `thumbnails/`, `exports/`); rename folder; delete folder
-- 🔲 Read / write `settings.json`, `layout.json`, `presets.json`, checked with Zod schemas; `settings.json` holds the layout system (`pinwheel` when missing), `layout.json` holds `system`, `frames` and the system's `data` (layout-algorithm §7)
+- 🔲 Read / write `settings.json`, `layout.json`, `presets.json`, checked with Zod schemas; `settings.json` holds the layout system (`pinwheel` when missing) and the order (`filename` when missing), `layout.json` holds `system`, `frames` and the system's `data` (layout-algorithm §7)
 - 🔲 `presets.json` created with the two default presets "Puzzle landscape" 64 × 48 cm 300 dpi and "Puzzle portrait" 48 × 64 cm 300 dpi when missing
 - 🔲 Name rules: required, unique, none of `/ \ : * ? " < > |`; returns which rule failed
 - 🔲 Tests on a temp folder: create / list order / rename / delete, each name rule, invalid JSON is rejected, default presets
@@ -123,13 +135,13 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
   - 🔲 delete one, confirm: the row and folder are gone
 
 ### Task 9: New project and the settings form
-- Spec: M2, M3, M7, M8, M58, §4 Settings form
+- Spec: M2, M3, M7, M8, M58, M59, §4 Settings form
 - 🔲 Size logic: px or cm; in cm, export pixels = cm ÷ 2.54 × DPI (rounded); tests
 - 🔲 Settings form wired: name, width, height, unit dropdown, DPI, Layout dropdown (Pinwheel / Slicing, from the registry, default Pinwheel); numbers and units formatted through next-intl
 - 🔲 [Create]: checks the name rules, creates the project, opens the project screen; [Cancel] creates nothing
 - **STOP**:
   - 🔲 click [+ New project], leave the name empty, click [Create]: see the error; use an existing name: see the error
-  - 🔲 enter "Test", 64 × 48 cm, 300 dpi, [Create]: the project screen opens; `projects/Test/` holds `settings.json` (with `pinwheel` as layout system) and the three empty folders
+  - 🔲 enter "Test", 64 × 48 cm, 300 dpi, [Create]: the project screen opens; `projects/Test/` holds `settings.json` (with `pinwheel` as layout system and `filename` as order) and the three empty folders
 
 ### Task 10: Presets
 - Spec: M9, M10, M11, M12, §4 Settings form
@@ -179,15 +191,15 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 
 ## Feature: Collage in the work area
 
-### Task 14: Auto-arrange and the collage view
-- Spec: M29, M30, M31, M42, M46, M52, M55
-- 🔲 Auto-arrange action: runs the project's layout system (from `settings.json`) with a new seed on all photos, saves `layout.json`, status bar "Saved"
+### Task 14: Rearrange and the collage view
+- Spec: M29, M30, M31, M42, M46, M52, M55, M59
+- 🔲 Rearrange action: runs the project's layout system with its order setting (both from `settings.json`) with a new seed on all photos, saves `layout.json`, status bar "Saved"
 - 🔲 After the first import (or adding with no layout): dialog "Arrange 40 photos automatically?" [Arrange] [Later]
 - 🔲 Work area draws the collage from thumbnails using the frames and source rectangles (Task 3)
 - 🔲 With no layout: empty canvas at the project ratio; [Export] disabled
 - **STOP**:
   - 🔲 import 40 photos into a new project: the dialog asks; [Later]: an empty canvas at 4:3, Export disabled
-  - 🔲 click [Auto-arrange]: the collage fills the canvas; click again: a different layout; reload: the last layout is still there
+  - 🔲 click [Rearrange]: the collage fills the canvas, photos roughly in file-name order from the top-left; click again: a different layout; reload: the last layout is still there
   - 🔲 no line runs across the whole collage (Pinwheel, the default)
 
 ### Task 15: Zoom and fit
@@ -197,15 +209,15 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - **STOP**:
   - 🔲 zoom in and out, see the level change; click [Fit]: the whole collage fits again; resize the window: it stays centred
 
-### Task 16: Undo arrange
+### Task 16: Undo rearrange
 - Spec: M45
-- 🔲 Zustand project store keeps the layout before the last Auto-arrange, in memory only
-- 🔲 [Undo arrange] in the top bar (only right after an Auto-arrange) and Cmd+Z restore it, one step, no redo, and save
+- 🔲 Zustand project store keeps the layout before the last Rearrange, in memory only
+- 🔲 [Undo rearrange] in the top bar (only right after a Rearrange) and Cmd+Z restore it, one step, no redo, and save
 - 🔲 Cleared by any other change (swap, crop, import, removal, settings), by closing or reloading the project
 - 🔲 Tests for the store: undo after arrange, nothing to undo after another change
 - **STOP**:
-  - 🔲 Auto-arrange twice, click [Undo arrange]: the first layout is back, the button is gone
-  - 🔲 Auto-arrange, then reload: no [Undo arrange]
+  - 🔲 Rearrange twice, click [Undo rearrange]: the first layout is back, the button is gone
+  - 🔲 Rearrange, then reload: no [Undo rearrange]
 
 ### Task 17: Remove a photo
 - Spec: M27, M28, M37
@@ -233,7 +245,7 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - Spec: M39
 - 🔲 Photos cropped above ~10% get a warning icon on their frame with "Cropped 14%"
 - **STOP**:
-  - 🔲 new project with 2 photos, one of them a panorama, Auto-arrange: the layout fills the canvas and the over-cropped photo shows the warning with its %
+  - 🔲 new project with 2 photos, one of them a panorama, Rearrange: the layout fills the canvas and the over-cropped photo shows the warning with its %
 
 ### Task 21: Crop mode
 - Spec: M40, M41
@@ -247,16 +259,17 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 ## Feature: Project settings
 
 ### Task 22: Settings in the project screen
-- Spec: M13, M14, M14b, M46, M58
-- 🔲 Settings section of the left pane edits name, size, unit, DPI, preset, layout system; each change saved immediately ("Saved"); a name change renames the folder (name rules apply)
-- 🔲 Layout system change: saved, no dialog, the current layout stays; the next Auto-arrange uses the new system
+- Spec: M13, M14, M14b, M46, M58, M59
+- 🔲 Settings section of the left pane edits name, size, unit, DPI, preset, layout system, order; each change saved immediately ("Saved"); a name change renames the folder (name rules apply)
+- 🔲 Layout system change: saved, no dialog, the current layout stays; the next Rearrange uses the new system
+- 🔲 Order change (By file name / Free): saved, no dialog, the current layout stays; the next Rearrange uses it
 - 🔲 Ratio check: same ratio (e.g. 64 × 48 → 32 × 24 cm) or DPI change keeps the layout; tests
-- 🔲 Ratio change with a layout: dialog [Re-arrange] [Cancel]; Re-arrange keeps the change and runs Auto-arrange (not undoable); Cancel reverts the field
+- 🔲 Ratio change with a layout: dialog [Rearrange] [Cancel]; Rearrange keeps the change and rebuilds the whole layout (not undoable); Cancel reverts the field
 - **STOP**:
   - 🔲 change DPI: saved, no dialog
   - 🔲 change 64 × 48 to 32 × 24 cm: no dialog, layout kept
-  - 🔲 change to 50 × 50 cm: the dialog asks; [Cancel] puts the old value back; [Re-arrange] gives a square collage
-  - 🔲 switch Layout to Slicing: the collage doesn't change; click [Auto-arrange]: one line runs across the whole collage; swap two photos: only the area around them changes
+  - 🔲 change to 50 × 50 cm: the dialog asks; [Cancel] puts the old value back; [Rearrange] gives a square collage
+  - 🔲 switch Layout to Slicing: the collage doesn't change; click [Rearrange]: one line runs across the whole collage; swap two photos: only the area around them changes
 
 ### Task 23: Low-resolution warning
 - Spec: M44, M14b

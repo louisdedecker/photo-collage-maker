@@ -1,9 +1,22 @@
 /** What every layout system must do (M32–M35, M39, M55): run on each system in the registry. */
 import { describe, expect, it } from "vitest";
 import { getLayoutSystem, LAYOUT_SYSTEM_IDS } from "./registry";
-import { fourWayCrossings, median, mixedPhotos, overlapArea } from "./test-helpers";
+import { fourWayCrossings, median, mixedPhotos, overlapArea, readingCorrelation } from "./test-helpers";
+import type { Frame, LayoutSystemId } from "./types";
 
 const CANVAS = 4 / 3;
+
+/** 30 mixed photos, seed 5, measured before Task 5c added the order setting (Node). */
+const BEFORE_ORDER: Record<LayoutSystemId, { score: number; img7: Frame }> = {
+  pinwheel: {
+    score: 0.3064443004854904,
+    img7: { x: 0.23754509186771106, y: 0, w: 0.10557559638564931, h: 0.21100176550019423, cropX: 0.5, cropY: 0.5 },
+  },
+  slicing: {
+    score: 1.391414040654634,
+    img7: { x: 0.7395937243551014, y: 0.5929776061675306, w: 0.12254412971524636, h: 0.24456418023462898, cropX: 0.5, cropY: 0.5 },
+  },
+};
 
 describe("registry", () => {
   it("lists Pinwheel first (the default) and Slicing", () => {
@@ -71,11 +84,12 @@ describe.each(LAYOUT_SYSTEM_IDS)("layout system %s", (id) => {
     }
   });
 
-  it("typical results have no 4-way crossing", () => {
-    for (const seed of [1, 2, 3, 4, 5]) {
-      const { layout } = system.arrange(mixedPhotos(40), CANVAS, seed);
-      expect(fourWayCrossings(layout.frames, CANVAS)).toBe(0);
-    }
+  it("typical results have no 4-way crossing (at most 3 seeds in 20 have one)", () => {
+    // Even with the Free order, 1–2 seeds in 20 end with a crossing; By file name adds about one (Task 5c).
+    const withCrossing = Array.from({ length: 20 }, (_, i) => i + 1).filter(
+      (seed) => fourWayCrossings(system.arrange(mixedPhotos(40), CANVAS, seed).layout.frames, CANVAS) > 0,
+    );
+    expect(withCrossing.length).toBeLessThanOrEqual(3);
   });
 
   it("100 photos arrange in under 1 s", () => {
@@ -91,6 +105,45 @@ describe.each(LAYOUT_SYSTEM_IDS)("layout system %s", (id) => {
       { id: "b", width: 2000, height: 3000 },
     ];
     expect(system.arrange(photos, CANVAS, 1).overCropped).toEqual([]);
+  });
+
+  describe("order", () => {
+    const SEEDS = [1, 2, 3, 4, 5];
+    const photos = mixedPhotos(40); // IMG_0 … IMG_39: file-name order = index order
+    const ids = photos.map((p) => p.id);
+    const correlation = (order: "filename" | "free") =>
+      SEEDS.reduce((sum, seed) => {
+        const { layout } = system.arrange(photos, CANVAS, seed, { order });
+        return sum + readingCorrelation(layout.frames, ids, CANVAS);
+      }, 0) / SEEDS.length;
+
+    it("By file name is the default", () => {
+      expect(system.arrange(photos, CANVAS, 3)).toEqual(system.arrange(photos, CANVAS, 3, { order: "filename" }));
+    });
+
+    it("By file name: photos run mostly from the top-left to the bottom-right", () => {
+      expect(correlation("filename")).toBeGreaterThan(0.5);
+    });
+
+    it("By file name: the order photos come in doesn't matter, only their names", () => {
+      const shuffled = [...photos].reverse();
+      expect(system.arrange(shuffled, CANVAS, 3).layout).toEqual(system.arrange(photos, CANVAS, 3).layout);
+    });
+
+    it("By file name: different seeds still give different layouts", () => {
+      expect(system.arrange(photos, CANVAS, 1).layout.frames).not.toEqual(system.arrange(photos, CANVAS, 2).layout.frames);
+    });
+
+    it("Free: no relation between file names and places", () => {
+      expect(Math.abs(correlation("free"))).toBeLessThan(0.25);
+    });
+
+    it("Free: the same layouts as before the order setting existed", () => {
+      const result = system.arrange(mixedPhotos(30), CANVAS, 5, { order: "free" });
+      const before = BEFORE_ORDER[id];
+      expect(result.score).toBeCloseTo(before.score, 12);
+      expect(result.layout.frames["IMG_7.jpg"]).toEqual(before.img7);
+    });
   });
 
   it("a single photo fills the canvas", () => {

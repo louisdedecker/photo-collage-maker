@@ -45,8 +45,8 @@
   "Project": {
     "backToProjects": "Projects",
     "sizeSummary": "{width}×{height} {unit} · {dpi} dpi",
-    "undoArrange": "Undo arrange",
-    "autoArrange": "Auto-arrange",
+    "undoRearrange": "Undo rearrange",
+    "rearrange": "Rearrange",
     "export": "Export",
     "photos": "Photos",
     "counter": "{count} / {max}",
@@ -67,6 +67,11 @@
       "pinwheel": "Pinwheel",
       "slicing": "Slicing"
     },
+    "order": "Order",
+    "orderOption": {
+      "filename": "By file name",
+      "free": "Free"
+    },
     "photos": "Photos",
     "canvasRatio": "Canvas ratio",
     "customRatio": "Custom",
@@ -81,7 +86,8 @@
       "area": "Equal areas",
       "crossings": "4-way crossings",
       "seams": "Long seams",
-      "lines": "Lines across canvas"
+      "lines": "Lines across canvas",
+      "order": "File order"
     },
     "resetWeights": "Reset weights",
     "showLines": "Show lines across the canvas",

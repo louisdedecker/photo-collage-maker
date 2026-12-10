@@ -6,12 +6,12 @@
 import { anneal, type SearchSpace } from "../anneal";
 import { createRandom, type Random } from "../random";
 import { addFrame, emptyPacked, type PackedFrames } from "../packed";
-import { DEFAULT_WEIGHTS, scorePacked } from "../score";
+import { scorePacked } from "../score";
 import { packTree } from "../slicing/frames";
 import { slicing } from "../slicing";
 import { applyRandomMove, insertPhoto, randomTree, removePhoto, swapPhotos } from "../slicing/moves";
 import { treeRatio, type Split, type Tree } from "../slicing/tree";
-import { rebuildNotYet, toResult, type LayoutSystem } from "../system";
+import { rebuildNotYet, searchSetup, toResult, type LayoutSystem } from "../system";
 import { photoRatios, type Ratios } from "../types";
 import { blockRects, solvePinwheel, type PinwheelLines } from "./solve";
 
@@ -32,7 +32,17 @@ type Pinwheel = { blocks: Tree[] };
 /** A block laid out in the unit square, and its ratio: kept per tree, since a move changes one block only. */
 type BlockLayout = { ratio: number; unit: PackedFrames };
 
-function pinwheelSpace(ids: readonly string[], ratios: Ratios, canvasRatio: number): SearchSpace<Pinwheel> {
+/** The blocks from the top-left to the bottom-right (by centre: top first, then left): 1, 2, 5, 4, 3. */
+const READING_ORDER = blockRects(START_LINES)
+  .map((r, b) => ({ b, x: r.x + r.w / 2, y: r.y + r.h / 2 }))
+  .sort((p, q) => p.y - q.y || p.x - q.x)
+  .map(({ b }) => b);
+
+/**
+ * With `keepOrder`, the start hands the photos (in the given order) to the blocks
+ * from the top-left to the bottom-right instead of shuffling them.
+ */
+function pinwheelSpace(ids: readonly string[], ratios: Ratios, canvasRatio: number, keepOrder: boolean): SearchSpace<Pinwheel> {
   const startRects = blockRects(START_LINES);
   const blockLayouts = new WeakMap<Tree, BlockLayout>();
   const layoutOf = (block: Tree): BlockLayout => {
@@ -63,13 +73,14 @@ function pinwheelSpace(ids: readonly string[], ratios: Ratios, canvasRatio: numb
   return {
     start(rng) {
       for (let attempt = 0; attempt < START_TRIES; attempt++) {
-        const shuffled = shuffle(ids, rng);
+        const sequence = keepOrder ? ids : shuffle(ids, rng);
         const counts = blockCounts(ids.length, startRects.map((r) => r.w * r.h));
+        const blocks: Tree[] = new Array(BLOCKS);
         let from = 0;
-        const blocks = counts.map((count, i) => {
-          const r = startRects[i];
-          return randomTree(shuffled.slice(from, (from += count)), rng, (r.w * canvasRatio) / r.h);
-        });
+        for (const b of keepOrder ? READING_ORDER : startRects.map((_, i) => i)) {
+          const r = startRects[b];
+          blocks[b] = randomTree(sequence.slice(from, (from += counts[b])), rng, (r.w * canvasRatio) / r.h, keepOrder);
+        }
         if (frames({ blocks })) return { blocks };
       }
       return null;
@@ -143,15 +154,11 @@ export const pinwheel: LayoutSystem = {
   arrange(photos, canvasRatio, seed, options = {}) {
     const fallback = slicing.arrange(photos, canvasRatio, seed, options);
     if (photos.length < BLOCKS) return fallback;
-    const weights = { ...DEFAULT_WEIGHTS, ...options.weights };
+    const { ids, weights, ranks, keepOrder } = searchSetup(photos, options);
     const ratios = photoRatios(photos);
     const best = anneal(
-      pinwheelSpace(
-        photos.map((p) => p.id),
-        ratios,
-        canvasRatio,
-      ),
-      (frames) => scorePacked(frames, ratios, canvasRatio, weights).total,
+      pinwheelSpace(ids, ratios, canvasRatio, keepOrder),
+      (frames) => scorePacked(frames, ratios, canvasRatio, weights, ranks).total,
       photos.length,
       createRandom(seed),
     );

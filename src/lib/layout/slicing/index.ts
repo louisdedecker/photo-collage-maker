@@ -4,9 +4,9 @@
  */
 import { anneal, type SearchSpace } from "../anneal";
 import { createRandom } from "../random";
-import { emptyPacked } from "../packed";
-import { DEFAULT_WEIGHTS, scorePacked } from "../score";
-import { rebuildNotYet, toResult, type LayoutSystem } from "../system";
+import { emptyPacked, type PackedFrames } from "../packed";
+import { scorePacked } from "../score";
+import { rebuildNotYet, searchSetup, toResult, type LayoutSystem } from "../system";
 import { photoRatios, type Photo, type Ratios } from "../types";
 import { packTree } from "./frames";
 import { applyRandomMove, randomTree } from "./moves";
@@ -17,9 +17,9 @@ export type SlicingData = { tree: Tree };
 const FULL_CANVAS = { x: 0, y: 0, w: 1, h: 1 };
 
 /** The search space of slicing trees for these photos, on a canvas of `canvasRatio`. */
-function slicingSpace(ids: readonly string[], ratios: Ratios, canvasRatio: number): SearchSpace<Tree> {
+function slicingSpace(ids: readonly string[], ratios: Ratios, canvasRatio: number, keepOrder: boolean): SearchSpace<Tree> {
   return {
-    start: (rng) => randomTree(ids, rng, canvasRatio),
+    start: (rng) => randomTree(ids, rng, canvasRatio, keepOrder),
     move: applyRandomMove,
     frames: (tree) => {
       const packed = emptyPacked(ids.length);
@@ -32,14 +32,11 @@ function slicingSpace(ids: readonly string[], ratios: Ratios, canvasRatio: numbe
 export const slicing: LayoutSystem = {
   id: "slicing",
   arrange(photos: readonly Photo[], canvasRatio, seed, options = {}) {
-    const weights = { ...DEFAULT_WEIGHTS, ...options.weights };
+    const { ids, weights, ranks, keepOrder } = searchSetup(photos, options);
     const ratios = photoRatios(photos);
-    const space = slicingSpace(
-      photos.map((p) => p.id),
-      ratios,
-      canvasRatio,
-    );
-    const best = anneal(space, (frames) => scorePacked(frames, ratios, canvasRatio, weights).total, photos.length, createRandom(seed));
+    const space = slicingSpace(ids, ratios, canvasRatio, keepOrder);
+    const score = (frames: PackedFrames) => scorePacked(frames, ratios, canvasRatio, weights, ranks).total;
+    const best = anneal(space, score, photos.length, createRandom(seed));
     if (!best) throw new Error("Cannot arrange a layout without photos");
     const data: SlicingData = { tree: best.state };
     return toResult({ system: "slicing", frames: best.frames, data }, photos, canvasRatio, best.score);

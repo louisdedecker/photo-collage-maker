@@ -35,7 +35,11 @@ export function mixShares(mix: ShapeMix): ShapeMix {
   return shares;
 }
 
-/** `count` photos with random shapes following the mix, always the same for the same seed. */
+/**
+ * `count` photos with random shapes following the mix, always the same for the same seed.
+ * Named like camera files, IMG_1.jpg … IMG_100.jpg (not zero-padded, so the natural
+ * sort matters), in file-name order.
+ */
 export function samplePhotos(count: number, seed: number, mix: ShapeMix = DEFAULT_MIX): Photo[] {
   const shapes = SHAPES.flatMap((shape) => {
     const kindWeight = mix[shape.kind] ?? 0;
@@ -50,7 +54,7 @@ export function samplePhotos(count: number, seed: number, mix: ShapeMix = DEFAUL
     let index = 0;
     while (index < shapes.length - 1 && pick >= shapes[index].weight) pick -= shapes[index++].weight;
     const { width, height } = shapes[index];
-    return { id: `photo-${i + 1}`, width, height };
+    return { id: `IMG_${i + 1}.jpg`, width, height };
   });
 }
 

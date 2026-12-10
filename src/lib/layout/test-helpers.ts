@@ -57,3 +57,22 @@ export function overlapArea(frames: Frames): number {
   }
   return total;
 }
+
+/**
+ * How well the frames follow the photos' order (rank correlation, −1 to 1):
+ * the frames are read in rows, left to right, top to bottom, by frame centre,
+ * with about as many rows as a grid of equal frames would have. 1 = `ids` read
+ * exactly in this order, about 0 = no relation.
+ */
+export function readingCorrelation(frames: Frames, ids: readonly string[], canvasRatio: number): number {
+  const n = ids.length;
+  const rows = Math.max(1, Math.round(Math.sqrt(n / canvasRatio)));
+  const key = (id: string) => {
+    const f = frames[id];
+    return Math.floor((f.y + f.h / 2) * rows) + f.x + f.w / 2;
+  };
+  const reading = [...ids].sort((a, b) => key(a) - key(b));
+  const place = new Map(reading.map((id, i) => [id, i]));
+  const d2 = ids.reduce((sum, id, i) => sum + (place.get(id)! - i) ** 2, 0);
+  return 1 - (6 * d2) / (n * (n * n - 1));
+}

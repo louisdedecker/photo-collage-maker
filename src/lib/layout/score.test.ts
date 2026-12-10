@@ -3,6 +3,8 @@ import { DEFAULT_WEIGHTS, scoreFrames } from "./score";
 import { frame } from "./test-helpers";
 
 const ratios = (entries: Record<string, number>) => new Map(Object.entries(entries));
+/** File ranks for photos named so that `names` is their file-name order. */
+const ranksOf = (names: string[]) => new Map(names.map((name, i) => [name, i / (names.length - 1)]));
 
 describe("scoreFrames", () => {
   it("two portraits side by side on 4:3: no cropping, equal areas", () => {
@@ -54,8 +56,33 @@ describe("scoreFrames", () => {
 
   it("total adds up the weighted parts", () => {
     const frames = { a: frame(0, 0, 0.3, 1), b: frame(0.3, 0, 0.7, 1) };
-    const weights = { ratio: 1, area: 2, crossings: 3, seams: 4, lines: 5 };
-    const p = scoreFrames(frames, ratios({ a: 1, b: 1 }), 2, weights);
-    expect(p.total).toBeCloseTo(p.ratio + 2 * p.area + 3 * p.crossings + 4 * p.seams + 5 * p.lines, 10);
+    const weights = { ratio: 1, area: 2, crossings: 3, seams: 4, lines: 5, order: 6 };
+    const p = scoreFrames(frames, ratios({ a: 1, b: 1 }), 2, weights, ranksOf(["b", "a"]));
+    expect(p.order).toBeGreaterThan(0);
+    expect(p.total).toBeCloseTo(p.ratio + 2 * p.area + 3 * p.crossings + 4 * p.seams + 5 * p.lines + 6 * p.order, 10);
+  });
+
+  describe("file order", () => {
+    // Four squares in a 2 × 2 grid on a square canvas: reading order a, b, c, d.
+    const grid = { a: frame(0, 0, 0.5, 0.5), b: frame(0.5, 0, 0.5, 0.5), c: frame(0, 0.5, 0.5, 0.5), d: frame(0.5, 0.5, 0.5, 0.5) };
+    const r = ratios({ a: 1, b: 1, c: 1, d: 1 });
+    const order = (names: string[]) => scoreFrames(grid, r, 1, DEFAULT_WEIGHTS, ranksOf(names)).order;
+
+    it("is 0 when the frames are read in file-name order (top-left to bottom-right)", () => {
+      expect(order(["a", "b", "c", "d"])).toBe(0);
+    });
+
+    it("grows the further photos sit from their file-name place; reversed costs most", () => {
+      const oneSwap = order(["b", "a", "c", "d"]);
+      const reversed = order(["d", "c", "b", "a"]);
+      expect(oneSwap).toBeGreaterThan(0);
+      expect(reversed).toBeGreaterThan(oneSwap);
+    });
+
+    it("is 0 without file ranks or with weight 0 (the Free order)", () => {
+      expect(scoreFrames(grid, r, 1, DEFAULT_WEIGHTS).order).toBe(0);
+      const free = scoreFrames(grid, r, 1, { ...DEFAULT_WEIGHTS, order: 0 }, ranksOf(["d", "c", "b", "a"]));
+      expect(free.order).toBe(0);
+    });
   });
 });

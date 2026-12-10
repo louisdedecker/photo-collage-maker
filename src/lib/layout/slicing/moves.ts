@@ -14,12 +14,13 @@ const randomSplit = (rng: Random): Split => SPLITS[rng.int(2)];
  * A balanced random start: shuffles the photos, then cuts the list near its middle,
  * recursively, gluing side by side when the block is wider than tall (stacked
  * otherwise), so blocks stay near square and areas near equal. `shapeRatio` is the
- * shape the tree should fill (the canvas ratio).
+ * shape the tree should fill (the canvas ratio). With `keepOrder` the photos aren't
+ * shuffled: they're laid out in the given order, from the top-left to the bottom-right.
  */
-export function randomTree(photoIds: readonly string[], rng: Random, shapeRatio = 1): Tree {
+export function randomTree(photoIds: readonly string[], rng: Random, shapeRatio = 1, keepOrder = false): Tree {
   if (photoIds.length === 0) throw new Error("Cannot build a layout tree without photos");
   const ids = [...photoIds];
-  for (let i = ids.length - 1; i > 0; i--) {
+  for (let i = keepOrder ? 0 : ids.length - 1; i > 0; i--) {
     const j = rng.int(i + 1);
     [ids[i], ids[j]] = [ids[j], ids[i]];
   }

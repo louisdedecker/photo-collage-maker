@@ -9,11 +9,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   DEFAULT_LAYOUT_SYSTEM,
+  DEFAULT_ORDER,
   DEFAULT_WEIGHTS,
   edgeToEdgeLines,
   getLayoutSystem,
   LAYOUT_SYSTEM_IDS,
+  PHOTO_ORDERS,
   type LayoutSystemId,
+  type PhotoOrder,
   type ScoreWeights,
 } from "@/lib/layout";
 import {
@@ -40,7 +43,7 @@ const RATIOS = [
 const CUSTOM = RATIOS.length;
 const UNITS = ["cm", "px"] as const;
 type Unit = (typeof UNITS)[number];
-const WEIGHT_KEYS = ["ratio", "area", "crossings", "seams", "lines"] as const;
+const WEIGHT_KEYS = ["ratio", "area", "crossings", "seams", "lines", "order"] as const;
 /** Seeds used to measure how often the pinwheel falls back to slicing. */
 const FALLBACK_SEEDS = 50;
 const SHAPE_HUES: Record<ShapeKind, number> = {
@@ -56,6 +59,7 @@ const MAX_PHOTOS = 100;
 type CustomSize = { width: number; height: number; unit: Unit };
 type Settings = {
   system: LayoutSystemId;
+  order: PhotoOrder;
   count: number;
   /** The kinds of photo shapes to simulate (ticked); never empty. */
   kinds: readonly ShapeKind[];
@@ -72,12 +76,12 @@ const activeMix = ({ kinds, mix }: Pick<Settings, "kinds" | "mix">): ShapeMix =>
   Object.fromEntries(kinds.map((kind) => [kind, mix[kind]]));
 
 /** Arranges random photo shapes with the chosen layout system. */
-function runArrange({ system, count, kinds, mix, ratioIndex, custom, seed, weights }: Settings) {
+function runArrange({ system, order, count, kinds, mix, ratioIndex, custom, seed, weights }: Settings) {
   const photos = samplePhotos(count, seed, activeMix({ kinds, mix }));
   // The unit doesn't matter for the ratio: 64 × 48 cm and 640 × 480 px are both 4:3.
   const canvasRatio = ratioIndex === CUSTOM ? custom.width / custom.height : RATIOS[ratioIndex].value;
   const start = performance.now();
-  const result = getLayoutSystem(system).arrange(photos, canvasRatio, seed, { weights });
+  const result = getLayoutSystem(system).arrange(photos, canvasRatio, seed, { weights, order });
   const time = performance.now() - start;
   return { photos, canvasRatio, result, time, ...cropSummary(result.crops) };
 }
@@ -97,6 +101,7 @@ export function LayoutPrototype() {
   const id = useId();
   const [settings, setSettings] = useState<Settings>({
     system: DEFAULT_LAYOUT_SYSTEM,
+    order: DEFAULT_ORDER,
     count: 40,
     // Panoramas are off by default: tick them to see how they fit.
     kinds: ["portrait", "square", "landscape"],
@@ -173,6 +178,22 @@ export function LayoutPrototype() {
             {LAYOUT_SYSTEM_IDS.map((system) => (
               <option key={system} value={system}>
                 {t(`system.${system}`)}
+              </option>
+            ))}
+          </select>
+
+          <Label htmlFor={`${id}-order`}>{t("order")}</Label>
+          <select
+            id={`${id}-order`}
+            name="order"
+            value={settings.order}
+            onChange={(e) => update({ order: e.target.value as PhotoOrder })}
+            className="h-8 rounded-lg border border-input bg-background px-2 text-foreground"
+            data-testid="order"
+          >
+            {PHOTO_ORDERS.map((order) => (
+              <option key={order} value={order}>
+                {t(`orderOption.${order}`)}
               </option>
             ))}
           </select>
@@ -328,8 +349,10 @@ export function LayoutPrototype() {
                 max={5}
                 step={0.1}
                 value={settings.weights[key]}
+                // The file-order weight does nothing with the Free order.
+                disabled={key === "order" && settings.order === "free"}
                 onChange={(e) => setWeight(key, Number(e.target.value))}
-                className="accent-primary"
+                className="accent-primary disabled:opacity-40"
               />
               <span className="text-right font-mono tabular-nums">
                 {format.number(settings.weights[key], { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
@@ -420,18 +443,34 @@ export function LayoutPrototype() {
           {photos.map((photo, i) => {
             const f = result.layout.frames[photo.id];
             const hue = SHAPE_HUES[shapeKind(photo.width / photo.height)];
+            const w = f.w * canvasRatio;
+            // The photo's place in file-name order (the samples come sorted), scaled with the frame, capped.
+            const fontSize = Math.min(0.04, Math.min(w, f.h) * 0.4);
             return (
-              <rect
-                key={photo.id}
-                x={f.x * canvasRatio}
-                y={f.y}
-                width={f.w * canvasRatio}
-                height={f.h}
-                fill={`hsl(${hue} 55% ${55 + ((i * 7) % 25)}%)`}
-                stroke={overCropped.has(photo.id) ? "#d97706" : "white"}
-                strokeWidth={overCropped.has(photo.id) ? 0.008 : 0.003}
-                data-testid="frame"
-              />
+              <g key={photo.id}>
+                <rect
+                  x={f.x * canvasRatio}
+                  y={f.y}
+                  width={w}
+                  height={f.h}
+                  fill={`hsl(${hue} 55% ${55 + ((i * 7) % 25)}%)`}
+                  stroke={overCropped.has(photo.id) ? "#d97706" : "white"}
+                  strokeWidth={overCropped.has(photo.id) ? 0.008 : 0.003}
+                  data-testid="frame"
+                />
+                <text
+                  x={f.x * canvasRatio + w / 2}
+                  y={f.y + f.h / 2}
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                  fontSize={fontSize}
+                  fill="rgba(0,0,0,0.55)"
+                  className="pointer-events-none select-none font-medium tabular-nums"
+                  aria-hidden
+                >
+                  {i + 1}
+                </text>
+              </g>
             );
           })}
           {showLines
