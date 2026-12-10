@@ -12,12 +12,13 @@
 - **Layout data**: frame positions and sizes stored as fractions of the canvas (not pixels), so the same layout works for the on-screen preview and the export.
 - **Layout algorithm**: our own code. The canvas is split recursively (horizontal and vertical cuts) until each photo has its own frame. No library.
 - **UI components**: [shadcn/ui](https://ui.shadcn.com/) (Radix + Tailwind CSS), icons from [lucide](https://lucide.dev/). Minimalist, light theme.
+- **Toasts**: [Sonner](https://sonner.emilkowal.ski/) through shadcn/ui's `sonner` component, for short one-time messages (the export toast, spec M50).
 - **Translations (i18n)**: [next-intl](https://next-intl.dev/). English only for now; messages in `/messages/en.json`.
 - **Fonts**: Geist Sans and Geist Mono.
 - **Configuration**: limits such as the max number of images (100) live in a `.env` file.
 - **Tests**: mostly [Vitest](https://vitest.dev/) unit tests; keep logic out of components so it can be unit tested. Most important: the layout algorithm (recursive split, local rebuild on swap, crop threshold). This is the riskiest part of the app.
 - **End-to-end tests**: [Playwright](https://playwright.dev/), only for the main flows: home, import, swap, crop and export. `implement-task` also uses it to check every UI task before the STOP; only the main-flow scripts are kept in `e2e/`. Each task runs only its own E2E test; the full suite runs at the end of a feature section. A test that stays flaky is simplified or deleted.
-- **Drag and drop**: [dnd-kit](https://dndkit.com/) for swapping photos in the work area. Native HTML drag and drop is enough for dropping files onto the source pane.
+- **Drag and drop**: [dnd-kit](https://dndkit.com/) for swapping photos in the work area and dragging thumbnails from the left pane onto it. Native HTML drag and drop is enough for dropping files onto the source pane.
 - **State and undo rearrange**: [Zustand](https://zustand.docs.pmnd.rs/) for the project state, and the one-step "Undo rearrange" (spec M45, no redo).
 - **Validation**: [Zod](https://zod.dev/) to check `settings.json`, `layout.json` and `presets.json` when they are read from disk.
 

@@ -11,7 +11,8 @@ Source: [briefing.md](briefing.md), plus the answers given during step 2 (marked
 
 ## 2. Principles
 
-- **Layout is the app's job**: the user never places photos by hand. They can swap photos, adjust a crop, add or remove photos, and click Rearrange.
+- **Layout is the app's job**: the user never places photos by hand. They choose which photos from the library go into the collage, swap photos, adjust a crop, and click Rearrange.
+- **Library and collage**: the library (left pane) holds every imported photo; the collage is the user's selection from it. Importing never puts a photo in the collage without asking. *(answer)*
 - **Pluggable layout systems**: each way of laying out the photos (today: Pinwheel and Slicing) is a separate layout system behind one interface. The rest of the app only sees frames, so a new system (e.g. a manual layout) can be added later without touching the collage view, crop mode or export. *(answer)*
 - **Stable layout**: only Rearrange rebuilds the whole layout. Every other action changes only the area around the affected photos, and the rest of the collage doesn't move.
 - **Proportions first**: each photo keeps (close to) its own proportions; cropping stays small (normally under 3%, target limit ~10%) and is centred by default.
@@ -23,7 +24,7 @@ Source: [briefing.md](briefing.md), plus the answers given during step 2 (marked
 - **Files, not a database**: everything is saved as files under `/projects/`, one folder per project, plus one shared presets file. All file access goes through one storage layer, so it can move to cloud storage later.
 - **Runs locally, stays hostable**: nothing may depend on the app running on the user's own machine (e.g. no "open in Finder").
 - **Autosave**: every change is saved immediately. There is no Save button.
-- **Limits in configuration**: the max number of photos per project (100) is set in the environment configuration, not in the code.
+- **Limits in configuration**: the max number of photos per project (100) and the max size of one photo (10 MB) are set in the environment configuration, not in the code.
 - **Translatable interface**: English only for now, but every interface text, number and unit (cm, px, dpi) goes through translation files, never written directly in the interface.
 - **Quiet tool**: minimalist light theme, neutral greys, the photos are the only colourful part (see Design in the briefing).
 
@@ -43,6 +44,7 @@ Source: [briefing.md](briefing.md), plus the answers given during step 2 (marked
 | M9 | Default presets | Two presets ship by default: "Puzzle landscape" 64 × 48 cm, 300 dpi and "Puzzle portrait" 48 × 64 cm, 300 dpi. *(answer)* |
 | M10 | Save preset | The user saves the current name / size / DPI as a preset in the shared presets file; it is then available in every project. |
 | M11 | Delete preset | The user can delete a preset (default ones included). *(answer)* |
+| M11b | Find and restore presets | Saving a preset is reachable from the picker itself: a [+] button next to the picker (beside the bin) and a "Save current size as preset…" item at the end of its list, also when the list is empty. The list also ends with "Restore default presets", which adds back the two puzzle presets (M9) that are missing, never duplicating one. *(answer)* |
 | M12 | Apply preset | Picking a preset fills size, unit and DPI in the settings form. |
 | M13 | Edit settings | The "Settings" section of the left pane edits name, size, unit, DPI and preset; changes are saved immediately. |
 | M14 | Ratio change | If a layout exists and a settings change alters the canvas ratio, a dialog asks [Rearrange] [Cancel]. Rearrange keeps the change and rebuilds the whole layout (M31); Cancel reverts the change. *(answer)* |
@@ -51,6 +53,7 @@ Source: [briefing.md](briefing.md), plus the answers given during step 2 (marked
 | M16 | Import by picker | Clicking the drop zone opens a file picker that accepts files or a whole folder. |
 | M17 | Folder import | A dropped or picked folder imports the photos in it and in its subfolders. *(answer)* |
 | M18 | Accepted formats | JPG, PNG, WebP, HEIC are imported. Other files are skipped, with a message giving the number skipped. *(answer)* |
+| M18b | Photo size limit | A photo file bigger than 10 MB (configurable, `MAX_PHOTO_MB`) is skipped, with its own count in the message, e.g. "2 files skipped (over 10 MB)." It doesn't count against the photo limit (M24). *(answer)* |
 | M19 | HEIC conversion | HEIC photos are converted to JPG (quality 95) on import; the JPG is what is stored. |
 | M20 | EXIF orientation | Photos are shown, laid out and exported according to their EXIF orientation. |
 | M21 | What import stores | For each photo: the original in `sources/`, a thumbnail (~800 px long side) in `thumbnails/`, and its real width and height (after orientation). |
@@ -61,30 +64,30 @@ Source: [briefing.md](briefing.md), plus the answers given during step 2 (marked
 | M24 | Photo limit | A project holds at most 100 photos (configurable). If a drop would go over the limit, nothing from that drop is imported and a message says how many still fit, e.g. "Only 10 more photos fit (limit 100). This drop has 25." *(answer)* |
 | M25 | Photo counter | The left pane shows the count against the limit, e.g. "42 / 100". |
 | M26 | Source pane grid | All imported photos show as a scrollable grid of thumbnails in the left pane. |
-| M27 | Source hover | Hovering a thumbnail in the source pane highlights that photo's frame in the collage and shows a × button. |
-| M28 | Remove photo | × asks for a confirmation, then deletes the original and thumbnail and removes the photo from the layout (local rebuild, M37). It cannot be undone. *(answer)* |
-| M29 | Offer to arrange | After the first import, or when photos are added while there is no layout, a dialog asks "Arrange 40 photos automatically?" [Arrange] [Later]. |
-| M30 | Later | "Later" leaves an empty canvas at the project ratio in the work area; Rearrange in the top bar is the way to build the layout. *(answer)* |
-| M31 | Rearrange | The Rearrange button builds a new layout for all photos, choosing order and frames. It replaces the current layout, swaps included. With the "By file name" order setting (M59, default), file-name order is a soft preference: photos sorted by file name (natural order, so IMG_2 comes before IMG_10) tend to run from the top-left to the bottom-right, but the layout breaks that order where it clearly improves fit or cropping (M33, M34); with "Free", order plays no part. Import order doesn't matter. Each click may give a different result. It is the only action that rebuilds the whole layout. |
+| M27 | Source hover | Hovering a thumbnail in the source pane highlights that photo's frame in the collage (if it's in it) and shows a × button. |
+| M28 | Delete photo | × on a thumbnail deletes the photo from the library: it asks for a confirmation, then deletes the original and thumbnail; if the photo is in the collage, it leaves it too (local rebuild, M37). It cannot be undone. *(answer)* |
+| M29 | Offer to arrange | When photos are imported while the collage is empty, a dialog asks "Arrange 40 photos automatically?" [Arrange] [Later]. [Arrange] builds a layout with the photos of this import only (M31). *(answer)* |
+| M30 | Later | "Later" (M29, M38) leaves the new photos in the library only, at full colour (M60). With an empty collage the work area shows an empty canvas at the project ratio with [Add all photos] (M63). *(answer)* |
+| M31 | Rearrange | The Rearrange button builds a new layout for the photos in the collage (not the whole library), choosing order and frames. Unavailable while the collage is empty. *(answer)* It replaces the current layout, swaps included. With the "By file name" order setting (M59, default), file-name order is a soft preference: photos sorted by file name (natural order, so IMG_2 comes before IMG_10) tend to run from the top-left to the bottom-right, but the layout breaks that order where it clearly improves fit or cropping (M33, M34); with "Free", order plays no part. Import order doesn't matter. Each click may give a different result. It is the only action that rebuilds the whole layout. |
 | M32 | Layout fills canvas | The layout fills the canvas exactly, edge to edge, with no gap between frames and no empty space. |
 | M33 | Layout proportions | Each frame is close to its photo's proportions; the cropping needed is normally under 3% and aims to stay under ~10% per photo. |
 | M34 | Layout equal areas | Photos get roughly the same area: each between ⅓ and 3× its fair share of the canvas. *(answer)* |
 | M35 | Layout organic | No regular rows or columns: the layout avoids points where four frames meet and long straight lines across several frames. Two cuts meeting within 0.5% of the canvas height count as a four-way point. *(answer)* |
 | M36 | Swap | Dragging a photo onto another highlights the target (blue outline); dropping swaps the two photos. Each photo stays where it was dropped: it takes the other photo's place in the layout and the rebuild never moves it elsewhere, even when the group widens (M37). Its frame may change shape and size, and its neighbours may shift. Only the small group of frames around each swapped photo is rebuilt (cut directions may flip); the rest of the collage doesn't move. Frames animate to their new positions. |
 | M37 | Local rebuild | After a swap, add or remove, if a photo in the rebuilt group would be cropped above ~10%, the rebuild widens step by step to a bigger group, up to the whole layout as a last resort. Swapped photos stay pinned to their new place at every step; if one would still be cropped above ~10%, it keeps its place and gets the over-crop warning (M39). |
-| M38 | Add to existing layout | Photos imported while a layout exists are placed by a local rebuild (M37), not by a full rearrange. |
-| M39 | Over-crop warning | If a photo still needs more than ~10% cropping (e.g. very few photos, extreme panorama), the layout is made anyway and the photo gets a warning icon showing its crop %. *(answer)* |
+| M38 | Add to existing layout | Photos imported while the collage has photos are not added on their own: a dialog asks "Add 3 photos to the collage?" [Add] [Later]. [Add] places them by a local rebuild (M37), not by a full rearrange. The same local rebuild places photos added from the library (M64, M65). *(answer)* |
+| M39 | Over-crop warning | If a photo needs more than 15% cropping (share of its area cut off; e.g. very few photos, extreme panorama), the layout is made anyway and the photo gets a warning badge with its crop %, e.g. "Cropped 18%". Its tooltip explains: "18% of the photo is cut off to fit its frame. Rearrange or swap photos to reduce it." The badge limit is separate from the layout's ~10% target (M33, M37), which doesn't change. *(answer)* |
 | M40 | Crop mode | Double-clicking a photo enters crop mode: the full photo shows faded outside its frame and can be dragged inside it. Enter or a click outside finishes. The frame is always fully covered (no gap). |
 | M41 | Crop saved | The crop position is saved in the layout and used by the export. Default crop is centred. |
 | M42 | Work area | Shows the collage drawn from thumbnails, centred on a white background with a white margin and a very soft shadow, fit to the screen by default. |
 | M43 | Zoom | Zoom out [−], zoom level, zoom in [+] and [Fit] at the bottom right of the work area. |
 | M44 | Low-resolution warning | If a photo's frame at export size needs more pixels than the original has at the chosen DPI, a ⚠ icon shows on the photo in the collage and in the source pane, with the tooltip "Only 180 dpi at this size" (actual value). |
-| M45 | Undo rearrange | After Rearrange, an "Undo rearrange" button in the top bar (also Cmd+Z) restores the previous layout, one step only, no redo. It stays available until the next change to the project (swap, crop, import, removal, settings) or until the project is closed or reloaded. Swaps, crops, imports and removals have no undo. *(answer)* |
+| M45 | Undo rearrange | After Rearrange, an "Undo rearrange" button in the top bar (also Cmd+Z) restores the previous layout, one step only, no redo. It stays available until the next change to the project (swap, crop, import, adding or removing a photo, settings) or until the project is closed or reloaded. After a Rearrange from the Layout dialog (M58) it also puts the Layout setting back. Swaps, crops, imports, adds and removals have no undo. *(answer)* |
 | M46 | Autosave | Every change (swap, crop, settings, import, removal, arrange) is saved immediately. The status bar shows "Saved". |
 | M47 | Export | The Export button builds the collage on the server from the originals (not thumbnails), at the full pixel size and DPI from the settings. |
 | M48 | Export format | JPG, quality 95, sRGB, DPI written into the file; only the collage, no margin, no border, no gap between photos. |
 | M49 | Export file name | Saved in `exports/` as `exported_[date]_[time].jpg`, e.g. `exported_2026-12-10_14-32.jpg`; earlier exports are kept. *(answer)* |
-| M50 | Export progress | The Export button turns into a progress bar, then shows "Exported exported_2026-12-10_14-32.jpg" with a [Download] button that downloads the file through the browser. *(answer)* |
+| M50 | Export progress | The Export button turns into a progress bar. When the export is done, the button is back to [Export] and a toast (bottom-right, ~10 s) shows "Exported exported_2026-12-10_14-32.jpg" once, with a [Download] button that downloads the file through the browser. *(answer)* |
 | M51 | Last export | The status bar shows the last export's file name. |
 | M52 | Export disabled | Export is unavailable while the project has no layout. |
 | M53 | English UI via translations | All interface texts, numbers and units come from the English translation file. |
@@ -92,9 +95,13 @@ Source: [briefing.md](briefing.md), plus the answers given during step 2 (marked
 | M55 | Layout systems | Rearrange uses the project's layout system: "Pinwheel" (default) or "Slicing". Both meet M32–M35 and M39. The layout records which system made it; swaps, adds and removes (M36–M38) use that same system. *(answer)* |
 | M56 | Pinwheel layout | The canvas is first split into five interlocking blocks (a pinwheel), each laid out like the slicing layout, so no straight line runs across the whole canvas. If no pinwheel fits the photos (e.g. fewer than 5 photos) or it gives a worse layout, the slicing layout is used for that arrange. *(answer)* |
 | M57 | Slicing layout | The canvas is split in two again and again (side by side or stacked) until each photo has its frame. The first cut runs across the whole canvas. *(answer)* |
-| M58 | Layout setting | The settings form has a "Layout" dropdown (Pinwheel / Slicing), saved in `settings.json`. Changing it keeps the current layout; the new system is used at the next Rearrange. No dialog. *(answer)* |
+| M58 | Layout setting | The settings form has a "Layout" dropdown (Pinwheel / Slicing), saved in `settings.json`. In a project with a layout, changing it asks "Rearrange with Slicing now?" [Rearrange] [Cancel], like a ratio change (M14): [Rearrange] saves the setting and rebuilds the whole layout with the new system (M31, undoable, M45); [Cancel] puts the dropdown back. Without a layout (and in the new-project form): saved, no dialog. *(answer)* |
 | M59 | Order setting | The settings form has an "Order" dropdown: "By file name" (default) or "Free", saved in `settings.json`. "By file name" makes file-name order a soft preference (M31); "Free" leaves the order to fit alone, for the best fit and the most variety. Changing it keeps the current layout; the new choice is used at the next Rearrange. No dialog. The strength of the preference is fixed in the app, not a setting. |
-| M60 | Placed photos greyed | In the source pane, thumbnails of photos that are in the collage are greyed out (faded); photos not in the collage (e.g. no layout yet after "Later") show at full colour, so the user sees at a glance which ones are missing. Hover (M27) still works on greyed thumbnails. |
+| M60 | Placed photos greyed | In the source pane, thumbnails of photos that are in the collage are greyed out (faded); photos not in the collage (e.g. after "Later", or removed from the collage) show at full colour, so the user sees at a glance which ones are missing. Hover (M27) still works on greyed thumbnails. |
+| M62 | Remove from collage | Hovering a photo in the collage shows a × on it. Clicking × takes the photo out of the collage at once, no confirmation: the gap closes by a local rebuild (M37), the photo stays in the library at full colour (M60). No undo: adding it back (M64) places it again, maybe elsewhere. Removing the last photo leaves an empty collage (M63). *(answer)* |
+| M63 | Add all photos | While the collage is empty and the library has photos, the work area shows an empty canvas at the project ratio with an [Add all photos] button in its middle; it builds a layout with every photo of the library, the same way as Rearrange (M31). *(answer)* |
+| M64 | Add one photo | Double-clicking a thumbnail that isn't in the collage, or dragging it from the left pane onto the work area, adds that photo to the collage (M38). The photo goes where it fits best, not where it was dropped. Double-click adds only the photo clicked, even when several are selected. With an empty collage the photo starts a new layout. A thumbnail already in the collage can't be added again. *(answer)* |
+| M65 | Select several photos | In the source pane, a click selects one thumbnail, Cmd-click adds or takes one out of the selection, Shift-click selects the range from the last clicked one; selected thumbnails are outlined in blue. Dragging a selected thumbnail onto the work area adds every selected photo that isn't in the collage yet (M38). Escape or a click on empty space in the pane clears the selection. *(answer)* |
 
 ### Should
 
@@ -156,12 +163,11 @@ Used in two places: "New project" (as a dialog) and the "Settings" section of th
 ```
 ┌───────────────────────────────────────┐
 │ Name      [Summer 2026             ]  │
-│ Preset    [Puzzle landscape       ▾]  │
+│ Preset    [Puzzle landscape ▾] [+] [🗑]│
 │ Size      [64   ] × [48   ]  [cm ▾]   │
 │ DPI       [300  ]                     │
 │ Layout    [Pinwheel               ▾]  │
 │ Order     [By file name           ▾]  │
-│ [Save as preset]                      │
 │                                       │
 │              (new project only)       │
 │                     [Cancel] [Create] │
@@ -177,9 +183,10 @@ Used in two places: "New project" (as a dialog) and the "Settings" section of th
 
 - **Preset picker** (select) → fills size, unit and DPI from the preset (M12).
 - **Delete preset** (bin button next to the picker, deletes the picked preset) → removes the preset from the shared list, default ones included (M11).
-- **[Save as preset]** (click) → asks a name in a row under the form, then saves the current size, unit and DPI as a new shared preset under that name (M10).
+- **[+]** next to the picker, or **"Save current size as preset…"** in its list (click) → asks a name in a row under the picker, then saves the current size, unit and DPI as a new shared preset under that name (M10, M11b).
+- **"Restore default presets"** in the picker's list (click) → adds back the missing puzzle presets (M9, M11b).
 - **Unit dropdown** (select) → switches the size between px and cm; the values are converted with the DPI, so the export size stays the same (M7).
-- **Layout dropdown** (select) → Pinwheel or Slicing; saved, used at the next Rearrange, the current layout stays (M58).
+- **Layout dropdown** (select) → Pinwheel or Slicing; in a project with a layout, asks "Rearrange with Slicing now?" [Rearrange] [Cancel]; otherwise saved (M58).
 - **Order dropdown** (select) → By file name or Free; saved, used at the next Rearrange, the current layout stays (M59).
 - **[Create]** (new project only, click) → checks the name rules, creates the project folder and opens the project screen (M2, M3).
 - **[Cancel]** (new project only, click) → closes the form, nothing is created.
@@ -192,6 +199,9 @@ Used in two places: "New project" (as a dialog) and the "Settings" section of th
   - **[Rearrange]** → keeps the change and rebuilds the whole layout (M31).
   - **[Cancel]** → reverts the change.
 - Same-ratio size or DPI change: no dialog, layout kept, low-resolution warnings updated (M14b).
+- Layout change with an existing layout: dialog "Rearrange with Slicing now?" [Rearrange] [Cancel] (M58).
+  - **[Rearrange]** → saves the setting and rebuilds the whole layout with the new system (M31); [Undo rearrange] brings back both (M45).
+  - **[Cancel]** → puts the dropdown back.
 
 ### Project screen
 
@@ -222,8 +232,8 @@ Used in two places: "New project" (as a dialog) and the "Settings" section of th
   - "Settings" collapsible section: the settings form (see above).
   - Photo counter "42 / 100" (M25).
   - Drop zone "Drop photos here" (M15).
-  - Thumbnail grid of all photos, scrollable (M26); photos in the collage greyed out (M60); ⚠ on low-resolution photos (M44).
-- **Work area** (right): the collage drawn from thumbnails, centred, white background, soft shadow, fit to screen (M42). Zoom controls bottom right (M43).
+  - Thumbnail grid of all photos (the library), scrollable (M26); photos in the collage greyed out (M60); selected ones outlined in blue (M65); ⚠ on low-resolution photos (M44).
+- **Work area** (right): the collage drawn from thumbnails, centred, white background, soft shadow, fit to screen (M42); with an empty collage, an empty canvas with [Add all photos] (M63). Zoom controls bottom right (M43).
 - **Status bar**: "Saved" indicator (M46) and the last export file name (M51).
 
 #### Actions
@@ -231,16 +241,23 @@ Used in two places: "New project" (as a dialog) and the "Settings" section of th
 - Top bar:
   - **← Projects** (click) → back to the home screen.
   - **[Undo rearrange]** (click, or Cmd+Z) → restores the layout from before the last Rearrange; one step only (M45).
-  - **[Rearrange]** (click) → builds a new layout for all photos (M31).
+  - **[Rearrange]** (click) → builds a new layout for the photos in the collage; unavailable while the collage is empty (M31).
   - **[Export]** (click) → exports the collage (M47–M50); unavailable without a layout (M52).
 - Left pane:
   - **▸ Settings** (click) → opens / closes the settings section.
   - **Drop zone** (drop files or a folder) → imports the photos (M15, M17).
   - **Drop zone** (click) → opens a file or folder picker, then imports (M16).
   - **Thumbnail** (hover) → highlights the photo's frame in the collage and shows × (M27).
-  - **×** on a thumbnail (click) → confirmation, then removes the photo (M28).
+  - **×** on a thumbnail (click) → confirmation, then deletes the photo from the library and the collage (M28).
+  - **Thumbnail** (click, Cmd-click, Shift-click) → selects one, adds or takes one out, selects a range (M65).
+  - **Thumbnail** (double-click) → adds that photo to the collage, only that one (M64).
+  - **Thumbnail** (drag onto the work area) → adds that photo, or the whole selection when it is selected (M64, M65).
+  - **Escape** or **click on empty space** in the pane → clears the selection (M65).
 - Work area:
   - **Big drop zone** (empty project; drop or click) → same as the left-pane drop zone (M15, M16).
+  - **Photo** (hover) → shows × on it (M62).
+  - **×** on a photo (click) → takes it out of the collage, no confirmation; it stays in the library (M62).
+  - **[Add all photos]** (empty collage, click) → builds a layout with every photo of the library (M63).
   - **Photo** (drag onto another photo) → swap, with local rebuild (M36, M37).
   - **Photo** (double-click) → crop mode (M40).
   - **Photo in crop mode** (drag) → moves the photo inside its frame; the frame stays covered (M40, M41).
@@ -248,27 +265,31 @@ Used in two places: "New project" (as a dialog) and the "Settings" section of th
   - **[−] / [+]** (click) → zoom out / in (M43): steps 25%, 50%, 75%, 100%, 150%, 200%, 300%, 400%, 600%, 800%; the work area scrolls when the collage is larger, the point in the middle stays in the middle.
   - **[Fit]** (click) → fits the collage to the screen (M43). The zoom level is relative to fit: fit is 100%.
 - Dialogs:
-  - **[Arrange]** in "Arrange 40 photos automatically?" → builds the layout for all photos, the same way as Rearrange (M29, M31).
-  - **[Later]** → closes the dialog, the canvas stays empty (M30).
+  - **[Arrange]** in "Arrange 40 photos automatically?" → builds the layout with the photos of this import, the same way as Rearrange (M29, M31).
+  - **[Add]** in "Add 3 photos to the collage?" → places them by a local rebuild (M38).
+  - **[Later]** (either dialog) → closes the dialog, the new photos stay in the library only (M30).
   - **[Overwrite]** in the duplicate-name dialog → replaces the existing photo with the new one (M23).
   - **[Ignore]** → skips this file (M23).
-  - **[Download]** after an export → downloads the JPG through the browser (M50).
+  - **[Download]** in the export toast → downloads the JPG through the browser (M50).
 
 #### States and messages
 
 - Empty project: big drop zone "Drop photos or a folder here".
 - Import: progress bar "Importing 12 / 40…" in the left pane (M22).
-- After the first import (or adding with no layout): "Arrange 40 photos automatically?" [Arrange] [Later] (M29).
-- No layout yet ("Later"): empty canvas at the project ratio; Export unavailable (M30, M52).
+- Import into an empty collage: "Arrange 40 photos automatically?" [Arrange] [Later] (M29).
+- Import into a collage with photos: "Add 3 photos to the collage?" [Add] [Later] (M38).
+- Empty collage (after "Later", or the last photo removed): empty canvas at the project ratio with [Add all photos]; Rearrange and Export unavailable (M30, M31, M52, M63).
 - Duplicate name: per file, "[name] already exists." [Overwrite] [Ignore] (M23).
 - Skipped files: "3 files skipped (not a supported photo)." (M18)
+- Files too big: "2 files skipped (over 10 MB)." (M18b)
 - Limit reached: the drop is refused, "Only 10 more photos fit (limit 100). This drop has 25." (M24)
-- Remove photo: confirmation dialog, then removal, not undoable (M28).
+- Delete photo (thumbnail ×): confirmation dialog, then deletion, not undoable (M28).
+- Remove from collage (× on a photo): no dialog, not undoable (M62).
 - Swap drag: target photo gets a blue outline; on drop, frames animate to their new positions (M36).
 - Crop mode: full photo faded outside its frame (M40).
 - Low resolution: ⚠ icon, tooltip "Only 180 dpi at this size" (M44).
-- Over-crop: warning icon with the crop %, e.g. "Cropped 14%" (M39).
-- Export: button → progress bar → "Exported exported_2026-12-10_14-32.jpg" [Download] (M50).
+- Over-crop (above 15%): warning badge with the crop %, e.g. "Cropped 18%", tooltip "18% of the photo is cut off to fit its frame. Rearrange or swap photos to reduce it." (M39).
+- Export: button → progress bar → back to [Export]; toast "Exported exported_2026-12-10_14-32.jpg" [Download] for ~10 s (M50).
 - Saved: "Saved" in the status bar after each change (M46).
 
 ## 5. Data
@@ -278,7 +299,7 @@ All data lives under `/projects/`:
 - `/projects/presets.json`: saved presets shared by all projects (name, width, height, unit, DPI). Starts with the two puzzle presets.
 - `/projects/[projectName]/` (folder name = project name):
   - `settings.json`: name, width, height, unit (px / cm), DPI, layout system (`pinwheel` or `slicing`; `pinwheel` when missing), order (`filename` or `free`; `filename` when missing).
-  - `layout.json`: the layout system that made the layout, for each photo its frame (x, y, width, height as fractions of the canvas) and crop position (cropX, cropY, 0.5 = centred), and the system's own data (for Pinwheel and Slicing: the layout tree). Also each photo's real width and height, needed for the layout, under `photos` (by stored file name); `photos` is there from the first import, before any layout exists (Task 11). *(see [layout-algorithm.md](layout-algorithm.md) §7, §9)*
+  - `layout.json`: the layout system that made the layout, for each photo its frame (x, y, width, height as fractions of the canvas) and crop position (cropX, cropY, 0.5 = centred), and the system's own data (for Pinwheel and Slicing: the layout tree). Also each photo's real width and height, needed for the layout, under `photos` (by stored file name); `photos` is there from the first import, before any layout exists (Task 11). `photos` is the library; a photo is in the collage when the layout has a frame for it. *(see [layout-algorithm.md](layout-algorithm.md) §7, §9)*
   - `sources/`: the originals, untouched (HEIC stored as the converted JPG).
   - `thumbnails/`: one preview per photo, ~800 px on the long side. The browser only loads these.
   - `exports/`: `exported_[date]_[time].jpg` files.
@@ -300,19 +321,21 @@ All data lives under `/projects/`:
 - Unknown project in the URL: the not-found page (Task 12).
 - Duplicate questions (M23): asked one after another, in drop order; the files answered [Overwrite] are sent again in one request after the last answer. Closing the dialog (Escape) counts as [Ignore]. No new drop while a question is open (Task 13).
 - Thumbnails are served by `GET /api/projects/<name>/thumbnails/<photo>`; an overwritten photo's thumbnail is loaded again (Task 13).
-- Rearrange runs on the server and saves `layout.json`; the page then shows the new layout. [Rearrange] is unavailable while the project has no photos (Task 14).
+- Rearrange runs on the server and saves `layout.json`; the page then shows the new layout. [Rearrange] is unavailable while the collage is empty (Task 14, M31).
 - Offer to arrange (M29): asked once the photo grid shows the new photos and no duplicate question is open; photos overwritten while there is no layout count as added. Closing the dialog (Escape) counts as [Later] (Task 14).
 - Crop mode (M40): each drag is saved when the mouse button is released (M46); Enter or a click outside only ends crop mode. No swaps while a photo is in crop mode. The faded photo shows beyond the canvas edges too, up to the edges of the work area (Task 21).
 - HEIC: converted to JPG on import.
 - EXIF orientation: applied before width / height are recorded.
-- Very few photos or extreme shapes: the layout is still made; photos cropped above ~10% get a warning.
+- Very few photos or extreme shapes: the layout is still made; photos cropped above 15% get a warning (M39).
 - Low resolution: warning only, export still allowed.
 - Ratio change with a layout: rearrange or cancel; a layout never sits on a canvas of another shape. Same-ratio size or DPI change: layout kept, warnings updated.
 - No layout yet: empty canvas, Export unavailable.
-- Removing a photo: confirmed, permanent, local rebuild.
+- Deleting a photo from the library: confirmed, permanent, local rebuild (M28). Removing it from the collage: no confirmation, it stays in the library (M62).
+- Adding photos (M64, M65) or removing one from the collage (M62) ends Undo rearrange, like any other change (M45).
 - Project name: unique, non-empty, no forbidden characters. Also refused, since they break the folder layout: a name starting with `.` (counts as forbidden) and `presets.json` (counts as taken). Uniqueness ignores case and spaces around the name (Task 7).
 - Preset name: non-empty and unique among the presets (case and spaces around the name ignored); a used name is refused, not overwritten (Task 10).
 - Preset picker: shows the preset whose size, unit and DPI match the form, or "Choose a preset" when none does (Task 10).
+- No presets left: the picker still opens and shows "Save current size as preset…" and "Restore default presets" (M11b).
 - Exports never overwrite each other (time in the file name).
 - Undo rearrange: one step only; a rearrange triggered by a size / ratio change (M14) can't be undone, since the old layout doesn't fit the new canvas.
 - Settings section (M13): a dropdown or preset is saved when picked; the name, the size pair (width and height together) and DPI when the field (or the pair) loses focus, or on Enter, so 64 × 48 → 32 × 24 is one same-ratio change. An empty or invalid size or DPI goes back to the saved value (Task 22).
@@ -320,6 +343,9 @@ All data lives under `/projects/`:
 - Renaming in the Settings section moves the page to the new address; "Saved" and the open Settings section stay (Task 22).
 
 ## 7. Open questions
+
+- ✅ Library vs collage (feedback round, 2026-12-10) → the collage is a selection from the library; imports ask before adding; × on a collage photo only removes it from the collage (M29–M31, M38, M60, M62–M65).
+- ✅ Drop point when adding a photo → where it fits best; landing near the drop point is a later feature (M64).
 
 - ✅ Two photos with the same name in one drop → the later one is renamed (M23b).
 - ✅ HEIC name clash → same rules as any duplicate, on the converted name (M23, M23b).
