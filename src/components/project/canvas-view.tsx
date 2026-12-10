@@ -1,0 +1,131 @@
+"use client";
+
+import { useLayoutEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
+import { MaximizeIcon, MinusIcon, PlusIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { FIT, canZoomIn, canZoomOut, zoomIn, zoomOut, zoomPercent } from "@/lib/zoom";
+import { Collage, type Tile } from "./collage";
+
+type CanvasViewProps = {
+  /** Canvas width ÷ height, from the project size. */
+  ratio: number;
+  /** The collage, or null while the project has no layout (empty canvas, M30). */
+  tiles: readonly Tile[] | null;
+};
+
+/** The white margin around the collage, on every side (M42). */
+const MARGIN = "2.5rem";
+
+/** Where the view's centre is, as fractions of the scrolled content. */
+type Centre = { x: number; y: number };
+
+/**
+ * The collage canvas with its zoom (M42, M43): centred on white with a white margin and a very
+ * soft shadow, fit to the work area at 100%; [−] / [+] step through the zoom levels and scroll
+ * when the collage gets larger than the area, keeping the same point in the middle; [Fit] goes
+ * back to 100%.
+ */
+export function CanvasView({ ratio, tiles }: CanvasViewProps) {
+  const t = useTranslations("Project");
+  const [zoom, setZoom] = useState(FIT);
+  const scroller = useRef<HTMLDivElement>(null);
+  const centre = useRef<Centre | null>(null);
+
+  const changeZoom = (level: number) => {
+    const el = scroller.current;
+    if (el) {
+      centre.current = {
+        x: (el.scrollLeft + el.clientWidth / 2) / el.scrollWidth,
+        y: (el.scrollTop + el.clientHeight / 2) / el.scrollHeight,
+      };
+    }
+    setZoom(level);
+  };
+
+  // After a zoom step: scroll so the point that was in the middle stays there.
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    if (!el || !centre.current) return;
+    el.scrollLeft = centre.current.x * el.scrollWidth - el.clientWidth / 2;
+    el.scrollTop = centre.current.y * el.scrollHeight - el.clientHeight / 2;
+    centre.current = null;
+  }, [zoom]);
+
+  return (
+    <>
+      <div ref={scroller} data-testid="work-area-scroller" className="size-full overflow-auto [container-type:size]">
+        {/* At least the area's size, so a small collage stays centred; grows with a large one. */}
+        <div className="flex min-h-full w-max min-w-full items-center justify-center" style={{ padding: MARGIN }}>
+          <div
+            role="figure"
+            aria-label={t("canvasLabel")}
+            data-ratio={ratio}
+            data-zoom={zoom}
+            className={cn(
+              "relative shrink-0 overflow-hidden shadow-[0_1px_12px_rgba(0,0,0,0.06)]",
+              tiles ? "bg-white" : "bg-muted",
+            )}
+            // Fit: the largest size at the project ratio inside the area minus the margin; times the zoom.
+            style={{
+              aspectRatio: ratio,
+              width: `calc(min(100cqw - 2 * ${MARGIN}, ${ratio} * (100cqh - 2 * ${MARGIN})) * ${zoom})`,
+            }}
+          >
+            {tiles && <Collage tiles={tiles} />}
+          </div>
+        </div>
+      </div>
+      <ZoomControls
+        zoom={zoom}
+        onZoomOut={() => changeZoom(zoomOut(zoom))}
+        onZoomIn={() => changeZoom(zoomIn(zoom))}
+        onFit={() => changeZoom(FIT)}
+      />
+    </>
+  );
+}
+
+type ZoomControlsProps = {
+  /** Null while there is nothing to zoom (empty project): the controls show, disabled. */
+  zoom: number | null;
+  onZoomOut?: () => void;
+  onZoomIn?: () => void;
+  onFit?: () => void;
+};
+
+/** [−] / zoom level / [+] / [Fit] at the bottom right of the work area (M43). */
+export function ZoomControls({ zoom, onZoomOut, onZoomIn, onFit }: ZoomControlsProps) {
+  const t = useTranslations("Project");
+  const level = zoom ?? FIT;
+  return (
+    <div className="absolute right-3 bottom-3 flex items-center gap-1 rounded-lg border bg-background p-0.5 shadow-xs">
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label={t("zoomOut")}
+        disabled={zoom === null || !canZoomOut(level)}
+        onClick={onZoomOut}
+      >
+        <MinusIcon aria-hidden />
+      </Button>
+      <span data-testid="zoom-level" className="w-12 text-center font-mono text-xs tabular-nums">
+        {t("zoomLevel", { percent: zoomPercent(level) })}
+      </span>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label={t("zoomIn")}
+        disabled={zoom === null || !canZoomIn(level)}
+        onClick={onZoomIn}
+      >
+        <PlusIcon aria-hidden />
+      </Button>
+      <Button variant="ghost" size="sm" disabled={zoom === null} onClick={onFit}>
+        <MaximizeIcon aria-hidden />
+        {t("fit")}
+      </Button>
+    </div>
+  );
+}

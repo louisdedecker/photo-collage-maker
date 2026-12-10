@@ -26,6 +26,7 @@ This file guides Claude Code when working in this repository.
 - ✅ Task 11: import on the server: `POST /api/projects/[name]/photos` (`src/app/api/`), `src/lib/import/` (names, renames, duplicates, limit), `src/lib/images/` (HEIC → JPG, thumbnails, size after EXIF orientation), photos in `layout.json`.
 - ✅ Task 12: import from the browser: drop zones (left pane, big zone of an empty project), file and folder pickers, progress streamed by the import route, skipped / limit messages, "Saved" in the status bar.
 - ✅ Task 13: photo counter, thumbnail grid (thumbnails from `GET /api/projects/[name]/thumbnails/[photo]`, `storage.readThumbnail`), duplicate dialog per file (Overwrite / Ignore, in the project store).
+- ✅ Task 15: zoom and fit in the work area (`src/lib/zoom/` levels, `src/components/project/canvas-view.tsx`).
 - Next.js 16 has breaking changes: read `AGENTS.md` and the docs in `node_modules/next/dist/docs/` before using a framework API. `cacheComponents` is on.
 
 ## Commands
@@ -46,6 +47,7 @@ This file guides Claude Code when working in this repository.
   - systems: `slicing/` (tree, frames, moves, `local.ts`: local rebuild on slicing trees in fixed rectangles), `pinwheel/` (geometry solver + five slicing blocks)
 - `src/app/actions/`: server actions; thin wrappers around storage that check their input and `refresh()` the page. Never name a file there (or anywhere in `src/app/`) after a Next.js special file (`layout.ts`, `page.ts`, …).
 - `src/lib/arrange/`: Rearrange on the server: reads settings and photos through storage, runs the project's layout system, saves `layout.json`; `canvasRatio(settings)`.
+- `src/lib/zoom/`: work-area zoom levels (fit = 100%, [−] / [+] steps); pure.
 - `src/lib/size/`: export size (px / cm, DPI): export pixels and unit conversion; pure, used by the settings form.
 - `src/lib/images/`: sharp / heic-convert, bytes in, bytes out: `preparePhoto` (HEIC → JPG q95, thumbnail ~800 px with EXIF orientation applied, real size after orientation); export later.
 - `src/lib/import/`: `importPhotos(storage, project, files, { maxPhotos, overwrite })`: plans the drop on names (`plan.ts`, pure: skip, `-2` renames, duplicates, limit), prepares each photo, stores it with `storage.savePhoto`. Photos are listed with `storage.readPhotos` (sizes in `layout.json` under `photos`).

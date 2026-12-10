@@ -131,7 +131,8 @@ test("import, Later, then Rearrange fills the canvas in rough file-name order (M
   // Reload: the last layout is still there.
   await page.reload();
   await expect(page.locator("[data-photo]")).toHaveCount(40);
-  expect(await tileBoxes(page)).toEqual(before);
+  // Poll: the streamed page can take a moment to lay out after the reload.
+  await expect.poll(() => tileBoxes(page)).toEqual(before);
   await expect(grid.locator("li[data-placed]")).toHaveCount(40);
 });
 

@@ -215,10 +215,10 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 
 ### Task 15: Zoom and fit
 - Spec: M42, M43
-- 🔲 Collage centred on white with a white margin and a very soft shadow, fit to the screen by default
-- 🔲 [−] / zoom level / [+] / [Fit] at the bottom right
+- ✅ Collage centred on white with a white margin and a very soft shadow, fit to the screen by default
+- ✅ [−] / zoom level / [+] / [Fit] at the bottom right
 - **STOP**:
-  - 🔲 zoom in and out, see the level change; click [Fit]: the whole collage fits again; resize the window: it stays centred
+  - ✅ (Playwright, not kept) zoom in and out, see the level change; click [Fit]: the whole collage fits again; resize the window: it stays centred
 
 ### Task 16: Undo rearrange
 - Spec: M45

@@ -245,8 +245,8 @@ Used in two places: "New project" (as a dialog) and the "Settings" section of th
   - **Photo** (double-click) → crop mode (M40).
   - **Photo in crop mode** (drag) → moves the photo inside its frame; the frame stays covered (M40, M41).
   - **Enter** or **click outside** (crop mode) → ends crop mode (M40).
-  - **[−] / [+]** (click) → zoom out / in (M43).
-  - **[Fit]** (click) → fits the collage to the screen (M43).
+  - **[−] / [+]** (click) → zoom out / in (M43): steps 25%, 50%, 75%, 100%, 150%, 200%, 300%, 400%, 600%, 800%; the work area scrolls when the collage is larger, the point in the middle stays in the middle.
+  - **[Fit]** (click) → fits the collage to the screen (M43). The zoom level is relative to fit: fit is 100%.
 - Dialogs:
   - **[Arrange]** in "Arrange 40 photos automatically?" → builds the layout for all photos, the same way as Rearrange (M29, M31).
   - **[Later]** → closes the dialog, the canvas stays empty (M30).
