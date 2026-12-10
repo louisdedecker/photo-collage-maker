@@ -116,6 +116,7 @@
     "swapFailed": "The photos couldn't be swapped. Try again.",
     "cropFailed": "The crop couldn't be saved. Try again.",
     "overCrop": "Cropped {crop, number, percent}",
+    "lowResolution": "Only {dpi, number, integer} dpi at this size",
     "ratioTitle": "The canvas changes shape",
     "ratioDescription": "The current layout doesn’t fit the new size. Rearrange builds a new layout for all photos (this can’t be undone); Cancel puts the old value back.",
     "settingsFailed": "The settings couldn't be saved. Try again."

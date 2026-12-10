@@ -37,6 +37,14 @@ describe("collageTiles (M42, M39)", () => {
     expect(byId("land")!.overCrop).toBeUndefined();
   });
 
+  it("a photo below the project DPI carries its DPI (M44); the others none", () => {
+    const low = collageTiles(layout, photos, RATIO, { port: 180, unplaced: 10 });
+    expect(low.find((t) => t.id === "port")!.lowDpi).toBe(180);
+    expect(low.find((t) => t.id === "pano")!.lowDpi).toBeUndefined();
+    expect(low.map((t) => t.id)).not.toContain("unplaced");
+    expect(byId("port")!.lowDpi).toBeUndefined();
+  });
+
   it("2 photos, one a panorama, after Rearrange: the layout fills the canvas and the panorama is flagged", () => {
     const two = [
       { id: "IMG_1.jpg", width: 3000, height: 2000 },

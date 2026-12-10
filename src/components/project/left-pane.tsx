@@ -24,10 +24,12 @@ type LeftPaneProps = {
   photos: readonly string[];
   /** Stored names of the photos in the collage (M60). */
   placed: readonly string[];
+  /** Placed photos below the project DPI at export, with their DPI (M44). */
+  lowResolution: Readonly<Record<string, number>>;
   maxPhotos: number;
 };
 
-export function LeftPane({ settings, choices, presets, photos, placed, maxPhotos }: LeftPaneProps) {
+export function LeftPane({ settings, choices, presets, photos, placed, lowResolution, maxPhotos }: LeftPaneProps) {
   const t = useTranslations();
   const router = useRouter();
   const open = useProjectStore((s) => s.settingsOpen);
@@ -69,7 +71,7 @@ export function LeftPane({ settings, choices, presets, photos, placed, maxPhotos
       <DropZone />
       <ImportStatus />
 
-      <ThumbnailGrid photos={photos} placed={placed} />
+      <ThumbnailGrid photos={photos} placed={placed} lowResolution={lowResolution} />
     </aside>
   );
 }

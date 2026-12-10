@@ -305,11 +305,13 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 
 ### Task 23: Low-resolution warning
 - Spec: M44, M14b
-- 🔲 Effective DPI per photo: the original's pixels used for its source rectangle ÷ its frame size in inches at export; tests
-- 🔲 ⚠ on the photo in the collage and in the source pane when below the project DPI, tooltip "Only 180 dpi at this size"
-- 🔲 Recomputed after any settings, swap, crop or layout change
+- ✅ Effective DPI per photo: the original's pixels used for its source rectangle ÷ its frame size in inches at export; tests
+- ✅ ⚠ on the photo in the collage and in the source pane when below the project DPI, tooltip "Only 180 dpi at this size"
+- ✅ Recomputed after any settings, swap, crop or layout change
 - **STOP**:
-  - 🔲 import a small photo (e.g. 640 × 480) into a 64 × 48 cm 300 dpi project, arrange: ⚠ on it in both places with its dpi; change the size to 16 × 12 cm: the warning goes away
+  - 🔲 import a small photo (e.g. 640 × 480) into a 64 × 48 cm 300 dpi project, arrange: ⚠ on it in both places with its dpi; change the size to 16 × 12 cm: the warning goes away (the Playwright run, not kept, with 640 × 480 + nine 4000 × 3000 photos: ⚠ in both places, tooltip "Only 51 dpi at this size"; at 16 × 12 cm its frame was half the canvas wide, so it still showed "Only 203 dpi"; at 8 × 6 cm the warning went away. How the ⚠ and its tooltip look needs your eye)
+- ⚠️ **Questions**:
+  - 🔲 A 640 px wide photo reaches 300 dpi only in a frame up to 5.4 cm wide, so at 16 × 12 cm the warning goes away only when its frame is at most a third of the canvas wide. Change the STOP step to a smaller size (e.g. 8 × 6 cm), or keep it and test with enough photos?
 
 ## Feature: Export
 

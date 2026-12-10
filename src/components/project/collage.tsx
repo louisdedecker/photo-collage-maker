@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
 import { dragImage } from "./crop-image";
 import { useProjectStore } from "./project-store-provider";
 import { swapTiles } from "./swap-tiles";
+import { LowResolutionBadge } from "./low-resolution-badge";
 import { thumbnailUrl } from "./thumbnail-grid";
 
 /** Where the whole thumbnail sits relative to its frame (fractions of the frame), see `imageBox`. */
@@ -29,8 +30,18 @@ export type TileImage = { left: number; top: number; width: number; height: numb
 /**
  * One photo of the collage: its frame as fractions of the canvas, and its thumbnail's box in it.
  * `overCrop`: the share of the photo cropped away, only when above ~10% (M39).
+ * `lowDpi`: the photo's resolution at export, only when below the project DPI (M44).
  */
-export type Tile = { id: string; x: number; y: number; w: number; h: number; image: TileImage; overCrop?: number };
+export type Tile = {
+  id: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  image: TileImage;
+  overCrop?: number;
+  lowDpi?: number;
+};
 
 const percent = (value: number) => `${value * 100}%`;
 
@@ -46,7 +57,8 @@ const GLIDE = "transition-[left,top,width,height] duration-300 ease-out motion-r
 /**
  * The collage drawn from thumbnails (M42): each frame shows exactly the part of the photo the
  * layout picked (frames and source rectangles, Task 3), edge to edge, no gaps. Fills its parent.
- * An over-cropped photo shows a warning with its crop % (M39).
+ * An over-cropped photo shows a warning with its crop % (M39); a photo below the project DPI at
+ * export shows ⚠ with its DPI as tooltip (M44).
  * The frame of the photo hovered in the source pane is highlighted (M27). A photo dragged onto
  * another (mouse, or Space and the arrow keys) swaps the two (M36): the target gets a blue
  * outline; on drop the two exchange frames at once, then the rebuilt layout moves the frames
@@ -144,7 +156,7 @@ function CollageTile({ tile, glide, dragging, cropMode, locked }: CollageTilePro
   const moveCrop = useProjectStore((s) => s.moveCrop);
   const saveCrop = useProjectStore((s) => s.saveCrop);
   const endCrop = useProjectStore((s) => s.endCrop);
-  const { id, x, y, w, h, image, overCrop } = tile;
+  const { id, x, y, w, h, image, overCrop, lowDpi } = tile;
   const drag = useDraggable({ id, disabled: locked, attributes: { roleDescription: t("photoRole") } });
   const target = useDroppable({ id });
   const lifted = dragging === id;
@@ -275,14 +287,19 @@ function CollageTile({ tile, glide, dragging, cropMode, locked }: CollageTilePro
           style={imageStyle}
         />
       </div>
-      {overCrop !== undefined && (
-        <span
-          data-testid="over-crop"
-          className="pointer-events-none absolute top-1.5 left-1.5 flex items-center gap-1 rounded-sm bg-amber-400 px-1.5 py-0.5 text-xs font-medium text-amber-950 tabular-nums shadow-sm"
-        >
-          <TriangleAlertIcon aria-hidden className="size-3.5" />
-          {t("overCrop", { crop: overCrop })}
-        </span>
+      {(overCrop !== undefined || lowDpi !== undefined) && (
+        <div className="pointer-events-none absolute top-1.5 left-1.5 flex items-center gap-1">
+          {lowDpi !== undefined && <LowResolutionBadge dpi={lowDpi} className="pointer-events-auto" />}
+          {overCrop !== undefined && (
+            <span
+              data-testid="over-crop"
+              className="flex items-center gap-1 rounded-sm bg-amber-400 px-1.5 py-0.5 text-xs font-medium text-amber-950 tabular-nums shadow-sm"
+            >
+              <TriangleAlertIcon aria-hidden className="size-3.5" />
+              {t("overCrop", { crop: overCrop })}
+            </span>
+          )}
+        </div>
       )}
       {/*
         The hovered thumbnail's frame (M27) and the drop target (M36): a light veil and an inset blue

@@ -11,6 +11,7 @@ import { DuplicateDialog } from "@/components/project/duplicate-dialog";
 import { ArrangeDialog } from "@/components/project/arrange-dialog";
 import { RemoveDialog } from "@/components/project/remove-dialog";
 import { RatioDialog } from "@/components/project/ratio-dialog";
+import { lowResolution } from "@/lib/size/resolution";
 import { collageTiles } from "@/components/project/tiles";
 import { ProjectStoreProvider } from "@/components/project/project-store-provider";
 import { SETTINGS_CHOICES } from "@/components/settings/choices";
@@ -37,6 +38,8 @@ async function ProjectScreen({ params }: { params: PageProps<"/projects/[name]">
   const ratio = canvasRatio(project.settings);
   const placed = layout ? photos.filter((p) => layout.frames[p.id]).map((p) => p.id) : [];
   const photoNames = photos.map((p) => p.id);
+  // Recomputed on every render: any settings, swap, crop or layout change refreshes the page (M44).
+  const lowRes = layout ? lowResolution(layout.frames, photos, project.settings) : {};
 
   return (
     <ProjectStoreProvider key={name} project={name}>
@@ -48,9 +51,10 @@ async function ProjectScreen({ params }: { params: PageProps<"/projects/[name]">
           presets={presets}
           photos={photoNames}
           placed={placed}
+          lowResolution={lowRes}
           maxPhotos={config.maxPhotos}
         />
-        <WorkArea empty={photos.length === 0} ratio={ratio} tiles={layout ? collageTiles(layout, photos, ratio) : null} />
+        <WorkArea empty={photos.length === 0} ratio={ratio} tiles={layout ? collageTiles(layout, photos, ratio, lowRes) : null} />
       </div>
       <StatusBar />
       <DuplicateDialog />

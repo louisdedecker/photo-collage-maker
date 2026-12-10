@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { XIcon } from "lucide-react";
+import { LowResolutionBadge } from "./low-resolution-badge";
 import { useProjectStore } from "./project-store-provider";
 
 /** The URL of a photo's thumbnail; `version` changes when the photo is overwritten (M23). */
@@ -14,13 +15,16 @@ type ThumbnailGridProps = {
   photos: readonly string[];
   /** Photos in the collage: greyed out, the others at full colour (M60). */
   placed: readonly string[];
+  /** Placed photos below the project DPI at export, with their DPI (M44). */
+  lowResolution: Readonly<Record<string, number>>;
 };
 
 /**
  * Scrollable grid of every imported photo, thumbnails only (spec M26, M60). Hovering (or focusing)
- * a thumbnail highlights its frame in the collage and shows × to remove it (M27, M28).
+ * a thumbnail highlights its frame in the collage and shows × to remove it (M27, M28). A photo
+ * below the project DPI at export shows ⚠ with its DPI as tooltip (M44).
  */
-export function ThumbnailGrid({ photos, placed }: ThumbnailGridProps) {
+export function ThumbnailGrid({ photos, placed, lowResolution }: ThumbnailGridProps) {
   const t = useTranslations("Project");
   const inCollage = new Set(placed);
   const project = useProjectStore((s) => s.project);
@@ -54,6 +58,9 @@ export function ThumbnailGrid({ photos, placed }: ThumbnailGridProps) {
             height={86}
             className="size-full object-cover transition-opacity motion-reduce:transition-none group-data-[placed]:opacity-40 group-data-[placed]:grayscale"
           />
+          {lowResolution[photo] !== undefined && (
+            <LowResolutionBadge dpi={lowResolution[photo]} className="absolute bottom-1 left-1" />
+          )}
           <button
             type="button"
             aria-label={t("removePhoto", { name: photo })}
