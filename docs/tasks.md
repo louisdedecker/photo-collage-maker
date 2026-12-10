@@ -211,6 +211,7 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
   - ✅ (E2E: e2e/collage.spec.ts) import 40 photos into a new project: the dialog asks; [Later]: an empty canvas at 4:3, Export disabled, every thumbnail at full colour
   - ✅ (E2E: e2e/collage.spec.ts) click [Rearrange]: the collage fills the canvas, photos roughly in file-name order from the top-left; click again: a different layout; reload: the last layout is still there; every thumbnail is greyed out
   - ✅ (E2E: e2e/collage.spec.ts) no line runs across the whole collage (Pinwheel, the default)
+- ⏱️ Agent time: 11 min
 
 ### Task 15: Zoom and fit
 - Spec: M42, M43
