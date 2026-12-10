@@ -90,7 +90,11 @@
     "skipped": "{count, plural, one {# file skipped} other {# files skipped}} (not a supported photo).",
     "limit": "{fit, plural, =0 {No more photos fit} one {Only # more photo fits} other {Only # more photos fit}} (limit {limit}). This drop has {photos}.",
     "importFailed": "The import failed. Try again.",
-    "saving": "Saving…"
+    "saving": "Saving…",
+    "duplicateTitle": "{name} already exists.",
+    "duplicateDescription": "Overwrite it with the new photo, or ignore the new one.",
+    "overwrite": "Overwrite",
+    "ignore": "Ignore"
   },
   "Prototype": {
     "title": "Layout prototype",

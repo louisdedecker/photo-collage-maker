@@ -24,6 +24,7 @@ This file guides Claude Code when working in this repository.
 - ✅ Task 10: presets in the settings form: picker fills size, unit and DPI; save and delete (`src/lib/storage/presets.ts`, server actions in `src/app/actions/presets.ts`).
 - ✅ Task 11: import on the server: `POST /api/projects/[name]/photos` (`src/app/api/`), `src/lib/import/` (names, renames, duplicates, limit), `src/lib/images/` (HEIC → JPG, thumbnails, size after EXIF orientation), photos in `layout.json`.
 - ✅ Task 12: import from the browser: drop zones (left pane, big zone of an empty project), file and folder pickers, progress streamed by the import route, skipped / limit messages, "Saved" in the status bar.
+- ✅ Task 13: photo counter, thumbnail grid (thumbnails from `GET /api/projects/[name]/thumbnails/[photo]`, `storage.readThumbnail`), duplicate dialog per file (Overwrite / Ignore, in the project store).
 - Next.js 16 has breaking changes: read `AGENTS.md` and the docs in `node_modules/next/dist/docs/` before using a framework API. `cacheComponents` is on.
 
 ## Commands

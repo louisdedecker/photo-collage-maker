@@ -69,6 +69,12 @@ describe("uploadDrop", () => {
     expect(files.map((f) => f.name)).toEqual(["trip/day 1/a.jpg", "notes.txt"]);
   });
 
+  it("sends the stored names to overwrite (M23)", async () => {
+    const { fetch, calls } = fakeFetch(() => new Response(streamOf(encodeEvent({ type: "result", result }))));
+    await uploadDrop("P", [picked("a.jpg"), picked("IMG_1.heic")], { fetch, overwrite: ["a.jpg", "IMG_1.jpg"] });
+    expect(calls[0].form.getAll("overwrite")).toEqual(["a.jpg", "IMG_1.jpg"]);
+  });
+
   it("passes the limit answer through (M24)", async () => {
     const limit: ImportResult = { ok: false, reason: "limit", limit: 100, fit: 10, photos: 25, skipped: 0 };
     const { fetch } = fakeFetch(() => new Response(streamOf(encodeEvent({ type: "result", result: limit }))));

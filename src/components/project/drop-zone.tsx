@@ -24,7 +24,8 @@ export function DropZone({ big = false }: { big?: boolean }) {
   const t = useTranslations("Project");
   const router = useRouter();
   const importFiles = useProjectStore((s) => s.importFiles);
-  const busy = useProjectStore((s) => s.importing !== null);
+  // Busy while an import runs or a duplicate question (M23) is open.
+  const busy = useProjectStore((s) => s.importing !== null || s.duplicates.length > 0);
   const [over, setOver] = useState(false);
   const filesInput = useRef<HTMLInputElement>(null);
   const folderInput = useRef<HTMLInputElement>(null);

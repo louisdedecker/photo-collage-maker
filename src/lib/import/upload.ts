@@ -12,11 +12,17 @@ export class ImportFailed extends Error {}
 export async function uploadDrop(
   project: string,
   files: readonly PickedFile[],
-  options: { onProgress?: (done: number, total: number) => void; fetch?: typeof globalThis.fetch } = {},
+  options: {
+    onProgress?: (done: number, total: number) => void;
+    /** Stored names the user chose to replace (M23). */
+    overwrite?: readonly string[];
+    fetch?: typeof globalThis.fetch;
+  } = {},
 ): Promise<ImportResult> {
   const form = new FormData();
   // The path inside the dropped folder goes as the file name; the server keeps only the last part.
   for (const { file, path } of files) form.append("files", file, path);
+  for (const name of options.overwrite ?? []) form.append("overwrite", name);
 
   const fetch = options.fetch ?? globalThis.fetch;
   let response: Response;

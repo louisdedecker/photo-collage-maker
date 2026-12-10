@@ -257,6 +257,19 @@ describe("photos", () => {
     }
   });
 
+  it("reads a photo's thumbnail back (M26)", async () => {
+    await storage.createProject(settings("A"));
+    await storage.savePhoto("A", photo("IMG_1.jpg"));
+    expect(Buffer.from(await storage.readThumbnail("A", "IMG_1.jpg")).toString("utf8")).toBe("thumbnail of IMG_1.jpg");
+  });
+
+  it("a missing thumbnail is not-found; a name that leaves the folder is bad-name", async () => {
+    await storage.createProject(settings("A"));
+    await expect(storage.readThumbnail("A", "IMG_9.jpg")).rejects.toMatchObject({ kind: "not-found" });
+    await expect(storage.readThumbnail("Nope", "IMG_1.jpg")).rejects.toMatchObject({ kind: "not-found" });
+    await expect(storage.readThumbnail("A", "../settings.json")).rejects.toMatchObject({ kind: "bad-name" });
+  });
+
   it("refuses photos for a project that doesn't exist", async () => {
     await expect(storage.savePhoto("Nope", photo("IMG_1.jpg"))).rejects.toMatchObject({ kind: "not-found" });
     await expect(storage.readPhotos("Nope")).rejects.toMatchObject({ kind: "not-found" });

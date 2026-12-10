@@ -298,6 +298,8 @@ All data lives under `/projects/`:
 - Import progress counts the photos being written; skipped files and duplicates aren't in the total (M22, Task 12).
 - Status bar: empty until the first change on the screen, then "Saving…" while it is stored and "Saved" after (M46, Task 12).
 - Unknown project in the URL: the not-found page (Task 12).
+- Duplicate questions (M23): asked one after another, in drop order; the files answered [Overwrite] are sent again in one request after the last answer. Closing the dialog (Escape) counts as [Ignore]. No new drop while a question is open (Task 13).
+- Thumbnails are served by `GET /api/projects/<name>/thumbnails/<photo>`; an overwritten photo's thumbnail is loaded again (Task 13).
 - HEIC: converted to JPG on import.
 - EXIF orientation: applied before width / height are recorded.
 - Very few photos or extreme shapes: the layout is still made; photos cropped above ~10% get a warning.

@@ -11,11 +11,19 @@ import { SettingsForm, type SettingsChoices } from "@/components/settings/settin
 import type { Preset, Settings } from "@/lib/storage";
 import { DropZone } from "./drop-zone";
 import { ImportStatus } from "./import-status";
+import { ThumbnailGrid } from "./thumbnail-grid";
 
 /** Left pane: Settings, photo counter, drop zone, thumbnail grid (spec §4 Project screen). */
-type LeftPaneProps = { settings: Settings; choices: SettingsChoices; presets: readonly Preset[]; maxPhotos: number };
+type LeftPaneProps = {
+  settings: Settings;
+  choices: SettingsChoices;
+  presets: readonly Preset[];
+  /** Stored names of the imported photos, in import order. */
+  photos: readonly string[];
+  maxPhotos: number;
+};
 
-export function LeftPane({ settings, choices, presets, maxPhotos }: LeftPaneProps) {
+export function LeftPane({ settings, choices, presets, photos, maxPhotos }: LeftPaneProps) {
   const t = useTranslations();
 
   return (
@@ -35,15 +43,15 @@ export function LeftPane({ settings, choices, presets, maxPhotos }: LeftPaneProp
 
       <div className="flex items-center justify-between text-sm">
         <span className="font-medium">{t("Project.photos")}</span>
-        <span className="font-mono text-xs text-muted-foreground">
-          {t("Project.counter", { count: 0, max: maxPhotos })}
+        <span className="font-mono text-xs text-muted-foreground tabular-nums">
+          {t("Project.counter", { count: photos.length, max: maxPhotos })}
         </span>
       </div>
 
       <DropZone />
       <ImportStatus />
 
-      <ul aria-label={t("Project.thumbnailsLabel")} className="grid grid-cols-3 gap-1.5" />
+      <ThumbnailGrid photos={photos} />
     </aside>
   );
 }

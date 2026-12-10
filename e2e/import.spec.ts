@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import sharp from "sharp";
@@ -46,6 +46,23 @@ async function open(page: Page) {
   await page.waitForLoadState("networkidle");
 }
 
+/** Drops files on the left pane's drop zone, through a real drop event. */
+async function dropFiles(page: Page, files: { name: string; type: string; buffer: Buffer }[]) {
+  const dataTransfer = await page.evaluateHandle(
+    (list) => {
+      const transfer = new DataTransfer();
+      for (const { name, type, data } of list) {
+        transfer.items.add(new File([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))], name, { type }));
+      }
+      return transfer;
+    },
+    files.map(({ name, type, buffer }) => ({ name, type, data: buffer.toString("base64") })),
+  );
+  const zone = page.getByText("Drop photos here");
+  await zone.dispatchEvent("dragover", { dataTransfer });
+  await zone.dispatchEvent("drop", { dataTransfer });
+}
+
 async function openEmptyProject(page: Page) {
   await open(page);
   await expect(page.getByText("Drop photos or a folder here")).toBeVisible();
@@ -68,6 +85,66 @@ test("a picked folder imports the photos of its subfolders, with progress and th
   // The project isn't empty any more: the big drop zone gives way to the canvas.
   await expect(page.getByText("Drop photos or a folder here")).toBeHidden();
   await expect(page.getByText("Drop photos here")).toBeVisible();
+});
+
+test("after an import the grid shows every thumbnail and the counter matches (M25, M26)", async ({ page }) => {
+  await openEmptyProject(page);
+  await expect(page.getByText("0 / 100")).toBeVisible();
+
+  await page.getByTestId("big-folder-input").setInputFiles(folder);
+
+  const grid = page.getByRole("list", { name: "Imported photos" });
+  await expect(grid.getByRole("img")).toHaveCount(8);
+  await expect(page.getByText("8 / 100")).toBeVisible();
+  for (const name of expected) {
+    const img = grid.getByRole("img", { name, exact: true });
+    await img.scrollIntoViewIfNeeded();
+    await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
+  }
+});
+
+test("a photo dropped again asks per file: Ignore keeps the old one, Overwrite replaces it (M23)", async ({ page }) => {
+  await openEmptyProject(page);
+  const first = await photo(300, 200);
+  await page.getByTestId("big-files-input").setInputFiles({ name: "IMG_1.jpg", mimeType: "image/jpeg", buffer: first });
+  await expect(page.getByText("1 / 100")).toBeVisible();
+  const stored = () => readFile(join(projectPath("Trip"), "sources", "IMG_1.jpg"));
+  expect((await stored()).equals(first)).toBe(true);
+
+  const second = await photo(200, 300);
+  const again = [{ name: "IMG_1.jpg", type: "image/jpeg", buffer: second }];
+  const dialog = page.getByRole("alertdialog");
+
+  await dropFiles(page, again);
+  await expect(dialog.getByText("IMG_1.jpg already exists.")).toBeVisible();
+  await dialog.getByRole("button", { name: "Ignore" }).click();
+  await expect(dialog).toBeHidden();
+  expect((await stored()).equals(first)).toBe(true);
+
+  await dropFiles(page, again);
+  await expect(dialog.getByText("IMG_1.jpg already exists.")).toBeVisible();
+  await dialog.getByRole("button", { name: "Overwrite" }).click();
+  await expect(dialog).toBeHidden();
+  await expect.poll(async () => (await stored()).equals(second)).toBe(true);
+  await expect(page.getByRole("status")).toHaveText("Saved");
+  await expect(page.getByText("1 / 100")).toBeVisible();
+  // The grid loads the new (portrait) thumbnail.
+  const img = page.getByRole("list", { name: "Imported photos" }).getByRole("img", { name: "IMG_1.jpg" });
+  await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.naturalHeight > el.naturalWidth)).toBe(true);
+});
+
+test("IMG_1.heic dropped when IMG_1.jpg exists asks too (M23)", async ({ page }) => {
+  await openEmptyProject(page);
+  await page.getByTestId("big-files-input").setInputFiles({ name: "IMG_1.jpg", mimeType: "image/jpeg", buffer: await photo(300, 200) });
+  await expect(page.getByText("1 / 100")).toBeVisible();
+
+  const heic = await readFile(join(__dirname, "..", "src", "lib", "import", "fixtures", "photo.heic"));
+  await dropFiles(page, [{ name: "IMG_1.heic", type: "image/heic", buffer: heic }]);
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog.getByText("IMG_1.jpg already exists.")).toBeVisible();
+  await dialog.getByRole("button", { name: "Ignore" }).click();
+  await expect(dialog).toBeHidden();
+  expect(await list("sources")).toEqual(["IMG_1.jpg"]);
 });
 
 test("files dropped on the left pane's drop zone are imported (M15)", async ({ page }) => {

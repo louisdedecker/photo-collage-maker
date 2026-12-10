@@ -209,6 +209,20 @@ export function createStorage(root: string) {
     await writeJson(join(dir, LAYOUT_FILE), layoutFileSchema, { ...layout, photos });
   }
 
+  /** A photo's thumbnail (M26); `not-found` when the project or the thumbnail doesn't exist. */
+  async function readThumbnail(name: string, photo: string): Promise<Uint8Array> {
+    const file = photoName(photo);
+    const dir = await existingProject(name);
+    try {
+      return await readFile(join(/*turbopackIgnore: true*/ dir, "thumbnails", file));
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+        throw new StorageError("not-found", `No thumbnail ${JSON.stringify(photo)} in ${JSON.stringify(name)}`);
+      }
+      throw error;
+    }
+  }
+
   /** The shared presets; `presets.json` is created with the two puzzle presets when missing (M9). */
   async function readPresets(): Promise<Preset[]> {
     const path = join(root, PRESETS_FILE);
@@ -248,6 +262,7 @@ export function createStorage(root: string) {
     writeLayout,
     readPhotos,
     savePhoto,
+    readThumbnail,
     readPresets,
     writePresets,
     addPreset,

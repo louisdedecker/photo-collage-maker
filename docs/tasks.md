@@ -166,7 +166,7 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - ✅ Same stored name twice in one drop: the later one renamed `-2`, `-3`, …; name already in the project: reported back as a duplicate, not written; overwrite on request
 - ✅ Tests with fixture images (rotated JPG, PNG, WebP, HEIC, a .txt): stored files, thumbnail size, dimensions after orientation, skip count, renames, duplicates, limit
 - ✅ Task 12: send each drop as one request to `POST /api/projects/<name>/photos` (`files`, with the path inside the dropped folder as file name), since the limit is checked per request (M24); the answer gives `imported`, `skipped`, or the limit numbers for the message
-- ➡️ Task 13: the answer lists `duplicates` (`file`, stored `name`); for [Overwrite], send those files again with `overwrite` = the stored names (M23)
+- ✅ Task 13: the answer lists `duplicates` (`file`, stored `name`); for [Overwrite], send those files again with `overwrite` = the stored names (M23)
 - ✅ User: overwriting a photo that's already in the collage can change its shape → answered in M23c (local rebuild, photo keeps its place); work added to Task 18
 - **STOP**:
   - 🔲 run `npm test`: import tests pass; open `projects/<test>/` from a test run and see the original, thumbnail and dimensions
@@ -188,13 +188,13 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 
 ### Task 13: Thumbnail grid, counter and duplicates
 - Spec: M23, M25, M26, §4 Project screen
-- 🔲 Photo counter "42 / 100" in the left pane
-- 🔲 Scrollable thumbnail grid of all photos (thumbnails only)
-- 🔲 Duplicate dialog per file: "[name] already exists." [Overwrite] [Ignore]
+- ✅ Photo counter "42 / 100" in the left pane
+- ✅ Scrollable thumbnail grid of all photos (thumbnails only)
+- ✅ Duplicate dialog per file: "[name] already exists." [Overwrite] [Ignore]
 - **STOP**:
-  - 🔲 after an import: the grid shows every thumbnail, the counter matches
-  - 🔲 drop the same photo again: the dialog asks; [Ignore] keeps the old one, [Overwrite] replaces it
-  - 🔲 drop `IMG_1.heic` when `IMG_1.jpg` exists: the dialog asks
+  - ✅ (E2E: e2e/import.spec.ts) after an import: the grid shows every thumbnail, the counter matches
+  - ✅ (E2E: e2e/import.spec.ts) drop the same photo again: the dialog asks; [Ignore] keeps the old one, [Overwrite] replaces it
+  - ✅ (E2E: e2e/import.spec.ts) drop `IMG_1.heic` when `IMG_1.jpg` exists: the dialog asks
 
 ## Feature: Collage in the work area
 
