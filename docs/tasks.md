@@ -393,6 +393,7 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
   - ✅ (E2E: e2e/export.spec.ts) click [Export]: progress, then a toast with the file name and [Download] that closes on its own; the top bar shows [Export] again; the status bar shows the file
 - ⚠️ **Questions**:
   - 🔲 Adding one photo to a 10-photo collage (double-click, drag, [Add]) often moves every frame: the local rebuild widens its group step by step while a photo would be cropped above ~10% (M37), and in a small collage that is quickly the whole canvas. With 40 photos most frames stay put. Ok as is, or should adding allow more crop (e.g. up to the 15% badge limit) before widening, so fewer frames move?
+- ⏱️ Agent time: 23 min
 
 ### Task 29: Find and restore presets
 - Spec: M10, M11, M11b, §Settings form
