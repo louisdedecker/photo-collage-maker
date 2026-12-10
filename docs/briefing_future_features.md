@@ -11,6 +11,15 @@
 - authentication
   - simple version
 - full undo / redo for swaps and crop adjustments (the first version only has a one-step "Undo rearrange").
+- layout style sliders: let the user tune the layout's score weights (today fixed in the app, the prototype has one slider per weight) without seeing the weights themselves.
+    - a few sliders, each moving several weights at once, e.g.:
+        - "Order": from Free to Strict file-name order (file-order weight; past ~0.5 it brings more 4-way crossings, so the slider may also raise the crossings weight).
+        - "Equal sizes": from Varied to Even (equal-areas weight, with the extra penalty for frames far from their fair share).
+        - "Organic": from Grid-like to Organic (crossings, long seams and lines-across weights together).
+        - "Cropping": from Less cropping to Better fit of sizes and order (ratio-fit weight against the others).
+    - or a single slider that blends between a few presets (e.g. "Tidy" ↔ "Playful"), each preset a full set of weights.
+    - saved per project in `settings.json`, used at the next Rearrange (like the Order setting, M59); a "Reset" puts the defaults back.
+    - limits stay hard: whatever the sliders say, crop above ~10% is flagged (M39) and frames stay within ⅓×–3× their fair share (M34).
 - manual layout: a new layout system where the user places and resizes the frames by hand (picked in the Layout dropdown, next to Pinwheel and Slicing).
   - plugs into the layout system interface ([layout-algorithm.md](layout-algorithm.md) §9), so the collage view, crop mode and export need no change.
   - goes against the "Layout is the app's job" principle (spec §2): that principle must be revised first.
