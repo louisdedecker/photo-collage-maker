@@ -26,13 +26,15 @@ export type ImportResult =
 
 /**
  * Imports a drop into a project. `overwrite`: stored names the user chose to replace (M23).
+ * `onProgress(done, total)`: called with 0 before the first photo, then after each photo written or
+ * found unreadable; `total` counts the photos to write, so skipped files and duplicates aren't in it (M22).
  * Throws `StorageError` `not-found` when the project doesn't exist.
  */
 export async function importPhotos(
   storage: Storage,
   project: string,
   files: readonly DroppedFile[],
-  options: { maxPhotos: number; overwrite?: readonly string[] },
+  options: { maxPhotos: number; overwrite?: readonly string[]; onProgress?: (done: number, total: number) => void },
 ): Promise<ImportResult> {
   const existing = (await storage.readPhotos(project)).map((p) => p.id);
   const plan = planImport(
@@ -45,6 +47,9 @@ export async function importPhotos(
   const imported: string[] = [];
   const duplicates: { file: string; name: string }[] = [];
   let skipped = 0;
+  const total = plan.files.filter((p) => p.action === "write").length;
+  let done = 0;
+  if (total > 0) options.onProgress?.(0, total);
   for (const planned of plan.files) {
     const file = files[planned.index];
     if (planned.action === "skip") {
@@ -54,12 +59,13 @@ export async function importPhotos(
     } else {
       const { kind } = planned;
       const photo = await preparePhoto(file.data, { heic: kind === "heic", format: kind === "heic" ? "jpeg" : kind });
-      if (!photo) {
+      if (photo) {
+        await storage.savePhoto(project, { name: planned.name, ...photo });
+        imported.push(planned.name);
+      } else {
         skipped++;
-        continue;
       }
-      await storage.savePhoto(project, { name: planned.name, ...photo });
-      imported.push(planned.name);
+      options.onProgress?.(++done, total);
     }
   }
   return { ok: true, imported, duplicates, skipped };

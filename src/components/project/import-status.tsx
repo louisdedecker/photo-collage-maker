@@ -1,0 +1,52 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import { useProjectStore } from "./project-store-provider";
+
+/** Import progress "Importing 12 / 40…" (M22) and the messages of the last import (M18, M24). */
+export function ImportStatus() {
+  const t = useTranslations("Project");
+  const importing = useProjectStore((s) => s.importing);
+  const last = useProjectStore((s) => s.lastImport);
+  const failed = useProjectStore((s) => s.importFailed);
+
+  if (importing) {
+    const { done, total } = importing;
+    const percent = total ? Math.round((done / total) * 100) : 0;
+    const label = total === null ? t("importingStart") : t("importing", { done, total });
+    return (
+      <div className="flex flex-col gap-1.5 text-xs">
+        <span aria-live="polite" className="tabular-nums">
+          {label}
+        </span>
+        <div
+          role="progressbar"
+          aria-label={t("importProgress")}
+          aria-valuemin={0}
+          aria-valuemax={total ?? undefined}
+          aria-valuenow={total === null ? undefined : done}
+          className="h-1.5 overflow-hidden rounded-full bg-muted"
+        >
+          <div
+            className="h-full bg-primary transition-[width] motion-reduce:transition-none"
+            style={{ width: `${percent}%` }}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  const messages: string[] = [];
+  if (failed) messages.push(t("importFailed"));
+  if (last && !last.ok) messages.push(t("limit", { fit: last.fit, limit: last.limit, photos: last.photos }));
+  if (last && last.skipped > 0) messages.push(t("skipped", { count: last.skipped }));
+  if (messages.length === 0) return null;
+
+  return (
+    <div aria-live="polite" className="flex flex-col gap-1 rounded-md border bg-background px-2.5 py-2 text-xs">
+      {messages.map((message) => (
+        <p key={message}>{message}</p>
+      ))}
+    </div>
+  );
+}

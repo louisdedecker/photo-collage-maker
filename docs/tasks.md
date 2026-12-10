@@ -165,7 +165,7 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - ✅ Limit check on the whole drop against `MAX_PHOTOS`: refuse all and return how many still fit
 - ✅ Same stored name twice in one drop: the later one renamed `-2`, `-3`, …; name already in the project: reported back as a duplicate, not written; overwrite on request
 - ✅ Tests with fixture images (rotated JPG, PNG, WebP, HEIC, a .txt): stored files, thumbnail size, dimensions after orientation, skip count, renames, duplicates, limit
-- ➡️ Task 12: send each drop as one request to `POST /api/projects/<name>/photos` (`files`, with the path inside the dropped folder as file name), since the limit is checked per request (M24); the answer gives `imported`, `skipped`, or the limit numbers for the message
+- ✅ Task 12: send each drop as one request to `POST /api/projects/<name>/photos` (`files`, with the path inside the dropped folder as file name), since the limit is checked per request (M24); the answer gives `imported`, `skipped`, or the limit numbers for the message
 - ➡️ Task 13: the answer lists `duplicates` (`file`, stored `name`); for [Overwrite], send those files again with `overwrite` = the stored names (M23)
 - ✅ User: overwriting a photo that's already in the collage can change its shape → answered in M23c (local rebuild, photo keeps its place); work added to Task 18
 - **STOP**:
@@ -174,14 +174,14 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 
 ### Task 12: Import from the browser
 - Spec: M15, M16, M17, M18, M22, M24, M46, §4 Project screen
-- 🔲 Drop zone in the left pane and the big drop zone of an empty project accept dropped files and folders (subfolders included)
-- 🔲 Clicking a drop zone opens a picker for files or a folder
-- 🔲 Progress bar "Importing 12 / 40…" in the left pane
-- 🔲 Messages: "3 files skipped (not a supported photo)."; "Only 10 more photos fit (limit 100). This drop has 25."
-- 🔲 Status bar shows "Saved" after the import is stored
-- 🔲 E2E test: drop a folder with photos and a .txt, see the progress and the skipped message
+- ✅ Drop zone in the left pane and the big drop zone of an empty project accept dropped files and folders (subfolders included)
+- ✅ Clicking a drop zone opens a picker for files or a folder
+- ✅ Progress bar "Importing 12 / 40…" in the left pane
+- ✅ Messages: "3 files skipped (not a supported photo)."; "Only 10 more photos fit (limit 100). This drop has 25."
+- ✅ Status bar shows "Saved" after the import is stored
+- ✅ E2E test: drop a folder with photos and a .txt, see the progress and the skipped message (`e2e/import.spec.ts`; a real folder drag can't be simulated, so the folder goes through the folder picker and a file drop through a drop event)
 - **STOP**:
-  - 🔲 open an empty project: see "Drop photos or a folder here"
+  - ✅ (E2E: e2e/import.spec.ts) open an empty project: see "Drop photos or a folder here"
   - 🔲 drop a folder with subfolders of photos and one .txt: the progress bar counts up, "1 file skipped" shows, files are in `sources/` and `thumbnails/`
   - 🔲 lower `MAX_PHOTOS` in `.env` to 5, drop 10 photos: nothing imported, the limit message shows
 

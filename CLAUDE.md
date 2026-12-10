@@ -23,13 +23,14 @@ This file guides Claude Code when working in this repository.
 - ✅ Task 8: home screen on real projects: list from storage, Rename and Delete dialogs (server actions in `src/app/actions/projects.ts`).
 - ✅ Task 10: presets in the settings form: picker fills size, unit and DPI; save and delete (`src/lib/storage/presets.ts`, server actions in `src/app/actions/presets.ts`).
 - ✅ Task 11: import on the server: `POST /api/projects/[name]/photos` (`src/app/api/`), `src/lib/import/` (names, renames, duplicates, limit), `src/lib/images/` (HEIC → JPG, thumbnails, size after EXIF orientation), photos in `layout.json`.
+- ✅ Task 12: import from the browser: drop zones (left pane, big zone of an empty project), file and folder pickers, progress streamed by the import route, skipped / limit messages, "Saved" in the status bar.
 - Next.js 16 has breaking changes: read `AGENTS.md` and the docs in `node_modules/next/dist/docs/` before using a framework API. `cacheComponents` is on.
 
 ## Commands
 
 - `npm run dev`: dev server on http://localhost:3000
 - `npm test`: Vitest unit tests (`src/**/*.test.ts`)
-- `npm run e2e`: Playwright end-to-end tests (`e2e/`, starts its own dev server on port 3100, with projects in `.e2e-projects/` and its build in `.next-e2e/`, so it runs next to `npm run dev`)
+- `npm run e2e`: Playwright end-to-end tests (`e2e/`, starts its own dev server on port 3100, with projects in `.e2e-projects/` and its build in `.next-e2e/`, so it runs next to `npm run dev`; one worker, since the test files share that folder)
 - `npm run typecheck`: route types + `tsc --noEmit`
 - `npm run lint`: ESLint
 - `npm run build`: production build

@@ -80,7 +80,17 @@
     "zoomIn": "Zoom in",
     "zoomLevel": "{percent}%",
     "fit": "Fit",
-    "saved": "Saved"
+    "saved": "Saved",
+    "bigDropZone": "Drop photos or a folder here",
+    "choosePhotos": "or click to choose photos",
+    "chooseFolder": "Choose a folder",
+    "importingStart": "Importing…",
+    "importing": "Importing {done} / {total}…",
+    "importProgress": "Import progress",
+    "skipped": "{count, plural, one {# file skipped} other {# files skipped}} (not a supported photo).",
+    "limit": "{fit, plural, =0 {No more photos fit} one {Only # more photo fits} other {Only # more photos fit}} (limit {limit}). This drop has {photos}.",
+    "importFailed": "The import failed. Try again.",
+    "saving": "Saving…"
   },
   "Prototype": {
     "title": "Layout prototype",

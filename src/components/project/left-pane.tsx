@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { ChevronRightIcon, ImagePlusIcon } from "lucide-react";
+import { ChevronRightIcon } from "lucide-react";
 import {
   Collapsible,
   CollapsibleContent,
@@ -9,6 +9,8 @@ import {
 } from "@/components/ui/collapsible";
 import { SettingsForm, type SettingsChoices } from "@/components/settings/settings-form";
 import type { Preset, Settings } from "@/lib/storage";
+import { DropZone } from "./drop-zone";
+import { ImportStatus } from "./import-status";
 
 /** Left pane: Settings, photo counter, drop zone, thumbnail grid (spec §4 Project screen). */
 type LeftPaneProps = { settings: Settings; choices: SettingsChoices; presets: readonly Preset[]; maxPhotos: number };
@@ -38,10 +40,8 @@ export function LeftPane({ settings, choices, presets, maxPhotos }: LeftPaneProp
         </span>
       </div>
 
-      <div className="flex flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-input bg-background px-3 py-6 text-center text-xs text-muted-foreground">
-        <ImagePlusIcon aria-hidden className="size-5" />
-        {t("Project.dropZone")}
-      </div>
+      <DropZone />
+      <ImportStatus />
 
       <ul aria-label={t("Project.thumbnailsLabel")} className="grid grid-cols-3 gap-1.5" />
     </aside>

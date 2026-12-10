@@ -5,7 +5,8 @@ const PORT = 3100;
 
 export default defineConfig({
   testDir: "./e2e",
-  fullyParallel: true,
+  // All test files share the test projects folder (and reset it): one file at a time.
+  workers: 1,
   reporter: "list",
   use: {
     baseURL: `http://localhost:${PORT}`,

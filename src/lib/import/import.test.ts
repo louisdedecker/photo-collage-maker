@@ -171,4 +171,26 @@ describe("importPhotos", () => {
     expect(result).toMatchObject({ ok: true, imported: ["IMG_2.jpg"], duplicates: [{ name: "IMG_1.jpg" }] });
     expect(await run([file("IMG_3.jpg", fixtures.webp)], { maxPhotos: 2 })).toMatchObject({ ok: false, fit: 0, photos: 1 });
   });
+
+  it("reports progress over the photos it writes: 0 / n first, then one step per photo (M22)", async () => {
+    await run([file("IMG_1.jpg", fixtures.webp)]);
+    const steps: [number, number][] = [];
+    await importPhotos(
+      storage,
+      project,
+      [file("notes.txt", fixtures.txt), file("IMG_1.jpg", fixtures.webp), file("a.webp", fixtures.webp), file("broken.jpg", fixtures.txt)],
+      { maxPhotos: 100, onProgress: (done, total) => steps.push([done, total]) },
+    );
+    expect(steps).toEqual([
+      [0, 2],
+      [1, 2],
+      [2, 2],
+    ]);
+  });
+
+  it("reports no progress for a refused drop", async () => {
+    const steps: number[] = [];
+    await importPhotos(storage, project, [file("IMG_1.jpg", fixtures.webp)], { maxPhotos: 0, onProgress: (done) => steps.push(done) });
+    expect(steps).toEqual([]);
+  });
 });

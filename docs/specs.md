@@ -294,6 +294,10 @@ All data lives under `/projects/`:
 - Counted as skipped too: hidden files (name starting with `.`, e.g. macOS `._IMG_1.jpg`) and files with a photo extension that can't be read as a JPG, PNG, WebP or HEIC (Task 11).
 - Stored names are compared ignoring case (`img_1.JPG` is a duplicate of `IMG_1.jpg`): macOS and Windows folders do. A renamed photo (M23b) gets the first number free in the drop and the project (Task 11).
 - Photo limit: only new photos count; duplicates of photos already in the project (ignored or overwritten) don't add to the count (Task 11).
+- Drop zone (click): opens a picker for photos; a "Choose a folder" link in the zone opens a folder picker, since a browser picker takes either files or a folder, not both (M16, Task 12).
+- Import progress counts the photos being written; skipped files and duplicates aren't in the total (M22, Task 12).
+- Status bar: empty until the first change on the screen, then "Saving…" while it is stored and "Saved" after (M46, Task 12).
+- Unknown project in the URL: the not-found page (Task 12).
 - HEIC: converted to JPG on import.
 - EXIF orientation: applied before width / height are recorded.
 - Very few photos or extreme shapes: the layout is still made; photos cropped above ~10% get a warning.
