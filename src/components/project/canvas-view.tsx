@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { FIT, canZoomIn, canZoomOut, zoomIn, zoomOut, zoomPercent } from "@/lib/zoom";
 import { Collage, type Tile } from "./collage";
+import { useProjectStore } from "./project-store-provider";
 
 type CanvasViewProps = {
   /** Canvas width ÷ height, from the project size. */
@@ -32,6 +33,8 @@ export function CanvasView({ ratio, tiles }: CanvasViewProps) {
   const [zoom, setZoom] = useState(FIT);
   const scroller = useRef<HTMLDivElement>(null);
   const centre = useRef<Centre | null>(null);
+  // Crop mode (M40): the whole photo shows beyond the canvas edges too, up to the work area's edges.
+  const cropping = useProjectStore((s) => s.cropping?.active === true);
 
   const changeZoom = (level: number) => {
     const el = scroller.current;
@@ -56,15 +59,22 @@ export function CanvasView({ ratio, tiles }: CanvasViewProps) {
   return (
     <>
       <div ref={scroller} data-testid="work-area-scroller" className="size-full overflow-auto [container-type:size]">
-        {/* At least the area's size, so a small collage stays centred; grows with a large one. */}
-        <div className="flex min-h-full w-max min-w-full items-center justify-center" style={{ padding: MARGIN }}>
+        {/*
+          At least the area's size, so a small collage stays centred; grows with a large one. Clips
+          (without scrolling) a photo in crop mode that sticks out of the canvas.
+        */}
+        <div
+          className="flex min-h-full w-max min-w-full items-center justify-center overflow-clip"
+          style={{ padding: MARGIN }}
+        >
           <div
             role="figure"
             aria-label={t("canvasLabel")}
             data-ratio={ratio}
             data-zoom={zoom}
             className={cn(
-              "relative shrink-0 overflow-hidden shadow-[0_1px_12px_rgba(0,0,0,0.06)]",
+              "relative shrink-0 shadow-[0_1px_12px_rgba(0,0,0,0.06)]",
+              cropping ? "overflow-visible" : "overflow-hidden",
               tiles ? "bg-white" : "bg-muted",
             )}
             // Fit: the largest size at the project ratio inside the area minus the margin; times the zoom.

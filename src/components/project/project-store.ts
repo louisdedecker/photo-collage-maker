@@ -2,7 +2,7 @@
  * Client state of the project screen (Zustand), one store per open project: the photo import
  * (progress, last answer, duplicate questions, spec M15–M24), the offer to arrange and Rearrange
  * (M29–M31), the one-step undo of Rearrange (M45), the hovered photo and its removal (M27, M28),
- * swapping two photos in the collage (M36), and the "Saved" status (M46). The layout itself
+ * swapping two photos in the collage (M36), crop mode (M40, M41), and the "Saved" status (M46). The layout itself
  * comes from the server (page props); the store only keeps the one from before the last Rearrange,
  * in memory, so closing or reloading the project drops it.
  */
@@ -13,7 +13,9 @@ import { storedName } from "@/lib/import/plan";
 import { uploadDrop } from "@/lib/import/upload";
 import type { Layout } from "@/lib/layout";
 import { rearrangeProject, undoRearrangeProject, type Rearranged } from "@/app/actions/arrange";
-import { removePhoto, swapPhotos } from "@/app/actions/photos";
+import { cropPhoto, removePhoto, swapPhotos } from "@/app/actions/photos";
+import type { TileImage } from "./collage";
+import { cropOf } from "./crop-image";
 
 export type Upload = typeof uploadDrop;
 
@@ -29,12 +31,19 @@ export type RemovePhoto = (project: string, photo: string) => Promise<void>;
 /** Swaps two photos of the layout with a local rebuild (M36); false when nothing was swapped. */
 export type SwapPhotos = (project: string, a: string, b: string) => Promise<boolean>;
 
+/** Saves a photo's crop position (M41); false when nothing was saved. */
+export type CropPhoto = (project: string, photo: string, cropX: number, cropY: number) => Promise<boolean>;
+
+/** The photo in crop mode and its box in its frame as shown; `active` false: crop mode ended, a save still running. */
+export type Cropping = { photo: string; image: TileImage; active: boolean };
+
 export type ProjectStoreDeps = {
   upload: Upload;
   rearrange: Rearrange;
   undo: UndoRearrange;
   remove: RemovePhoto;
   swap: SwapPhotos;
+  crop: CropPhoto;
 };
 
 /** `total` is null until the server has planned the drop. */
@@ -112,6 +121,21 @@ export type ProjectState = {
    * collage (Rearrange, undo, import, removal), so those land at once.
    */
   animateFrames: boolean;
+  /**
+   * Crop mode (M40): the photo whose whole image shows, faded outside its frame, and where it sits
+   * as it is dragged; kept after crop mode ends until its last save is done, so it doesn't jump back.
+   * Null: no crop mode.
+   */
+  cropping: Cropping | null;
+  cropFailed: boolean;
+  /** Double-click on a photo: crop mode, starting from its box `image`. False while another change runs. */
+  startCrop: (photo: string, image: TileImage) => boolean;
+  /** The photo dragged in its frame (already clamped, see `dragImage`). */
+  moveCrop: (image: TileImage) => void;
+  /** End of a drag: saves the shown crop (M41, M46), after any save still running; true when saved. No undo. */
+  saveCrop: () => Promise<boolean>;
+  /** Enter or a click outside: crop mode ends. */
+  endCrop: () => void;
 };
 
 export type ProjectStore = ReturnType<typeof createProjectStore>;
@@ -135,6 +159,7 @@ const DEFAULT_DEPS: ProjectStoreDeps = {
   undo: undoRearrangeProject,
   remove: removePhoto,
   swap: swapPhotos,
+  crop: cropPhoto,
 };
 
 const NO_UNDO = { undoLayout: null, canUndoRearrange: false } as const;
@@ -166,6 +191,10 @@ export function createProjectStore(project: string, overrides: Partial<ProjectSt
       }
     }
 
+    /** Crop saves, sent one after another so the last one wins. */
+    let cropQueue: Promise<unknown> = Promise.resolve();
+    let cropSaves = 0;
+
     return {
       project,
       importing: null,
@@ -187,6 +216,8 @@ export function createProjectStore(project: string, overrides: Partial<ProjectSt
       swapping: null,
       swapFailed: false,
       animateFrames: false,
+      cropping: null,
+      cropFailed: false,
 
       async importFiles(files) {
         if (files.length === 0 || get().importing || get().duplicates.length > 0) return null;
@@ -322,6 +353,47 @@ export function createProjectStore(project: string, overrides: Partial<ProjectSt
           set({ swapping: null, swapFailed: true, save: before });
           return false;
         }
+      },
+
+      startCrop(photo, image) {
+        const { swapping, importing, rearranging, removing, cropping } = get();
+        if (swapping || importing || rearranging || removing || cropping?.active) return false;
+        set({ cropping: { photo, image, active: true }, cropFailed: false, animateFrames: false });
+        return true;
+      },
+
+      moveCrop(image) {
+        const { cropping } = get();
+        if (cropping?.active) set({ cropping: { ...cropping, image } });
+      },
+
+      async saveCrop() {
+        const { cropping } = get();
+        if (!cropping) return false;
+        const { photo, image } = cropping;
+        const { cropX, cropY } = cropOf(image);
+        const before = get().save;
+        cropSaves++;
+        set({ save: "saving", cropFailed: false });
+        const run = cropQueue.then(() => deps.crop(project, photo, cropX, cropY));
+        cropQueue = run.catch(() => {});
+        let saved = false;
+        try {
+          saved = await run;
+          set(saved ? { save: "saved", ...NO_UNDO } : { save: before });
+        } catch {
+          set({ cropFailed: true, save: before });
+        }
+        cropSaves--;
+        const now = get().cropping;
+        if (cropSaves === 0 && now && !now.active) set({ cropping: null });
+        return saved;
+      },
+
+      endCrop() {
+        const { cropping } = get();
+        if (!cropping) return;
+        set({ cropping: cropSaves > 0 ? { ...cropping, active: false } : null });
       },
     };
   });

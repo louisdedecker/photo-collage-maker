@@ -274,13 +274,15 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 
 ### Task 21: Crop mode
 - Spec: M40, M41
-- 🔲 Double-click a photo: crop mode, the full photo shows faded outside its frame
-- 🔲 Drag moves the photo inside the frame, clamped so the frame stays covered
-- 🔲 Enter or a click outside ends crop mode; cropX / cropY saved to `layout.json`
-- 🔲 E2E test: double-click, drag, Enter, reload, crop kept
-- 🔲 After a crop change, clear the undo rearrange: call the store's `clearUndo()` (M45, from Task 16)
+- ✅ Double-click a photo: crop mode, the full photo shows faded outside its frame
+- ✅ Drag moves the photo inside the frame, clamped so the frame stays covered
+- ✅ Enter or a click outside ends crop mode; cropX / cropY saved to `layout.json`
+- ✅ E2E test: double-click, drag, Enter, reload, crop kept
+- ✅ After a crop change, clear the undo rearrange: call the store's `clearUndo()` (M45, from Task 16)
 - **STOP**:
-  - 🔲 double-click a photo, drag it: it can't leave a gap; press Enter: saved; reload: the crop is kept
+  - ✅ (E2E: e2e/crop.spec.ts) double-click a photo, drag it: it can't leave a gap; press Enter: saved; reload: the crop is kept
+- ⚠️ **Questions**:
+  - 🔲 Crop mode works with the mouse only (double-click, then drag), like the spec says (M40); a keyboard user can swap photos (Space / arrow keys) but not crop. Is that ok, or should a focused photo also enter crop mode from the keyboard and move with the arrow keys?
 
 ## Feature: Project settings
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useId, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type PointerEvent } from "react";
 import { useTranslations } from "next-intl";
 import {
   DndContext,
@@ -18,6 +18,7 @@ import {
 } from "@dnd-kit/core";
 import { TriangleAlertIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { dragImage } from "./crop-image";
 import { useProjectStore } from "./project-store-provider";
 import { swapTiles } from "./swap-tiles";
 import { thumbnailUrl } from "./thumbnail-grid";
@@ -50,12 +51,16 @@ const GLIDE = "transition-[left,top,width,height] duration-300 ease-out motion-r
  * another (mouse, or Space and the arrow keys) swaps the two (M36): the target gets a blue
  * outline; on drop the two exchange frames at once, then the rebuilt layout moves the frames
  * around them, gliding.
+ * Double-clicking a photo enters crop mode (M40): the whole photo shows, faded outside its frame,
+ * and a drag moves it inside the frame, never leaving a gap; each drag is saved (M41, M46).
+ * Enter or a click outside ends crop mode. No swaps meanwhile.
  */
 export function Collage({ tiles, ratio }: { tiles: readonly Tile[]; ratio: number }) {
   const t = useTranslations("Project");
   const swap = useProjectStore((s) => s.swap);
   const swapping = useProjectStore((s) => s.swapping);
   const animate = useProjectStore((s) => s.animateFrames);
+  const cropping = useProjectStore((s) => s.cropping);
   const [dragging, setDragging] = useState<string | null>(null);
   // A small move before a drag starts, so a click or double-click stays a click.
   const sensors = useSensors(
@@ -65,10 +70,11 @@ export function Collage({ tiles, ratio }: { tiles: readonly Tile[]; ratio: numbe
   // A stable id: dnd-kit's own counter differs between the server and the browser render.
   const id = useId();
 
-  const shown = useMemo(
-    () => (swapping ? swapTiles(tiles, swapping[0], swapping[1], ratio) : tiles),
-    [tiles, swapping, ratio],
-  );
+  const shown = useMemo(() => {
+    const swapped = swapping ? swapTiles(tiles, swapping[0], swapping[1], ratio) : tiles;
+    // The photo in crop mode where it was dragged to, until its crop is saved.
+    return cropping ? swapped.map((t) => (t.id === cropping.photo ? { ...t, image: cropping.image } : t)) : swapped;
+  }, [tiles, swapping, ratio, cropping]);
 
   const announcements: Announcements = {
     onDragStart: ({ active }) => t("dragStart", { photo: String(active.id) }),
@@ -103,8 +109,10 @@ export function Collage({ tiles, ratio }: { tiles: readonly Tile[]; ratio: numbe
           key={tile.id}
           tile={tile}
           // The dropped photo lands where it was let go; the others glide.
-          glide={animate && tile.id !== (dragging ?? swapping?.[0])}
+          glide={animate && tile.id !== (dragging ?? swapping?.[0]) && tile.id !== cropping?.photo}
           dragging={dragging}
+          cropMode={cropping?.active === true && cropping.photo === tile.id}
+          locked={cropping?.active === true}
         />
       ))}
     </DndContext>
@@ -117,29 +125,104 @@ type CollageTileProps = {
   glide: boolean;
   /** The photo being dragged, or null. */
   dragging: string | null;
+  /** This photo is in crop mode (M40). */
+  cropMode: boolean;
+  /** A photo is in crop mode: no swaps. */
+  locked: boolean;
 };
 
+/** Where a crop drag started: the pointer, the photo's box, and the frame's size on screen. */
+type CropDrag = { pointer: number; x: number; y: number; image: TileImage; width: number; height: number; moved: boolean };
+
 /** One frame: draggable onto another frame, and a drop target for the others (M36). */
-function CollageTile({ tile, glide, dragging }: CollageTileProps) {
+function CollageTile({ tile, glide, dragging, cropMode, locked }: CollageTileProps) {
   const t = useTranslations("Project");
   const project = useProjectStore((s) => s.project);
   const versions = useProjectStore((s) => s.thumbnailVersions);
   const hovered = useProjectStore((s) => s.hovered);
+  const startCrop = useProjectStore((s) => s.startCrop);
+  const moveCrop = useProjectStore((s) => s.moveCrop);
+  const saveCrop = useProjectStore((s) => s.saveCrop);
+  const endCrop = useProjectStore((s) => s.endCrop);
   const { id, x, y, w, h, image, overCrop } = tile;
-  const drag = useDraggable({ id, attributes: { roleDescription: t("photoRole") } });
+  const drag = useDraggable({ id, disabled: locked, attributes: { roleDescription: t("photoRole") } });
   const target = useDroppable({ id });
   const lifted = dragging === id;
   const dropTarget = target.isOver && dragging !== null && !lifted;
   const offset = drag.transform;
   const { setNodeRef: setDragRef } = drag;
   const { setNodeRef: setDropRef } = target;
+  const node = useRef<HTMLElement | null>(null);
   const ref = useCallback(
-    (node: HTMLElement | null) => {
-      setDragRef(node);
-      setDropRef(node);
+    (el: HTMLElement | null) => {
+      node.current = el;
+      setDragRef(el);
+      setDropRef(el);
     },
     [setDragRef, setDropRef],
   );
+  const cropDrag = useRef<CropDrag | null>(null);
+
+  // Crop mode ends with Enter or a pointer pressed anywhere outside this photo (M40).
+  useEffect(() => {
+    if (!cropMode) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        endCrop();
+      }
+    };
+    const onPointer = (e: globalThis.PointerEvent) => {
+      if (!node.current?.contains(e.target as Node)) endCrop();
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointer, true);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointer, true);
+    };
+  }, [cropMode, endCrop]);
+
+  const cropHandlers = cropMode
+    ? {
+        onPointerDown: (e: PointerEvent<HTMLDivElement>) => {
+          if (e.button !== 0 || cropDrag.current) return;
+          const frame = e.currentTarget.getBoundingClientRect();
+          e.currentTarget.setPointerCapture(e.pointerId);
+          cropDrag.current = {
+            pointer: e.pointerId,
+            x: e.clientX,
+            y: e.clientY,
+            image,
+            width: frame.width,
+            height: frame.height,
+            moved: false,
+          };
+        },
+        onPointerMove: (e: PointerEvent<HTMLDivElement>) => {
+          const start = cropDrag.current;
+          if (!start || start.pointer !== e.pointerId) return;
+          start.moved = true;
+          moveCrop(dragImage(start.image, (e.clientX - start.x) / start.width, (e.clientY - start.y) / start.height));
+        },
+        onPointerUp: (e: PointerEvent<HTMLDivElement>) => {
+          const start = cropDrag.current;
+          if (!start || start.pointer !== e.pointerId) return;
+          cropDrag.current = null;
+          if (start.moved) void saveCrop();
+        },
+        onPointerCancel: () => {
+          cropDrag.current = null;
+        },
+      }
+    : { onDoubleClick: () => startCrop(id, image), ...(locked ? {} : drag.listeners) };
+  const imageStyle = {
+    left: percent(image.left),
+    top: percent(image.top),
+    width: percent(image.width),
+    height: percent(image.height),
+  };
+  const src = thumbnailUrl(project, id, versions[id]);
 
   return (
     <div
@@ -147,9 +230,12 @@ function CollageTile({ tile, glide, dragging }: CollageTileProps) {
       data-photo={id}
       data-highlighted={hovered === id || undefined}
       data-drop-target={dropTarget || undefined}
+      data-crop-mode={cropMode || undefined}
       className={cn(
-        "absolute touch-none overflow-hidden outline-none select-none focus-visible:z-10 focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset",
-        lifted ? "z-20 cursor-grabbing opacity-80 shadow-lg" : "cursor-grab",
+        "absolute touch-none outline-none select-none focus-visible:z-10 focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset",
+        // In crop mode the whole photo shows, faded beyond the frame, above the other photos.
+        cropMode ? "z-40 cursor-move overflow-visible" : "overflow-hidden",
+        !cropMode && (lifted ? "z-20 cursor-grabbing opacity-80 shadow-lg" : locked ? "cursor-default" : "cursor-grab"),
         glide && GLIDE,
       )}
       // 1px wider and taller: frame edges fall between pixels, and the anti-aliased seams would let
@@ -162,23 +248,33 @@ function CollageTile({ tile, glide, dragging }: CollageTileProps) {
         transform: offset ? `translate3d(${offset.x}px, ${offset.y}px, 0)` : undefined,
       }}
       {...drag.attributes}
-      {...drag.listeners}
+      {...cropHandlers}
     >
-      {/* Thumbnails are already ~800 px: no image optimisation needed. */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={thumbnailUrl(project, id, versions[id])}
-        alt={id}
-        decoding="async"
-        draggable={false}
-        className={cn("absolute max-w-none", glide && GLIDE)}
-        style={{
-          left: percent(image.left),
-          top: percent(image.top),
-          width: percent(image.width),
-          height: percent(image.height),
-        }}
-      />
+      {cropMode && (
+        // The whole photo, faded outside the frame (M40).
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={src}
+          alt=""
+          aria-hidden
+          draggable={false}
+          data-testid="crop-full"
+          className="pointer-events-none absolute max-w-none opacity-40"
+          style={imageStyle}
+        />
+      )}
+      <div className={cn("absolute inset-0 overflow-hidden", cropMode && "shadow-[0_0_0_2px_white,0_2px_12px_rgba(0,0,0,0.35)]")}>
+        {/* Thumbnails are already ~800 px: no image optimisation needed. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={src}
+          alt={id}
+          decoding="async"
+          draggable={false}
+          className={cn("absolute max-w-none", glide && GLIDE)}
+          style={imageStyle}
+        />
+      </div>
       {overCrop !== undefined && (
         <span
           data-testid="over-crop"
@@ -192,7 +288,7 @@ function CollageTile({ tile, glide, dragging }: CollageTileProps) {
         The hovered thumbnail's frame (M27) and the drop target (M36): a light veil and an inset blue
         outline. The target's is drawn above the dragged photo (z-30 over its z-20), clipped to the target.
       */}
-      {(hovered === id || dropTarget) && (
+      {!cropMode && (hovered === id || dropTarget) && (
         <div
           aria-hidden
           className={cn("absolute inset-0 bg-white/25 ring-3 ring-blue-500 ring-inset", dropTarget && "z-30")}

@@ -302,6 +302,7 @@ All data lives under `/projects/`:
 - Thumbnails are served by `GET /api/projects/<name>/thumbnails/<photo>`; an overwritten photo's thumbnail is loaded again (Task 13).
 - Rearrange runs on the server and saves `layout.json`; the page then shows the new layout. [Rearrange] is unavailable while the project has no photos (Task 14).
 - Offer to arrange (M29): asked once the photo grid shows the new photos and no duplicate question is open; photos overwritten while there is no layout count as added. Closing the dialog (Escape) counts as [Later] (Task 14).
+- Crop mode (M40): each drag is saved when the mouse button is released (M46); Enter or a click outside only ends crop mode. No swaps while a photo is in crop mode. The faded photo shows beyond the canvas edges too, up to the edges of the work area (Task 21).
 - HEIC: converted to JPG on import.
 - EXIF orientation: applied before width / height are recorded.
 - Very few photos or extreme shapes: the layout is still made; photos cropped above ~10% get a warning.

@@ -83,3 +83,29 @@ describe("swapPhotos (M36)", () => {
     await expect(actions.swapPhotos("Trip", "IMG_1.jpg", {} as unknown as string)).rejects.toThrow();
   });
 });
+
+describe("cropPhoto (M40, M41)", () => {
+  it("saves the crop position and refreshes the page", async () => {
+    const storage = createStorage(root);
+    const { rearrange } = await import("@/lib/arrange");
+    await rearrange(storage, "Trip", 1);
+    expect(await actions.cropPhoto("Trip", "IMG_2.jpg", 0.1, 0.8)).toBe(true);
+    expect((await storage.readLayout("Trip"))!.frames["IMG_2.jpg"]).toMatchObject({ cropX: 0.1, cropY: 0.8 });
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it("nothing to crop (no layout, unknown photo): false, no refresh", async () => {
+    expect(await actions.cropPhoto("Trip", "IMG_1.jpg", 0.5, 0.5)).toBe(false);
+    const { rearrange } = await import("@/lib/arrange");
+    await rearrange(createStorage(root), "Trip", 1);
+    expect(await actions.cropPhoto("Trip", "IMG_9.jpg", 0.5, 0.5)).toBe(false);
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("rejects input that isn't a string or a finite number", async () => {
+    await expect(actions.cropPhoto(42 as unknown as string, "IMG_1.jpg", 0, 0)).rejects.toThrow();
+    await expect(actions.cropPhoto("Trip", null as unknown as string, 0, 0)).rejects.toThrow();
+    await expect(actions.cropPhoto("Trip", "IMG_1.jpg", "0" as unknown as number, 0)).rejects.toThrow();
+    await expect(actions.cropPhoto("Trip", "IMG_1.jpg", 0, Number.NaN)).rejects.toThrow();
+  });
+});

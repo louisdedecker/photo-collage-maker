@@ -114,6 +114,7 @@
     "dragEndNone": "{photo} dropped, nothing swapped.",
     "dragCancel": "Swap cancelled: {photo} is back in its place.",
     "swapFailed": "The photos couldn't be swapped. Try again.",
+    "cropFailed": "The crop couldn't be saved. Try again.",
     "overCrop": "Cropped {crop, number, percent}"
   },
   "Prototype": {

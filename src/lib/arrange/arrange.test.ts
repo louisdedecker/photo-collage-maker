@@ -5,7 +5,7 @@ import { isDeepStrictEqual } from "node:util";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { swapPhotos, type Frame, type Layout } from "@/lib/layout";
 import { createStorage, type Settings, type Storage } from "@/lib/storage";
-import { placeImported, rearrange, removeProjectPhoto, restoreLayout, swapProjectPhotos } from ".";
+import { cropProjectPhoto, placeImported, rearrange, removeProjectPhoto, restoreLayout, swapProjectPhotos } from ".";
 
 let root: string;
 let storage: Storage;
@@ -181,6 +181,33 @@ describe("swapProjectPhotos (M36, M37)", () => {
     await project(3);
     expect(await swapProjectPhotos(storage, "Trip", "IMG_1.jpg", "IMG_2.jpg", 1)).toBeNull();
     expect(await storage.readLayout("Trip")).toBeNull();
+  });
+});
+
+describe("cropProjectPhoto (M40, M41)", () => {
+  it("saves the photo's crop position, nothing else changes", async () => {
+    await project(6);
+    const before = (await rearrange(storage, "Trip", 1))!;
+    const after = (await cropProjectPhoto(storage, "Trip", "IMG_3.jpg", 0.2, 0.9))!;
+    expect(after.frames["IMG_3.jpg"]).toEqual({ ...before.frames["IMG_3.jpg"], cropX: 0.2, cropY: 0.9 });
+    expect(after).toEqual({ ...before, frames: { ...before.frames, "IMG_3.jpg": after.frames["IMG_3.jpg"] } });
+    expect(await storage.readLayout("Trip")).toEqual(after);
+  });
+
+  it("keeps the crop between 0 and 1, so the frame stays covered", async () => {
+    await project(3);
+    await rearrange(storage, "Trip", 1);
+    const after = (await cropProjectPhoto(storage, "Trip", "IMG_1.jpg", -0.3, 1.7))!;
+    expect(after.frames["IMG_1.jpg"]).toMatchObject({ cropX: 0, cropY: 1 });
+  });
+
+  it("no layout, or a photo not in it: null, nothing saved", async () => {
+    await project(3);
+    expect(await cropProjectPhoto(storage, "Trip", "IMG_1.jpg", 0, 0)).toBeNull();
+    expect(await storage.readLayout("Trip")).toBeNull();
+    const layout = await rearrange(storage, "Trip", 1);
+    expect(await cropProjectPhoto(storage, "Trip", "IMG_9.jpg", 0, 0)).toBeNull();
+    expect(await storage.readLayout("Trip")).toEqual(layout);
   });
 });
 

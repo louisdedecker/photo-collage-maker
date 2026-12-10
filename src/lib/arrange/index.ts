@@ -3,7 +3,7 @@
  * with its order setting (M55, M59), saved in `layout.json`. Server only: reads and writes through storage.
  * The layout is computed once and saved; the browser only draws its frames (docs/layout-algorithm.md §8).
  */
-import { addPhotos, getLayoutSystem, removePhoto, replacePhoto, swapPhotos, type Layout, type Photo } from "@/lib/layout";
+import { addPhotos, clampCrop, getLayoutSystem, removePhoto, replacePhoto, swapPhotos, type Layout, type Photo } from "@/lib/layout";
 import type { Settings, Storage } from "@/lib/storage";
 
 /** Width ÷ height of the canvas; px or cm, the ratio is the same. */
@@ -76,6 +76,29 @@ export async function swapProjectPhotos(
   if (!layout || a === b || !layout.frames[a] || !layout.frames[b]) return null;
   const placed = photos.filter((p) => layout.frames[p.id]);
   const { layout: next } = swapPhotos(layout, a, b, { photos: placed, canvasRatio: canvasRatio(settings), seed });
+  await storage.writeLayout(project, next);
+  return next;
+}
+
+/**
+ * Crop mode (M40, M41): saves where the photo sits in its frame (cropX / cropY, 0.5 = centred),
+ * kept between 0 and 1 so the frame stays covered; nothing else changes. Returns the new layout,
+ * or null (nothing saved) when there is no layout or the photo isn't placed in it.
+ */
+export async function cropProjectPhoto(
+  storage: Storage,
+  project: string,
+  photo: string,
+  cropX: number,
+  cropY: number,
+): Promise<Layout | null> {
+  const layout = await storage.readLayout(project);
+  const frame = layout?.frames[photo];
+  if (!layout || !frame) return null;
+  const next: Layout = {
+    ...layout,
+    frames: { ...layout.frames, [photo]: { ...frame, cropX: clampCrop(cropX), cropY: clampCrop(cropY) } },
+  };
   await storage.writeLayout(project, next);
   return next;
 }

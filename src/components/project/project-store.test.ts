@@ -490,3 +490,101 @@ describe("project store: swap photos (M36)", () => {
     expect(store.getState().animateFrames).toBe(false);
   });
 });
+
+describe("project store: crop mode (M40, M41)", () => {
+  const image = { left: -0.25, top: 0, width: 1.5, height: 1 };
+  const moved = { ...image, left: -0.5 };
+  /** Saves wait in a queue: lets the queued one start. */
+  const tick = () => new Promise((resolve) => setTimeout(resolve));
+
+  it("double-click enters crop mode; a drag moves the photo; its crop is saved: Saving… then Saved, undo ends (M45, M46)", async () => {
+    let finish!: (saved: boolean) => void;
+    const sent: string[] = [];
+    const store = createProjectStore("P", {
+      rearrange: async () => ({ previous: { system: "slicing", frames: {}, data: null } }),
+      crop: (project, photo, cropX, cropY) => {
+        sent.push(`${project}/${photo}/${cropX}/${cropY}`);
+        return new Promise<boolean>((resolve) => (finish = resolve));
+      },
+    });
+    await store.getState().rearrange();
+    expect(store.getState().startCrop("a.jpg", image)).toBe(true);
+    expect(store.getState().cropping).toEqual({ photo: "a.jpg", image, active: true });
+    store.getState().moveCrop(moved);
+    expect(store.getState().cropping).toEqual({ photo: "a.jpg", image: moved, active: true });
+
+    const saving = store.getState().saveCrop();
+    expect(store.getState().save).toBe("saving");
+    await tick();
+    finish(true);
+    expect(await saving).toBe(true);
+    expect(sent).toEqual(["P/a.jpg/1/0.5"]);
+    expect(store.getState()).toMatchObject({ save: "saved", canUndoRearrange: false, undoLayout: null });
+    expect(store.getState().cropping?.active).toBe(true);
+  });
+
+  it("Enter or a click outside ends crop mode", () => {
+    const store = createProjectStore("P", { crop: async () => true });
+    store.getState().startCrop("a.jpg", image);
+    store.getState().endCrop();
+    expect(store.getState().cropping).toBeNull();
+  });
+
+  it("ended while the crop is still saving: the moved photo stays shown until it's saved", async () => {
+    let finish!: (saved: boolean) => void;
+    const store = createProjectStore("P", { crop: () => new Promise<boolean>((resolve) => (finish = resolve)) });
+    store.getState().startCrop("a.jpg", image);
+    store.getState().moveCrop(moved);
+    const saving = store.getState().saveCrop();
+    store.getState().endCrop();
+    expect(store.getState().cropping).toEqual({ photo: "a.jpg", image: moved, active: false });
+    store.getState().moveCrop(image);
+    expect(store.getState().cropping?.image).toBe(moved);
+    await tick();
+    finish(true);
+    await saving;
+    expect(store.getState().cropping).toBeNull();
+  });
+
+  it("saves are sent one after another, in order", async () => {
+    const finishes: ((saved: boolean) => void)[] = [];
+    const sent: number[] = [];
+    const store = createProjectStore("P", {
+      crop: (_p, _photo, cropX) => (sent.push(cropX), new Promise<boolean>((resolve) => finishes.push(resolve))),
+    });
+    store.getState().startCrop("a.jpg", image);
+    store.getState().moveCrop(moved);
+    const first = store.getState().saveCrop();
+    store.getState().moveCrop({ ...image, left: 0 });
+    const second = store.getState().saveCrop();
+    await tick();
+    expect(sent).toEqual([1]);
+    finishes[0](true);
+    await first;
+    await tick();
+    expect(sent).toEqual([1, 0]);
+    finishes[1](true);
+    expect(await second).toBe(true);
+  });
+
+  it("no crop mode while a swap, Rearrange or import runs", () => {
+    const store = createProjectStore("P", { swap: () => new Promise(() => {}) });
+    void store.getState().swap("a.jpg", "b.jpg");
+    expect(store.getState().startCrop("a.jpg", image)).toBe(false);
+    expect(store.getState().cropping).toBeNull();
+  });
+
+  it("nothing in crop mode: nothing saved", async () => {
+    let sent = 0;
+    const store = createProjectStore("P", { crop: async () => (sent++, true) });
+    expect(await store.getState().saveCrop()).toBe(false);
+    expect(sent).toBe(0);
+  });
+
+  it("a failed save is flagged, the save status goes back", async () => {
+    const store = createProjectStore("P", { crop: async () => Promise.reject(new Error("x")) });
+    store.getState().startCrop("a.jpg", image);
+    expect(await store.getState().saveCrop()).toBe(false);
+    expect(store.getState()).toMatchObject({ save: "idle", cropFailed: true });
+  });
+});
