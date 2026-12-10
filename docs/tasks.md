@@ -130,10 +130,10 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - ✅ Empty state "No projects yet" + [+ New project] when there are no projects
 - ✅ E2E test: rename with a forbidden character shows the error; delete removes the row
 - **STOP**:
-  - 🔲 with an empty `projects/`: see "No projects yet"
-  - 🔲 create two folders with a `settings.json` by hand (or copy them): both show, newest first
-  - 🔲 rename one to `a/b`: see the error; rename to an unused name: the folder is renamed on disk
-  - 🔲 delete one, confirm: the row and folder are gone
+  - ✅ with an empty `projects/`: see "No projects yet"
+  - ✅ create two folders with a `settings.json` by hand (or copy them): both show, newest first
+  - ✅ rename one to `a/b`: see the error; rename to an unused name: the folder is renamed on disk
+  - ✅ delete one, confirm: the row and folder are gone
 
 ### Task 9: New project and the settings form
 - Spec: M2, M3, M7, M8, M58, M59, §4 Settings form
@@ -141,8 +141,8 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - ✅ Settings form wired: name, width, height, unit dropdown, DPI, Layout dropdown (Pinwheel / Slicing, from the registry, default Pinwheel); numbers and units formatted through next-intl
 - ✅ [Create]: checks the name rules, creates the project, opens the project screen; [Cancel] creates nothing
 - **STOP**:
-  - 🔲 click [+ New project], leave the name empty, click [Create]: see the error; use an existing name: see the error
-  - 🔲 enter "Test", 64 × 48 cm, 300 dpi, [Create]: the project screen opens; `projects/Test/` holds `settings.json` (with `pinwheel` as layout system and `filename` as order) and the three empty folders
+  - ✅ (E2E: e2e/home.spec.ts) click [+ New project], leave the name empty, click [Create]: see the error; use an existing name: see the error
+  - ✅ (E2E: e2e/home.spec.ts) enter "Test", 64 × 48 cm, 300 dpi, [Create]: the project screen opens; `projects/Test/` holds `settings.json` (with `pinwheel` as layout system and `filename` as order) and the three empty folders
 
 ### Task 10: Presets
 - Spec: M9, M10, M11, M12, §4 Settings form
