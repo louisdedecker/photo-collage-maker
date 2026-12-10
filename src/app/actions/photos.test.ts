@@ -1,0 +1,58 @@
+import { mkdtemp, readdir, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+const refresh = vi.fn();
+vi.mock("next/cache", () => ({ refresh }));
+
+let root: string;
+let actions: typeof import("./photos");
+// Loaded after PROJECTS_DIR is set: `@/lib/storage` reads the config when it loads.
+let createStorage: typeof import("@/lib/storage").createStorage;
+
+beforeAll(async () => {
+  root = await mkdtemp(join(tmpdir(), "collage-photo-actions-"));
+  vi.stubEnv("PROJECTS_DIR", root);
+  actions = await import("./photos");
+  ({ createStorage } = await import("@/lib/storage"));
+});
+
+afterAll(async () => {
+  vi.unstubAllEnvs();
+  await rm(root, { recursive: true, force: true });
+});
+
+beforeEach(async () => {
+  refresh.mockClear();
+  await rm(join(root, "Trip"), { recursive: true, force: true });
+  const storage = createStorage(root);
+  await storage.createProject({ name: "Trip", width: 64, height: 48, unit: "cm", dpi: 300, layoutSystem: "pinwheel", order: "filename" });
+  for (let i = 1; i <= 6; i++) {
+    await storage.savePhoto("Trip", { name: `IMG_${i}.jpg`, source: new Uint8Array([1]), thumbnail: new Uint8Array([1]), width: 4000, height: 3000 });
+  }
+});
+
+describe("removePhoto (M28)", () => {
+  it("deletes the photo, takes it out of the layout and refreshes the page", async () => {
+    const storage = createStorage(root);
+    const { rearrange } = await import("@/lib/arrange");
+    await rearrange(storage, "Trip", 1);
+    await actions.removePhoto("Trip", "IMG_3.jpg");
+    expect(Object.keys((await storage.readLayout("Trip"))!.frames).sort()).toEqual(
+      ["IMG_1.jpg", "IMG_2.jpg", "IMG_4.jpg", "IMG_5.jpg", "IMG_6.jpg"],
+    );
+    expect(await readdir(join(root, "Trip", "sources"))).not.toContain("IMG_3.jpg");
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it("an unknown photo throws: no refresh", async () => {
+    await expect(actions.removePhoto("Trip", "IMG_9.jpg")).rejects.toThrow();
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("rejects input that isn't a string", async () => {
+    await expect(actions.removePhoto(42 as unknown as string, "IMG_1.jpg")).rejects.toThrow();
+    await expect(actions.removePhoto("Trip", null as unknown as string)).rejects.toThrow();
+  });
+});

@@ -357,3 +357,63 @@ describe("project store: undo rearrange, one request at a time", () => {
     expect(sent).toBe(1);
   });
 });
+
+describe("project store: hover and remove a photo (M27, M28)", () => {
+  it("keeps the hovered photo, for the frame highlight", () => {
+    const store = createProjectStore("P");
+    expect(store.getState().hovered).toBeNull();
+    store.getState().hover("a.jpg");
+    expect(store.getState().hovered).toBe("a.jpg");
+    store.getState().hover(null);
+    expect(store.getState().hovered).toBeNull();
+  });
+
+  it("asks first: remove only runs after confirm, and the question closes", async () => {
+    const removed: string[] = [];
+    const store = createProjectStore("P", { remove: async (_p, photo) => void removed.push(photo) });
+    store.getState().askRemove("a.jpg");
+    expect(store.getState().toRemove).toBe("a.jpg");
+    expect(removed).toEqual([]);
+    store.getState().cancelRemove();
+    expect(store.getState().toRemove).toBeNull();
+    expect(await store.getState().confirmRemove()).toBe(false);
+    expect(removed).toEqual([]);
+  });
+
+  it("confirm: Saving… then Saved, the photo is removed, undo rearrange ends (M45, M46)", async () => {
+    let finish!: () => void;
+    const removed: string[] = [];
+    const store = createProjectStore("P", {
+      rearrange: async () => ({ previous: { system: "slicing", frames: {}, data: null } }),
+      remove: (project, photo) => {
+        removed.push(`${project}/${photo}`);
+        return new Promise<void>((resolve) => (finish = resolve));
+      },
+    });
+    await store.getState().rearrange();
+    store.getState().hover("a.jpg");
+    store.getState().askRemove("a.jpg");
+    const running = store.getState().confirmRemove();
+    expect(store.getState()).toMatchObject({ save: "saving", removing: "a.jpg", toRemove: null });
+    finish();
+    expect(await running).toBe(true);
+    expect(removed).toEqual(["P/a.jpg"]);
+    expect(store.getState()).toMatchObject({ save: "saved", removing: null, canUndoRearrange: false, hovered: null });
+  });
+
+  it("a failed removal is flagged, the save status goes back", async () => {
+    const store = createProjectStore("P", { remove: async () => Promise.reject(new Error("x")) });
+    store.getState().askRemove("a.jpg");
+    expect(await store.getState().confirmRemove()).toBe(false);
+    expect(store.getState()).toMatchObject({ save: "idle", removing: null, removeFailed: true });
+  });
+
+  it("a removed photo leaves the offer to arrange (M29)", async () => {
+    const upload: Upload = async () => ({ ok: true, imported: ["a.jpg", "b.jpg"], duplicates: [], skipped: 0 });
+    const store = createProjectStore("P", { upload, remove: async () => {} });
+    await store.getState().importFiles(files);
+    store.getState().askRemove("a.jpg");
+    await store.getState().confirmRemove();
+    expect(store.getState().arrangeOffer).toEqual(["b.jpg"]);
+  });
+});

@@ -3,7 +3,7 @@
  * with its order setting (M55, M59), saved in `layout.json`. Server only: reads and writes through storage.
  * The layout is computed once and saved; the browser only draws its frames (docs/layout-algorithm.md §8).
  */
-import { getLayoutSystem, type Layout } from "@/lib/layout";
+import { getLayoutSystem, removePhoto, type Layout } from "@/lib/layout";
 import type { Settings, Storage } from "@/lib/storage";
 
 /** Width ÷ height of the canvas; px or cm, the ratio is the same. */
@@ -31,4 +31,26 @@ export async function restoreLayout(storage: Storage, project: string, layout: L
   if (placed.length !== ids.size || !placed.every((id) => ids.has(id))) return false;
   await storage.writeLayout(project, layout);
   return true;
+}
+
+/**
+ * Remove photo (M28): deletes the photo's files and takes it out of the layout with a local
+ * rebuild (M37), so the rest of the collage mostly stays put; `seed` drives the rebuild. The
+ * layout's last photo leaves the project without a layout. `not-found` for an unknown photo.
+ */
+export async function removeProjectPhoto(storage: Storage, project: string, photo: string, seed: number): Promise<void> {
+  const [settings, photos, layout] = await Promise.all([
+    storage.readSettings(project),
+    storage.readPhotos(project),
+    storage.readLayout(project),
+  ]);
+  let next = layout;
+  if (layout?.frames[photo]) {
+    const remaining = photos.filter((p) => p.id !== photo && layout.frames[p.id]);
+    next =
+      remaining.length === 0
+        ? null
+        : removePhoto(layout, photo, { photos: remaining, canvasRatio: canvasRatio(settings), seed }).layout;
+  }
+  await storage.deletePhoto(project, photo, next);
 }

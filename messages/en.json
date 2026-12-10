@@ -98,7 +98,13 @@
     "arrangeTitle": "Arrange {count, plural, one {# photo} other {# photos}} automatically?",
     "arrangeDescription": "Later leaves the canvas empty; Rearrange in the top bar builds the layout at any time.",
     "arrange": "Arrange",
-    "later": "Later"
+    "later": "Later",
+    "removePhoto": "Remove {name}",
+    "removeTitle": "Remove {name}?",
+    "removeDescription": "The original and its thumbnail are deleted from the project, and the collage closes the gap. This can't be undone.",
+    "removeConfirm": "Remove",
+    "cancel": "Cancel",
+    "removeFailed": "The photo couldn't be removed. Try again."
   },
   "Prototype": {
     "title": "Layout prototype",

@@ -209,6 +209,28 @@ export function createStorage(root: string) {
     await writeJson(join(dir, LAYOUT_FILE), layoutFileSchema, { ...layout, photos });
   }
 
+  /**
+   * Deletes a photo (M28): its original and thumbnail, its entry in `layout.json`, and saves
+   * `layout` (the layout without it; null = none) in the same write. `not-found` when the project
+   * has no such photo. Files already gone are fine.
+   */
+  async function deletePhoto(name: string, photo: string, layout: Layout | null): Promise<void> {
+    const file = photoName(photo);
+    const dir = await existingProject(name);
+    const { photos } = await readLayoutFile(dir);
+    if (!Object.hasOwn(photos, file)) {
+      throw new StorageError("not-found", `No photo ${JSON.stringify(photo)} in ${JSON.stringify(name)}`);
+    }
+    const rest = Object.fromEntries(Object.entries(photos).filter(([id]) => id !== file));
+    await writeJson(join(dir, LAYOUT_FILE), layoutFileSchema, {
+      photos: rest,
+      ...(layout && { system: layout.system, frames: layout.frames, data: layout.data }),
+    });
+    for (const folder of ["sources", "thumbnails"]) {
+      await rm(join(/*turbopackIgnore: true*/ dir, folder, file), { force: true });
+    }
+  }
+
   /** A photo's thumbnail (M26); `not-found` when the project or the thumbnail doesn't exist. */
   async function readThumbnail(name: string, photo: string): Promise<Uint8Array> {
     const file = photoName(photo);
@@ -262,6 +284,7 @@ export function createStorage(root: string) {
     writeLayout,
     readPhotos,
     savePhoto,
+    deletePhoto,
     readThumbnail,
     readPresets,
     writePresets,

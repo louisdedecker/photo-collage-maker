@@ -227,7 +227,7 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - ✅ [Undo rearrange] in the top bar (only right after a Rearrange) and Cmd+Z restore it, one step, no redo, and save
 - ✅ Cleared by any other change (swap, crop, import, removal, settings), by closing or reloading the project
 - ✅ Tests for the store: undo after arrange, nothing to undo after another change
-- ➡️ Task 17: after a photo is removed, call the store's `clearUndo()` (M45)
+- ✅ Task 17: after a photo is removed, call the store's `clearUndo()` (M45)
 - ➡️ Task 19: after a swap, call the store's `clearUndo()` (M45)
 - ➡️ Task 21: after a crop change, call the store's `clearUndo()` (M45)
 - ➡️ Task 22: after a settings change, call the store's `clearUndo()` (M45)
@@ -238,11 +238,11 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 
 ### Task 17: Remove a photo
 - Spec: M27, M28, M37
-- 🔲 Hover a thumbnail: its frame is highlighted in the collage and a × shows
-- 🔲 × → confirmation; then the original and thumbnail are deleted and the photo removed with a local rebuild; saved
+- ✅ Hover a thumbnail: its frame is highlighted in the collage and a × shows
+- ✅ × → confirmation; then the original and thumbnail are deleted and the photo removed with a local rebuild; saved
 - **STOP**:
-  - 🔲 hover a thumbnail: its frame lights up
-  - 🔲 click ×, confirm: the photo is gone from the grid, the collage closes the gap, most frames haven't moved, the files are gone from disk
+  - ✅ (Playwright, not kept) hover a thumbnail: its frame lights up
+  - ✅ (Playwright, not kept) click ×, confirm: the photo is gone from the grid, the collage closes the gap, most frames haven't moved, the files are gone from disk
 
 ### Task 18: Add photos to an existing layout
 - Spec: M38, M37, M23c

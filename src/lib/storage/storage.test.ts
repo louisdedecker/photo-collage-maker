@@ -270,6 +270,51 @@ describe("photos", () => {
     await expect(storage.readThumbnail("A", "../settings.json")).rejects.toMatchObject({ kind: "bad-name" });
   });
 
+  it("deletes a photo (M28): original, thumbnail and its entry, and saves the given layout with it", async () => {
+    await storage.createProject(settings("A"));
+    await storage.savePhoto("A", photo("IMG_1.jpg"));
+    await storage.savePhoto("A", photo("IMG_2.jpg"));
+    const layout = {
+      system: "slicing" as const,
+      frames: { "IMG_2.jpg": { x: 0, y: 0, w: 1, h: 1, cropX: 0.5, cropY: 0.5 } },
+      data: { tree: { photo: "IMG_2.jpg" } },
+    };
+    await storage.deletePhoto("A", "IMG_1.jpg", layout);
+    expect(await readdir(join(root, "A", "sources"))).toEqual(["IMG_2.jpg"]);
+    expect(await readdir(join(root, "A", "thumbnails"))).toEqual(["IMG_2.jpg"]);
+    expect((await storage.readPhotos("A")).map((p) => p.id)).toEqual(["IMG_2.jpg"]);
+    expect(await storage.readLayout("A")).toEqual(layout);
+  });
+
+  it("deleting with no layout leaves layout.json without one", async () => {
+    await storage.createProject(settings("A"));
+    await storage.savePhoto("A", photo("IMG_1.jpg"));
+    await storage.writeLayout("A", {
+      system: "slicing",
+      frames: { "IMG_1.jpg": { x: 0, y: 0, w: 1, h: 1, cropX: 0.5, cropY: 0.5 } },
+      data: null,
+    });
+    await storage.deletePhoto("A", "IMG_1.jpg", null);
+    expect(await storage.readLayout("A")).toBeNull();
+    expect(JSON.parse(await readFile(join(root, "A", "layout.json"), "utf8"))).toEqual({ photos: {} });
+  });
+
+  it("deleting a photo whose files are already gone still removes its entry", async () => {
+    await storage.createProject(settings("A"));
+    await storage.savePhoto("A", photo("IMG_1.jpg"));
+    await rm(join(root, "A", "thumbnails", "IMG_1.jpg"));
+    await storage.deletePhoto("A", "IMG_1.jpg", null);
+    expect(await storage.readPhotos("A")).toEqual([]);
+    expect(await readdir(join(root, "A", "sources"))).toEqual([]);
+  });
+
+  it("deleting a photo that isn't in the project is not-found; a bad name is bad-name", async () => {
+    await storage.createProject(settings("A"));
+    await expect(storage.deletePhoto("A", "IMG_9.jpg", null)).rejects.toMatchObject({ kind: "not-found" });
+    await expect(storage.deletePhoto("A", "../settings.json", null)).rejects.toMatchObject({ kind: "bad-name" });
+    await expect(storage.deletePhoto("Nope", "IMG_1.jpg", null)).rejects.toMatchObject({ kind: "not-found" });
+  });
+
   it("refuses photos for a project that doesn't exist", async () => {
     await expect(storage.savePhoto("Nope", photo("IMG_1.jpg"))).rejects.toMatchObject({ kind: "not-found" });
     await expect(storage.readPhotos("Nope")).rejects.toMatchObject({ kind: "not-found" });

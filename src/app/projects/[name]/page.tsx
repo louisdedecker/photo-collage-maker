@@ -10,6 +10,7 @@ import { WorkArea } from "@/components/project/work-area";
 import { StatusBar } from "@/components/project/status-bar";
 import { DuplicateDialog } from "@/components/project/duplicate-dialog";
 import { ArrangeDialog } from "@/components/project/arrange-dialog";
+import { RemoveDialog } from "@/components/project/remove-dialog";
 import type { Tile } from "@/components/project/collage";
 import { ProjectStoreProvider } from "@/components/project/project-store-provider";
 import { NEW_PROJECT_SETTINGS, SETTINGS_CHOICES } from "@/components/settings/choices";
@@ -54,6 +55,7 @@ async function ProjectScreen({ params }: { params: PageProps<"/projects/[name]">
       <StatusBar />
       <DuplicateDialog />
       <ArrangeDialog photos={photoNames} hasLayout={layout !== null} />
+      <RemoveDialog />
     </ProjectStoreProvider>
   );
 }

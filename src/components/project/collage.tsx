@@ -14,15 +14,18 @@ const percent = (value: number) => `${value * 100}%`;
 /**
  * The collage drawn from thumbnails (M42): each frame shows exactly the part of the photo the
  * layout picked (frames and source rectangles, Task 3), edge to edge, no gaps. Fills its parent.
+ * The frame of the photo hovered in the source pane is highlighted (M27).
  */
 export function Collage({ tiles }: { tiles: readonly Tile[] }) {
   const project = useProjectStore((s) => s.project);
   const versions = useProjectStore((s) => s.thumbnailVersions);
+  const hovered = useProjectStore((s) => s.hovered);
 
   return tiles.map(({ id, x, y, w, h, image }) => (
     <div
       key={id}
       data-photo={id}
+      data-highlighted={hovered === id || undefined}
       className="absolute overflow-hidden"
       // 1px wider and taller: frame edges fall between pixels, and the anti-aliased seams would let
       // the background show through. The canvas clips the overlap at its own edges.
@@ -43,6 +46,8 @@ export function Collage({ tiles }: { tiles: readonly Tile[] }) {
           height: percent(image.height),
         }}
       />
+      {/* The hovered thumbnail's frame (M27): a light veil and an inset outline over the photo. */}
+      {hovered === id && <div aria-hidden className="absolute inset-0 bg-white/25 ring-3 ring-blue-500 ring-inset" />}
     </div>
   ));
 }

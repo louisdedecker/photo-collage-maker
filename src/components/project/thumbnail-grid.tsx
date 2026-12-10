@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { XIcon } from "lucide-react";
 import { useProjectStore } from "./project-store-provider";
 
 /** The URL of a photo's thumbnail; `version` changes when the photo is overwritten (M23). */
@@ -15,12 +16,18 @@ type ThumbnailGridProps = {
   placed: readonly string[];
 };
 
-/** Scrollable grid of every imported photo, thumbnails only (spec M26, M60). */
+/**
+ * Scrollable grid of every imported photo, thumbnails only (spec M26, M60). Hovering (or focusing)
+ * a thumbnail highlights its frame in the collage and shows × to remove it (M27, M28).
+ */
 export function ThumbnailGrid({ photos, placed }: ThumbnailGridProps) {
   const t = useTranslations("Project");
   const inCollage = new Set(placed);
   const project = useProjectStore((s) => s.project);
   const versions = useProjectStore((s) => s.thumbnailVersions);
+  const hover = useProjectStore((s) => s.hover);
+  const askRemove = useProjectStore((s) => s.askRemove);
+  const removing = useProjectStore((s) => s.removing);
 
   return (
     <ul aria-label={t("thumbnailsLabel")} className="grid grid-cols-3 gap-1.5">
@@ -28,7 +35,12 @@ export function ThumbnailGrid({ photos, placed }: ThumbnailGridProps) {
         <li
           key={photo}
           data-placed={inCollage.has(photo) || undefined}
-          className="group aspect-square overflow-hidden rounded-sm bg-muted"
+          aria-busy={removing === photo || undefined}
+          className="group relative aspect-square overflow-hidden rounded-sm bg-muted aria-busy:opacity-50"
+          onPointerEnter={() => hover(photo)}
+          onPointerLeave={() => hover(null)}
+          onFocus={() => hover(photo)}
+          onBlur={() => hover(null)}
         >
           {/* Thumbnails are already ~800 px: no image optimisation needed. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -42,6 +54,15 @@ export function ThumbnailGrid({ photos, placed }: ThumbnailGridProps) {
             height={86}
             className="size-full object-cover transition-opacity motion-reduce:transition-none group-data-[placed]:opacity-40 group-data-[placed]:grayscale"
           />
+          <button
+            type="button"
+            aria-label={t("removePhoto", { name: photo })}
+            disabled={removing !== null}
+            onClick={() => askRemove(photo)}
+            className="absolute top-1 right-1 flex size-5 items-center justify-center rounded-full bg-black/70 text-white opacity-0 outline-none transition-opacity group-hover:opacity-100 hover:bg-black focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none [@media(hover:none)]:opacity-100"
+          >
+            <XIcon aria-hidden className="size-3.5" />
+          </button>
         </li>
       ))}
     </ul>

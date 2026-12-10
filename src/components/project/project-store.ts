@@ -1,7 +1,8 @@
 /**
  * Client state of the project screen (Zustand), one store per open project: the photo import
  * (progress, last answer, duplicate questions, spec M15–M24), the offer to arrange and Rearrange
- * (M29–M31), the one-step undo of Rearrange (M45), and the "Saved" status (M46). The layout itself
+ * (M29–M31), the one-step undo of Rearrange (M45), the hovered photo and its removal (M27, M28),
+ * and the "Saved" status (M46). The layout itself
  * comes from the server (page props); the store only keeps the one from before the last Rearrange,
  * in memory, so closing or reloading the project drops it.
  */
@@ -12,6 +13,7 @@ import { storedName } from "@/lib/import/plan";
 import { uploadDrop } from "@/lib/import/upload";
 import type { Layout } from "@/lib/layout";
 import { rearrangeProject, undoRearrangeProject, type Rearranged } from "@/app/actions/arrange";
+import { removePhoto } from "@/app/actions/photos";
 
 export type Upload = typeof uploadDrop;
 
@@ -21,7 +23,10 @@ export type Rearrange = (project: string) => Promise<Rearranged | null>;
 /** Saves `layout` back; false when the server refused it (it no longer fits the photos). */
 export type UndoRearrange = (project: string, layout: Layout) => Promise<boolean>;
 
-export type ProjectStoreDeps = { upload: Upload; rearrange: Rearrange; undo: UndoRearrange };
+/** Deletes a photo and takes it out of the layout (M28); throws when it fails. */
+export type RemovePhoto = (project: string, photo: string) => Promise<void>;
+
+export type ProjectStoreDeps = { upload: Upload; rearrange: Rearrange; undo: UndoRearrange; remove: RemovePhoto };
 
 /** `total` is null until the server has planned the drop. */
 export type ImportProgress = { done: number; total: number | null };
@@ -75,6 +80,19 @@ export type ProjectState = {
   undoRearrange: () => Promise<boolean>;
   /** Any other change to the project (swap, crop, import, removal, settings) ends the undo (M45). */
   clearUndo: () => void;
+  /** The photo whose thumbnail is hovered or focused: its frame is highlighted (M27). */
+  hovered: string | null;
+  hover: (photo: string | null) => void;
+  /** The photo the remove confirmation asks about, or null: no question open (M28). */
+  toRemove: string | null;
+  /** × on a thumbnail: opens the confirmation. */
+  askRemove: (photo: string) => void;
+  cancelRemove: () => void;
+  /** The photo being removed, or null. */
+  removing: string | null;
+  removeFailed: boolean;
+  /** Confirmed: deletes the photo and takes it out of the layout, saved; true when done. Not undoable. */
+  confirmRemove: () => Promise<boolean>;
 };
 
 export type ProjectStore = ReturnType<typeof createProjectStore>;
@@ -92,7 +110,12 @@ function findDuplicates(files: readonly PickedFile[], duplicates: readonly { nam
   });
 }
 
-const DEFAULT_DEPS: ProjectStoreDeps = { upload: uploadDrop, rearrange: rearrangeProject, undo: undoRearrangeProject };
+const DEFAULT_DEPS: ProjectStoreDeps = {
+  upload: uploadDrop,
+  rearrange: rearrangeProject,
+  undo: undoRearrangeProject,
+  remove: removePhoto,
+};
 
 const NO_UNDO = { undoLayout: null, canUndoRearrange: false } as const;
 
@@ -137,6 +160,10 @@ export function createProjectStore(project: string, overrides: Partial<ProjectSt
       rearrangeFailed: false,
       ...NO_UNDO,
       undoFailed: false,
+      hovered: null,
+      toRemove: null,
+      removing: null,
+      removeFailed: false,
 
       async importFiles(files) {
         if (files.length === 0 || get().importing || get().duplicates.length > 0) return null;
@@ -223,6 +250,40 @@ export function createProjectStore(project: string, overrides: Partial<ProjectSt
 
       clearUndo() {
         set(NO_UNDO);
+      },
+
+      hover(photo) {
+        set({ hovered: photo });
+      },
+
+      askRemove(photo) {
+        set({ toRemove: photo, removeFailed: false });
+      },
+
+      cancelRemove() {
+        set({ toRemove: null });
+      },
+
+      async confirmRemove() {
+        const { toRemove: photo, removing, importing, rearranging } = get();
+        if (!photo || removing || importing || rearranging) return false;
+        const before = get().save;
+        set({ toRemove: null, removing: photo, removeFailed: false, save: "saving" });
+        try {
+          await deps.remove(project, photo);
+          const offer = get().arrangeOffer?.filter((name) => name !== photo) ?? null;
+          set({
+            removing: null,
+            save: "saved",
+            ...NO_UNDO,
+            arrangeOffer: offer && offer.length > 0 ? offer : null,
+            hovered: get().hovered === photo ? null : get().hovered,
+          });
+          return true;
+        } catch {
+          set({ removing: null, removeFailed: true, save: before });
+          return false;
+        }
       },
     };
   });

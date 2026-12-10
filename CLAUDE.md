@@ -28,6 +28,7 @@ This file guides Claude Code when working in this repository.
 - ✅ Task 13: photo counter, thumbnail grid (thumbnails from `GET /api/projects/[name]/thumbnails/[photo]`, `storage.readThumbnail`), duplicate dialog per file (Overwrite / Ignore, in the project store).
 - ✅ Task 15: zoom and fit in the work area (`src/lib/zoom/` levels, `src/components/project/canvas-view.tsx`).
 - ✅ Task 16: undo rearrange: `rearrangeProject` returns the layout it replaced, the project store keeps it in memory (`undoRearrange`, `clearUndo` for any other change), `undoRearrangeProject` / `restoreLayout` save it back; [Undo rearrange] and Cmd+Z (`undo-rearrange-button.tsx`).
+- ✅ Task 17: remove a photo: hover highlights its frame, × with confirmation, `removeProjectPhoto` (`src/lib/arrange/`) deletes the files (`storage.deletePhoto`) and closes the gap with a local rebuild; server action in `src/app/actions/photos.ts`.
 - Next.js 16 has breaking changes: read `AGENTS.md` and the docs in `node_modules/next/dist/docs/` before using a framework API. `cacheComponents` is on.
 
 ## Commands

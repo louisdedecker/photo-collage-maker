@@ -1,9 +1,10 @@
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createStorage, type Settings, type Storage } from "@/lib/storage";
-import { rearrange, restoreLayout } from ".";
+import { rearrange, removeProjectPhoto, restoreLayout } from ".";
 
 let root: string;
 let storage: Storage;
@@ -95,6 +96,54 @@ describe("rearrange (M31, M55, M59)", () => {
     await project(1);
     const layout = (await rearrange(storage, "Trip", 1))!;
     expect(layout.frames["IMG_1.jpg"]).toMatchObject({ x: 0, y: 0, w: 1, h: 1 });
+  });
+});
+
+describe("removeProjectPhoto (M28, M37)", () => {
+  it("deletes the photo and closes its gap with a local rebuild: most frames don't move", async () => {
+    await project(40);
+    const before = (await rearrange(storage, "Trip", 1))!;
+    await removeProjectPhoto(storage, "Trip", "IMG_7.jpg", 3);
+    const after = (await storage.readLayout("Trip"))!;
+    expect(Object.keys(after.frames).sort()).toEqual(Object.keys(before.frames).filter((id) => id !== "IMG_7.jpg").sort());
+    const area = Object.values(after.frames).reduce((sum, f) => sum + f.w * f.h, 0);
+    expect(area).toBeCloseTo(1, 6);
+    const unmoved = Object.keys(after.frames).filter((id) => isDeepStrictEqual(after.frames[id], before.frames[id]));
+    expect(unmoved.length).toBeGreaterThan(Object.keys(after.frames).length / 2);
+    expect((await storage.readPhotos("Trip")).map((p) => p.id)).not.toContain("IMG_7.jpg");
+    expect(await readdir(join(root, "Trip", "sources"))).not.toContain("IMG_7.jpg");
+    expect(await readdir(join(root, "Trip", "thumbnails"))).not.toContain("IMG_7.jpg");
+  });
+
+  it("the layout's last photo: the project is left without a layout", async () => {
+    await project(1);
+    await rearrange(storage, "Trip", 1);
+    await removeProjectPhoto(storage, "Trip", "IMG_1.jpg", 1);
+    expect(await storage.readLayout("Trip")).toBeNull();
+    expect(await storage.readPhotos("Trip")).toEqual([]);
+  });
+
+  it("a photo not in the layout: the layout stays as it is", async () => {
+    await project(5);
+    const layout = (await rearrange(storage, "Trip", 1))!;
+    await storage.savePhoto("Trip", { name: "IMG_9.jpg", source: bytes, thumbnail: bytes, width: 4000, height: 3000 });
+    await removeProjectPhoto(storage, "Trip", "IMG_9.jpg", 1);
+    expect(await storage.readLayout("Trip")).toEqual(layout);
+    expect(await storage.readPhotos("Trip")).toHaveLength(5);
+  });
+
+  it("without a layout: only the photo goes", async () => {
+    await project(3);
+    await removeProjectPhoto(storage, "Trip", "IMG_2.jpg", 1);
+    expect(await storage.readLayout("Trip")).toBeNull();
+    expect((await storage.readPhotos("Trip")).map((p) => p.id)).toEqual(["IMG_1.jpg", "IMG_3.jpg"]);
+  });
+
+  it("an unknown photo is not-found: nothing changes", async () => {
+    await project(3);
+    const layout = await rearrange(storage, "Trip", 1);
+    await expect(removeProjectPhoto(storage, "Trip", "IMG_9.jpg", 1)).rejects.toMatchObject({ kind: "not-found" });
+    expect(await storage.readLayout("Trip")).toEqual(layout);
   });
 });
 
