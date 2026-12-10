@@ -18,7 +18,7 @@ This file guides Claude Code when working in this repository.
 - ✅ Task 5: throwaway layout prototype at `/prototype` (dev only, 404 in production): `src/app/prototype/`. Rendered in the browser only (`use(browser())`): a layout system gives different layouts in Node and the browser.
 - ✅ Task 5b: layout systems behind a registry (`src/lib/layout/registry.ts`): `slicing` and `pinwheel` (default, falls back to slicing). Shared search loop (`anneal.ts`) and score on frames (`score.ts`, `lines.ts`). `rebuild` is a stub until Task 6.
 - ✅ Task 5c: file-name order: natural sort and the `order` option (`filename` default, `free`) for both systems; "file order" score part (`src/lib/layout/order.ts`, `score.ts`).
-- 🔲 Task 6: local rebuild: `swapPhotos` / `addPhotos` / `removePhoto` (`src/lib/layout/rebuild.ts`), each system's `rebuild` on regions of slicing trees (`slicing/local.ts`), pinned swaps (`pins.ts`); prototype click-to-swap, add / remove. Waiting for the user's STOP check.
+- ✅ Task 6: local rebuild: `swapPhotos` / `addPhotos` / `removePhoto` (`src/lib/layout/rebuild.ts`), each system's `rebuild` on regions of slicing trees (`slicing/local.ts`), pinned swaps (`pins.ts`); prototype click-to-swap, add / remove.
 - Next.js 16 has breaking changes: read `AGENTS.md` and the docs in `node_modules/next/dist/docs/` before using a framework API. `cacheComponents` is on.
 
 ## Commands

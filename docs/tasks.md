@@ -107,7 +107,7 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - ✅ Prototype page: click two rectangles to swap them, buttons to add / remove a random photo
 - **STOP**:
   - ✅ run `npm test`: local rebuild tests pass
-  - 🔲 on `/prototype`, for Pinwheel and Slicing: swap two rectangles: each lands where the other was (numbers show it), only the area around them changes; add and remove a photo: the rest of the collage stays put
+  - ✅ on `/prototype`, for Pinwheel and Slicing: swap two rectangles: each lands where the other was (numbers show it), only the area around them changes; add and remove a photo: the rest of the collage stays put
 
 ## Feature: Projects and presets
 
