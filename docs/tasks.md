@@ -336,6 +336,7 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
   - ✅ (E2E: e2e/export.spec.ts) in an arranged 64 × 48 cm 300 dpi project click [Export]: progress, then the message and [Download]
   - 🔲 download it and open it: 7559 × 5669 px, 300 dpi, same layout and crops as on screen (the E2E run downloads it and checks 7559 × 5669 px, 300 dpi and each frame centre's colour against its plain-colour photo; crops on real photos need your eye)
   - ✅ (E2E: e2e/export.spec.ts) the status bar shows the file name; reload: still shown
+- ⏱️ Agent time: 7 min
 
 ## After the line
 
