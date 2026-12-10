@@ -324,6 +324,7 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - ✅ Tests: output size matches settings (e.g. 64 × 48 cm 300 dpi → 7559 × 5669 px), density metadata = DPI, file name format, a known 2-photo layout gives the expected pixel colours at frame centres
 - **STOP**:
   - ✅ run `npm test`: export tests pass
+- ⏱️ Agent time: 4 min
 
 ### Task 25: Export from the browser
 - Spec: M50, M51, M52
