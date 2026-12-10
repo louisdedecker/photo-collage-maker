@@ -16,6 +16,7 @@ import {
   type CollisionDetection,
   type DragEndEvent,
 } from "@dnd-kit/core";
+import { TriangleAlertIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useProjectStore } from "./project-store-provider";
 import { swapTiles } from "./swap-tiles";
@@ -24,8 +25,11 @@ import { thumbnailUrl } from "./thumbnail-grid";
 /** Where the whole thumbnail sits relative to its frame (fractions of the frame), see `imageBox`. */
 export type TileImage = { left: number; top: number; width: number; height: number };
 
-/** One photo of the collage: its frame as fractions of the canvas, and its thumbnail's box in it. */
-export type Tile = { id: string; x: number; y: number; w: number; h: number; image: TileImage };
+/**
+ * One photo of the collage: its frame as fractions of the canvas, and its thumbnail's box in it.
+ * `overCrop`: the share of the photo cropped away, only when above ~10% (M39).
+ */
+export type Tile = { id: string; x: number; y: number; w: number; h: number; image: TileImage; overCrop?: number };
 
 const percent = (value: number) => `${value * 100}%`;
 
@@ -41,6 +45,7 @@ const GLIDE = "transition-[left,top,width,height] duration-300 ease-out motion-r
 /**
  * The collage drawn from thumbnails (M42): each frame shows exactly the part of the photo the
  * layout picked (frames and source rectangles, Task 3), edge to edge, no gaps. Fills its parent.
+ * An over-cropped photo shows a warning with its crop % (M39).
  * The frame of the photo hovered in the source pane is highlighted (M27). A photo dragged onto
  * another (mouse, or Space and the arrow keys) swaps the two (M36): the target gets a blue
  * outline; on drop the two exchange frames at once, then the rebuilt layout moves the frames
@@ -120,7 +125,7 @@ function CollageTile({ tile, glide, dragging }: CollageTileProps) {
   const project = useProjectStore((s) => s.project);
   const versions = useProjectStore((s) => s.thumbnailVersions);
   const hovered = useProjectStore((s) => s.hovered);
-  const { id, x, y, w, h, image } = tile;
+  const { id, x, y, w, h, image, overCrop } = tile;
   const drag = useDraggable({ id, attributes: { roleDescription: t("photoRole") } });
   const target = useDroppable({ id });
   const lifted = dragging === id;
@@ -174,6 +179,15 @@ function CollageTile({ tile, glide, dragging }: CollageTileProps) {
           height: percent(image.height),
         }}
       />
+      {overCrop !== undefined && (
+        <span
+          data-testid="over-crop"
+          className="pointer-events-none absolute top-1.5 left-1.5 flex items-center gap-1 rounded-sm bg-amber-400 px-1.5 py-0.5 text-xs font-medium text-amber-950 tabular-nums shadow-sm"
+        >
+          <TriangleAlertIcon aria-hidden className="size-3.5" />
+          {t("overCrop", { crop: overCrop })}
+        </span>
+      )}
       {/*
         The hovered thumbnail's frame (M27) and the drop target (M36): a light veil and an inset blue
         outline. The target's is drawn above the dragged photo (z-30 over its z-20), clipped to the target.

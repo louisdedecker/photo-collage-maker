@@ -113,7 +113,8 @@
     "dragEnd": "{photo} swapped with {target}.",
     "dragEndNone": "{photo} dropped, nothing swapped.",
     "dragCancel": "Swap cancelled: {photo} is back in its place.",
-    "swapFailed": "The photos couldn't be swapped. Try again."
+    "swapFailed": "The photos couldn't be swapped. Try again.",
+    "overCrop": "Cropped {crop, number, percent}"
   },
   "Prototype": {
     "title": "Layout prototype",

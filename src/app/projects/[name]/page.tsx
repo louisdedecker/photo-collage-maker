@@ -2,7 +2,6 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { config } from "@/lib/config";
 import { canvasRatio } from "@/lib/arrange";
-import { imageBox, type Layout, type Photo } from "@/lib/layout";
 import { storage, StorageError } from "@/lib/storage";
 import { TopBar } from "@/components/project/top-bar";
 import { LeftPane } from "@/components/project/left-pane";
@@ -11,7 +10,7 @@ import { StatusBar } from "@/components/project/status-bar";
 import { DuplicateDialog } from "@/components/project/duplicate-dialog";
 import { ArrangeDialog } from "@/components/project/arrange-dialog";
 import { RemoveDialog } from "@/components/project/remove-dialog";
-import type { Tile } from "@/components/project/collage";
+import { collageTiles } from "@/components/project/tiles";
 import { ProjectStoreProvider } from "@/components/project/project-store-provider";
 import { NEW_PROJECT_SETTINGS, SETTINGS_CHOICES } from "@/components/settings/choices";
 
@@ -50,7 +49,7 @@ async function ProjectScreen({ params }: { params: PageProps<"/projects/[name]">
           placed={placed}
           maxPhotos={config.maxPhotos}
         />
-        <WorkArea empty={photos.length === 0} ratio={ratio} tiles={layout ? tiles(layout, photos, ratio) : null} />
+        <WorkArea empty={photos.length === 0} ratio={ratio} tiles={layout ? collageTiles(layout, photos, ratio) : null} />
       </div>
       <StatusBar />
       <DuplicateDialog />
@@ -73,17 +72,4 @@ async function readProject(name: string) {
     if (error instanceof StorageError && error.kind === "not-found") notFound();
     throw error;
   }
-}
-
-/**
- * What the collage draws (M42): each placed photo's frame and where its thumbnail sits in it,
- * computed here so the client doesn't bundle the layout engine.
- */
-function tiles(layout: Layout, photos: readonly Photo[], ratio: number): Tile[] {
-  return photos.flatMap((photo) => {
-    const frame = layout.frames[photo.id];
-    if (!frame) return [];
-    const { x, y, w, h } = frame;
-    return [{ id: photo.id, x, y, w, h, image: imageBox(photo, frame, ratio) }];
-  });
 }
