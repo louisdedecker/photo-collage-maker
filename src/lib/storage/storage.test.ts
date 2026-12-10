@@ -321,6 +321,46 @@ describe("photos", () => {
   });
 });
 
+describe("sources and exports", () => {
+  const photo = (name: string) => ({ name, source: Buffer.from(`source of ${name}`), thumbnail: Buffer.from("t"), width: 4, height: 3 });
+
+  it("reads a photo's original back (M47); missing is not-found, a name that leaves the folder is bad-name", async () => {
+    await storage.createProject(settings("A"));
+    await storage.savePhoto("A", photo("IMG_1.jpg"));
+    expect(Buffer.from(await storage.readSource("A", "IMG_1.jpg")).toString("utf8")).toBe("source of IMG_1.jpg");
+    await expect(storage.readSource("A", "IMG_9.jpg")).rejects.toMatchObject({ kind: "not-found" });
+    await expect(storage.readSource("A", "../settings.json")).rejects.toMatchObject({ kind: "bad-name" });
+  });
+
+  it("saves an export in exports/ and keeps earlier ones (M49); the same name gets a number", async () => {
+    await storage.createProject(settings("A"));
+    expect(await storage.saveExport("A", "exported_2026-12-10_14-32.jpg", Buffer.from("one"))).toBe(
+      "exported_2026-12-10_14-32.jpg",
+    );
+    expect(await storage.saveExport("A", "exported_2026-12-10_14-32.jpg", Buffer.from("two"))).toBe(
+      "exported_2026-12-10_14-32_2.jpg",
+    );
+    expect(await storage.saveExport("A", "exported_2026-12-10_14-35.jpg", Buffer.from("three"))).toBe(
+      "exported_2026-12-10_14-35.jpg",
+    );
+    const dir = join(root, "A", "exports");
+    expect((await readdir(dir)).sort()).toEqual([
+      "exported_2026-12-10_14-32.jpg",
+      "exported_2026-12-10_14-32_2.jpg",
+      "exported_2026-12-10_14-35.jpg",
+    ]);
+    expect(await readFile(join(dir, "exported_2026-12-10_14-32.jpg"), "utf8")).toBe("one");
+  });
+
+  it("creates exports/ when it is missing; refuses a name that leaves the folder", async () => {
+    await storage.createProject(settings("A"));
+    await rm(join(root, "A", "exports"), { recursive: true });
+    expect(await storage.saveExport("A", "x.jpg", Buffer.from("x"))).toBe("x.jpg");
+    await expect(storage.saveExport("A", "../x.jpg", Buffer.from("x"))).rejects.toMatchObject({ kind: "bad-name" });
+    await expect(storage.saveExport("Nope", "x.jpg", Buffer.from("x"))).rejects.toMatchObject({ kind: "not-found" });
+  });
+});
+
 describe("presets.json", () => {
   it("ships the two puzzle presets: 64 × 48 cm and 48 × 64 cm at 300 dpi (M9)", () => {
     expect(DEFAULT_PRESETS).toEqual([

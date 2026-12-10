@@ -58,3 +58,5 @@ export async function preparePhoto(
     .toBuffer();
   return { source, thumbnail, width, height };
 }
+
+export { EXPORT_QUALITY, renderCollage, type CollagePiece, type PixelBox, type PixelRect } from "./collage";

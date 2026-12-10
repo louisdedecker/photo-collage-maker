@@ -318,12 +318,12 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 
 ### Task 24: Export on the server
 - Spec: M47, M48, M49, §2 Preview = export, §2 Originals untouched
-- 🔲 Export route: for each frame, sharp reads the original, applies EXIF orientation, extracts the source rectangle, resizes to the frame's pixels; all composited on a canvas at full pixel size
-- 🔲 JPG quality 95, sRGB, DPI written in the file; no margin, border or gap
-- 🔲 Saved as `exports/exported_YYYY-MM-DD_HH-mm.jpg`; earlier exports kept
-- 🔲 Tests: output size matches settings (e.g. 64 × 48 cm 300 dpi → 7559 × 5669 px), density metadata = DPI, file name format, a known 2-photo layout gives the expected pixel colours at frame centres
+- ✅ Export route: for each frame, sharp reads the original, applies EXIF orientation, extracts the source rectangle, resizes to the frame's pixels; all composited on a canvas at full pixel size
+- ✅ JPG quality 95, sRGB, DPI written in the file; no margin, border or gap
+- ✅ Saved as `exports/exported_YYYY-MM-DD_HH-mm.jpg`; earlier exports kept
+- ✅ Tests: output size matches settings (e.g. 64 × 48 cm 300 dpi → 7559 × 5669 px), density metadata = DPI, file name format, a known 2-photo layout gives the expected pixel colours at frame centres
 - **STOP**:
-  - 🔲 run `npm test`: export tests pass
+  - ✅ run `npm test`: export tests pass
 
 ### Task 25: Export from the browser
 - Spec: M50, M51, M52

@@ -231,17 +231,48 @@ export function createStorage(root: string) {
     }
   }
 
-  /** A photo's thumbnail (M26); `not-found` when the project or the thumbnail doesn't exist. */
-  async function readThumbnail(name: string, photo: string): Promise<Uint8Array> {
+  async function readPhotoFile(name: string, folder: "sources" | "thumbnails", photo: string): Promise<Uint8Array> {
     const file = photoName(photo);
     const dir = await existingProject(name);
     try {
-      return await readFile(join(/*turbopackIgnore: true*/ dir, "thumbnails", file));
+      return await readFile(join(/*turbopackIgnore: true*/ dir, folder, file));
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === "ENOENT") {
-        throw new StorageError("not-found", `No thumbnail ${JSON.stringify(photo)} in ${JSON.stringify(name)}`);
+        throw new StorageError("not-found", `No ${folder} file ${JSON.stringify(photo)} in ${JSON.stringify(name)}`);
       }
       throw error;
+    }
+  }
+
+  /** A photo's thumbnail (M26); `not-found` when the project or the thumbnail doesn't exist. */
+  async function readThumbnail(name: string, photo: string): Promise<Uint8Array> {
+    return readPhotoFile(name, "thumbnails", photo);
+  }
+
+  /** A photo's original, as imported (M47, §2 Originals untouched); `not-found` when it doesn't exist. */
+  async function readSource(name: string, photo: string): Promise<Uint8Array> {
+    return readPhotoFile(name, "sources", photo);
+  }
+
+  /**
+   * Saves an exported collage in `exports/` under `file` (M49). Earlier exports are kept: when the
+   * name is taken (two exports in the same minute), `_2`, `_3`, … goes before the extension.
+   * Returns the file name written.
+   */
+  async function saveExport(name: string, file: string, bytes: Uint8Array): Promise<string> {
+    photoName(file);
+    const dir = join(/*turbopackIgnore: true*/ await existingProject(name), "exports");
+    await mkdir(dir, { recursive: true });
+    const dot = file.lastIndexOf(".");
+    const [base, ext] = dot > 0 ? [file.slice(0, dot), file.slice(dot)] : [file, ""];
+    for (let n = 1; ; n++) {
+      const candidate = n === 1 ? file : `${base}_${n}${ext}`;
+      try {
+        await writeFile(join(/*turbopackIgnore: true*/ dir, candidate), bytes, { flag: "wx" });
+        return candidate;
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+      }
     }
   }
 
@@ -286,6 +317,8 @@ export function createStorage(root: string) {
     savePhoto,
     deletePhoto,
     readThumbnail,
+    readSource,
+    saveExport,
     readPresets,
     writePresets,
     addPreset,
