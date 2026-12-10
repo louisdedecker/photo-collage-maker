@@ -13,6 +13,7 @@ This file guides Claude Code when working in this repository.
 
 - ✅ Task 1: project set up (Next.js 16, App Router, `src/`, shadcn/ui, next-intl, Vitest, Playwright).
 - ✅ Task 2: all screens with placeholder content (home `/`, empty state `/?empty`, project `/projects/[name]`).
+- ✅ Task 3: layout tree, ratios, frames, crop % and source rectangle, seeded RNG (`src/lib/layout/`).
 - Next.js 16 has breaking changes: read `AGENTS.md` and the docs in `node_modules/next/dist/docs/` before using a framework API. `cacheComponents` is on.
 
 ## Commands

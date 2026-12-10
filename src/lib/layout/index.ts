@@ -1,6 +1,10 @@
 /**
  * Layout engine: pure functions, no UI and no file access.
  * Recursive split of the canvas, see docs/layout-algorithm.md.
- * Implemented in Tasks 3–6.
  */
-export {};
+export type { Branch, Frame, Layout, Leaf, Photo, Ratios, Rect, Split, Tree } from "./types";
+export { isLeaf } from "./types";
+export { photoRatios, treeRatio } from "./tree";
+export { computeFrames } from "./frames";
+export { clampCrop, cropPercent, cropPercents, frameRatio, sourceRect, type SourceRect } from "./crop";
+export { createRandom, type Random } from "./random";

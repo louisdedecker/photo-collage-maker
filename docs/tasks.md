@@ -38,15 +38,15 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 
 ### Task 3: Layout tree, ratios and frames
 - Spec: M32, M33, M41, §2 Proportions first, §2 Preview = export, [layout-algorithm.md](layout-algorithm.md) §1, §2, §4, §7
-- 🔲 Types in `src/lib/layout/`: photo (id, width, height), tree (leaf or side-by-side / stacked branch), frame (x, y, w, h as canvas fractions, cropX, cropY), layout (tree + frames), matching `layout.json` §7
-- 🔲 Tree ratio: side-by-side = sum, stacked = 1 ÷ sum of 1/ratio
-- 🔲 Tree → frames: fit the tree to the canvas ratio (squeeze), frames fill the canvas exactly with no gaps; default crop centred (0.5, 0.5)
-- 🔲 Crop % per photo (how much of the photo is cut away to fill its frame)
-- 🔲 Source rectangle: given a photo's size, its frame and cropX / cropY, the part of the photo to draw; cropX / cropY clamped so the frame is always fully covered (shared by preview, crop mode and export)
-- 🔲 Seeded random number generator
-- 🔲 Tests: ratios of known trees, frames sum to the full canvas with no overlap, crop % for a known squeeze, source rectangle for centred and edge crops, clamping
+- ✅ Types in `src/lib/layout/`: photo (id, width, height), tree (leaf or side-by-side / stacked branch), frame (x, y, w, h as canvas fractions, cropX, cropY), layout (tree + frames), matching `layout.json` §7
+- ✅ Tree ratio: side-by-side = sum, stacked = 1 ÷ sum of 1/ratio
+- ✅ Tree → frames: fit the tree to the canvas ratio (squeeze), frames fill the canvas exactly with no gaps; default crop centred (0.5, 0.5)
+- ✅ Crop % per photo (how much of the photo is cut away to fill its frame)
+- ✅ Source rectangle: given a photo's size, its frame and cropX / cropY, the part of the photo to draw; cropX / cropY clamped so the frame is always fully covered (shared by preview, crop mode and export)
+- ✅ Seeded random number generator
+- ✅ Tests: ratios of known trees, frames sum to the full canvas with no overlap, crop % for a known squeeze, source rectangle for centred and edge crops, clamping
 - **STOP**:
-  - 🔲 run `npm test`: the layout tests pass and their names read as the rules above
+  - ✅ run `npm test`: the layout tests pass and their names read as the rules above
 
 ### Task 4: Guided random search (Auto-arrange core)
 - Spec: M31, M32, M33, M34, M35, M39, [layout-algorithm.md](layout-algorithm.md) §3, §8
