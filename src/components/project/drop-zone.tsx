@@ -64,7 +64,7 @@ export function DropZone({ big = false }: { big?: boolean }) {
       onDrop={handleDrop}
       data-over={over || undefined}
       className={cn(
-        "flex flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-input bg-background text-center text-muted-foreground transition-colors motion-reduce:transition-none data-[over]:border-primary data-[over]:bg-muted",
+        "flex flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-input bg-background text-center text-muted-foreground transition-colors motion-reduce:transition-none data-[over]:border-interaction data-[over]:bg-interaction/5",
         big ? "h-full max-h-[480px] w-full max-w-3xl p-8 text-sm" : "px-3 py-4 text-xs",
       )}
     >

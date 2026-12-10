@@ -18,7 +18,7 @@ type WorkAreaProps = {
  */
 export function WorkArea({ empty, ratio, tiles }: WorkAreaProps) {
   return (
-    <section className="relative flex min-w-0 flex-1 items-center justify-center overflow-hidden bg-white">
+    <section className="relative flex min-w-0 flex-1 items-center justify-center overflow-hidden bg-background">
       {empty ? (
         <>
           <div className="flex size-full items-center justify-center p-10">

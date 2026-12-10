@@ -19,7 +19,7 @@ export function LowResolutionBadge({ dpi, className }: { dpi: number; className?
       data-testid="low-resolution"
       data-dpi={dpi}
       className={cn(
-        "flex size-5 items-center justify-center rounded-sm bg-amber-400 text-amber-950 shadow-sm",
+        "flex size-5 items-center justify-center rounded-sm bg-warning text-warning-foreground shadow-sm",
         className,
       )}
     >

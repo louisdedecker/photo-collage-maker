@@ -66,7 +66,7 @@ export function ThumbnailGrid({ photos, placed, lowResolution }: ThumbnailGridPr
             aria-label={t("removePhoto", { name: photo })}
             disabled={removing !== null}
             onClick={() => askRemove(photo)}
-            className="absolute top-1 right-1 flex size-5 items-center justify-center rounded-full bg-black/70 text-white opacity-0 outline-none transition-opacity group-hover:opacity-100 hover:bg-black focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none [@media(hover:none)]:opacity-100"
+            className="absolute top-1 right-1 flex size-5 items-center justify-center rounded-full bg-black/70 text-white opacity-0 outline-none transition-opacity group-hover:opacity-100 hover:bg-destructive focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none [@media(hover:none)]:opacity-100"
           >
             <XIcon aria-hidden className="size-3.5" />
           </button>

@@ -47,7 +47,7 @@ export function LeftPane({ settings, choices, presets, photos, placed, lowResolu
   }
 
   return (
-    <aside className="flex w-[280px] shrink-0 flex-col gap-3 overflow-y-auto border-r bg-[#fafafa] p-3">
+    <aside className="flex w-[280px] shrink-0 flex-col gap-3 overflow-y-auto border-r bg-panel p-3">
       <Collapsible open={open} onOpenChange={setOpen}>
         <CollapsibleTrigger className="group flex w-full items-center gap-1 rounded-md py-1 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
           <ChevronRightIcon

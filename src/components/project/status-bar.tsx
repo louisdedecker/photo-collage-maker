@@ -14,7 +14,7 @@ export function StatusBar({ lastExport }: { lastExport: string | null }) {
   const last = exported ?? lastExport;
 
   return (
-    <footer role="status" className="flex min-h-[25px] gap-3 border-t bg-[#fafafa] px-3 py-1 text-xs text-muted-foreground">
+    <footer role="status" className="flex min-h-[25px] gap-3 border-t bg-panel px-3 py-1 text-xs text-muted-foreground">
       <span>{save === "saving" ? t("saving") : save === "saved" ? t("saved") : null}</span>
       {last ? (
         <span data-testid="last-export" className="ml-auto truncate">

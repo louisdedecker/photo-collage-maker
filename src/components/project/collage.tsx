@@ -275,7 +275,7 @@ function CollageTile({ tile, glide, dragging, cropMode, locked }: CollageTilePro
           style={imageStyle}
         />
       )}
-      <div className={cn("absolute inset-0 overflow-hidden", cropMode && "shadow-[0_0_0_2px_white,0_2px_12px_rgba(0,0,0,0.35)]")}>
+      <div className={cn("absolute inset-0 overflow-hidden", cropMode && "shadow-[0_0_0_2px_var(--interaction),0_2px_12px_rgba(0,0,0,0.35)]")}>
         {/* Thumbnails are already ~800 px: no image optimisation needed. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
@@ -293,7 +293,7 @@ function CollageTile({ tile, glide, dragging, cropMode, locked }: CollageTilePro
           {overCrop !== undefined && (
             <span
               data-testid="over-crop"
-              className="flex items-center gap-1 rounded-sm bg-amber-400 px-1.5 py-0.5 text-xs font-medium text-amber-950 tabular-nums shadow-sm"
+              className="flex items-center gap-1 rounded-sm bg-warning px-1.5 py-0.5 text-xs font-medium text-warning-foreground tabular-nums shadow-sm"
             >
               <TriangleAlertIcon aria-hidden className="size-3.5" />
               {t("overCrop", { crop: overCrop })}
@@ -308,7 +308,7 @@ function CollageTile({ tile, glide, dragging, cropMode, locked }: CollageTilePro
       {!cropMode && (hovered === id || dropTarget) && (
         <div
           aria-hidden
-          className={cn("absolute inset-0 bg-white/25 ring-3 ring-blue-500 ring-inset", dropTarget && "z-30")}
+          className={cn("absolute inset-0 bg-white/25 ring-3 ring-interaction ring-inset", dropTarget && "z-30")}
         />
       )}
     </div>

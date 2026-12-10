@@ -75,7 +75,7 @@ export function CanvasView({ ratio, tiles }: CanvasViewProps) {
             className={cn(
               "relative shrink-0 shadow-[0_1px_12px_rgba(0,0,0,0.06)]",
               cropping ? "overflow-visible" : "overflow-hidden",
-              tiles ? "bg-white" : "bg-muted",
+              tiles ? "bg-background" : "bg-muted",
             )}
             // Fit: the largest size at the project ratio inside the area minus the margin; times the zoom.
             style={{
