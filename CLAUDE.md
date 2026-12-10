@@ -11,7 +11,26 @@ This file guides Claude Code when working in this repository.
 
 ## Status
 
-- No code yet.
+- ✅ Task 1: project set up (Next.js 16, App Router, `src/`, shadcn/ui, next-intl, Vitest, Playwright).
+- Next.js 16 has breaking changes: read `AGENTS.md` and the docs in `node_modules/next/dist/docs/` before using a framework API. `cacheComponents` is on.
+
+## Commands
+
+- `npm run dev`: dev server on http://localhost:3000
+- `npm test`: Vitest unit tests (`src/**/*.test.ts`)
+- `npm run e2e`: Playwright end-to-end tests (`e2e/`, starts its own dev server on port 3100)
+- `npm run typecheck`: route types + `tsc --noEmit`
+- `npm run lint`: ESLint
+- `npm run build`: production build
+
+## Architecture
+
+- `src/lib/config.ts`: settings from `.env` (`PROJECTS_DIR`, `MAX_PHOTOS`), with defaults. Copy `.env.example` to `.env`.
+- `src/lib/storage/`: all file access, rooted at `PROJECTS_DIR`. Nothing else touches the disk.
+- `src/lib/layout/`: pure layout engine, no UI, no file access.
+- `src/lib/images/`: sharp / heic-convert (thumbnails, HEIC, export).
+- `src/i18n/request.ts` + `messages/en.json`: every UI text goes through next-intl.
+- `src/components/ui/`: shadcn/ui components (Base UI primitives).
 
 # Md files styling
 - if an item has some sort of status (todo/done), use emoji's 🔲,✅

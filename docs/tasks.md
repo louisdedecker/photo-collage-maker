@@ -6,14 +6,14 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 
 ### Task 1: Create the project
 - Spec: §2 Principles, M53, [tech_stack.md](tech_stack.md)
-- 🔲 Next.js app (TypeScript, App Router, `src/`) created with `npx create-next-app@latest`, npm as package manager
-- 🔲 Tailwind CSS + shadcn/ui initialised (`npx shadcn@latest init`), lucide-react installed, Geist Sans / Geist Mono wired in the root layout
-- 🔲 Libraries installed: next-intl, sharp, heic-convert, zod, zustand, @dnd-kit/core
-- 🔲 next-intl set up with `/messages/en.json` (English only); a first text on the start page comes from it
-- 🔲 Vitest set up (`npm test`), with one sample test; Playwright set up (`npm run e2e`), with one test that opens the start page
-- 🔲 ESLint passes (`npm run lint`)
-- 🔲 `.env.example` with `PROJECTS_DIR=./projects` and `MAX_PHOTOS=100`; a config module reads them (with defaults); `projects/` in `.gitignore`
-- 🔲 Empty modules for the architecture: `src/lib/storage/` (all file access), `src/lib/layout/` (pure layout engine, no UI, no file access), `src/lib/images/` (sharp: thumbnails, HEIC, export), `src/lib/config.ts`
+- ✅ Next.js app (TypeScript, App Router, `src/`) created with `npx create-next-app@latest`, npm as package manager
+- ✅ Tailwind CSS + shadcn/ui initialised (`npx shadcn@latest init`), lucide-react installed, Geist Sans / Geist Mono wired in the root layout
+- ✅ Libraries installed: next-intl, sharp, heic-convert, zod, zustand, @dnd-kit/core
+- ✅ next-intl set up with `/messages/en.json` (English only); a first text on the start page comes from it
+- ✅ Vitest set up (`npm test`), with one sample test; Playwright set up (`npm run e2e`), with one test that opens the start page
+- ✅ ESLint passes (`npm run lint`)
+- ✅ `.env.example` with `PROJECTS_DIR=./projects` and `MAX_PHOTOS=100`; a config module reads them (with defaults); `projects/` in `.gitignore`
+- ✅ Empty modules for the architecture: `src/lib/storage/` (all file access), `src/lib/layout/` (pure layout engine, no UI, no file access), `src/lib/images/` (sharp: thumbnails, HEIC, export), `src/lib/config.ts`
 - **STOP**:
   - run `npm run dev`, open http://localhost:3000: a page shows a text from `en.json`
   - run `npm test` and `npm run e2e`: both pass
