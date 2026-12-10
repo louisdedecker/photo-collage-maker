@@ -38,7 +38,7 @@ See [tech_stack.md](tech_stack.md).
   - the export is only the collage itself: no margin, no border, edge to edge
   - format: JPG, quality 95, sRGB, DPI written into the file
   - spacing: no gap between photos, frames touch
-- UI language: English only for now (see Technical features: i18n)
+- UI language: English, French, Dutch; the user picks one in the footer (see Technical features: i18n)
 - photo formats
   - accepted: JPG, PNG, WebP, HEIC
   - HEIC is converted to JPG (quality 95) on import; the JPG is what's stored in /sources/ (sharp's standard build can't read HEIC, so use a converter such as heic-convert)
@@ -112,9 +112,10 @@ See [tech_stack.md](tech_stack.md).
 # Technical features
 - i18n: all interface text goes through translation files, never written directly in components
   - library: [next-intl](https://next-intl.dev/) (made for the Next.js App Router)
-  - one file per language, e.g. /messages/en.json; only English for now
+  - one file per language: /messages/en.json, fr.json, nl.json
   - numbers and units (cm, px, dpi) formatted through the i18n library too
-  - later: user selects the language (see Future features)
+  - the user selects the language in a footer at the bottom of every screen, next to the app version; before that, the browser's language (French or Dutch, else English)
+- app version: shown in the footer (e.g. v0.1.42), from package.json; every commit raises the patch number
 
 # UX details
 - Proposals from Claude, validated by the user.
@@ -122,7 +123,7 @@ See [tech_stack.md](tech_stack.md).
 ## Home screen
 ```
 ┌──────────────────────────────────────────┐
-│  Photo Collage Maker      [+ New project] │
+│  Photo Collage Maker      [+ New collage] │
 ├──────────────────────────────────────────┤
 │  Summer 2026                          ⋯   │
 │  Grandma 80                           ⋯   │
@@ -130,7 +131,7 @@ See [tech_stack.md](tech_stack.md).
 └──────────────────────────────────────────┘
 ```
 - list of the folders in /projects/, names only (no thumbnails), most recently modified first; click to open.
-- "New project" opens the settings form: name, size (px or cm), DPI, preset picker.
+- "New collage" opens the settings form: name, size (px or cm), DPI, preset picker.
 - per project (menu "⋯"): rename, delete (with confirmation).
 - saved presets live in one shared file, /projects/presets.json, available to every project.
 

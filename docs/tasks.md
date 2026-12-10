@@ -425,3 +425,39 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
   - ✅ (E2E: e2e/collage.spec.ts) open a project with 10 photos in the library and none in the collage: the top bar shows "… · 0 photos used"; click [Add all photos]: "… · 10 photos used"
   - ✅ (E2E: e2e/collage.spec.ts) click × on a photo in the collage: "… · 9 photos used"; double-click its thumbnail: "… · 10 photos used"
 - ⏱️ Agent time: 2 min
+
+## Feature: Footer, version and languages
+
+### Task 32: "New collage" button
+- Spec: M2, M54, §Home screen
+- 🔲 The home screen's top button and the empty-state button read "+ New collage", the dialog's title reads "New collage" (`messages/en.json`); "Projects", "No projects yet" and the other texts stay
+- 🔲 E2E tests that look for "New project" updated (`e2e/home.spec.ts` and the others)
+- **STOP**:
+  - 🔲 open the home screen: the top button reads [+ New collage]; click it: the dialog is titled "New collage"; create a project: it opens as before
+  - 🔲 with no projects: "No projects yet" and [+ New collage]
+
+### Task 33: App version in the footer
+- Spec: M67, §Home screen, §Project screen
+- 🔲 Git pre-commit hook `.githooks/pre-commit` (no new library): raises the patch number in `package.json` and `package-lock.json` (`npm version patch --no-git-tag-version`) and stages both, so every commit, manual ones included, carries a new version
+- 🔲 `npm install` turns the hook on (`"prepare": "git config core.hooksPath .githooks"` in `package.json`); turned on in this clone too
+- 🔲 `implement-task` and `implement-tasks` skills (`.claude/skills/`) and `docs/project_methodology.md`: the hook raises the version at each commit, never bump it by hand, `package.json` / `package-lock.json` in the commit are expected
+- 🔲 Footer component shared by both screens: the version "v0.1.42" from `package.json`, in Geist Mono (S2), through next-intl
+- 🔲 Home screen: a footer bar at the bottom with the version at the right; project screen: the version at the right of the status bar, after "Saved · last export"
+- **STOP**:
+  - 🔲 make a commit (any change): `package.json`'s version went up by one, in that same commit
+  - 🔲 open the home screen and a project: the footer shows the same version as `package.json`
+  - 🔲 run `npm run build`: it passes, and `npm start` shows the version in the footer
+
+### Task 34: Language selection (en / fr / nl)
+- Spec: M53, M66, §2 Translatable interface, §5 Data
+- 🔲 `messages/fr.json` and `messages/nl.json` with every key of `en.json`, plurals included; unit test: the three files have the same keys and the same placeholders (`{count}`, …)
+- 🔲 Pick the language (pure function, test first): the `locale` cookie when it holds `en`, `fr` or `nl`; else the browser's `Accept-Language` (first of French or Dutch, by its order and weights); else English
+- 🔲 `src/i18n/request.ts` reads the cookie and the header and uses that function (check the Next.js docs in `node_modules/next/dist/docs/` for `cookies()` / `headers()` with `cacheComponents`); `<html lang>` follows the language
+- 🔲 Language dropdown in the footer next to the version (Task 33), on both screens: "English", "Français", "Nederlands"; picking one saves the `locale` cookie (server action, ~1 year) and refreshes the page in place: the collage, the selection, the open Settings section and any open dialog stay
+- 🔲 Numbers and units shown through next-intl follow the language (e.g. "64 × 48 cm", decimals with a comma in French and Dutch); the size and DPI inputs keep working as today
+- 🔲 E2E test `e2e/language.spec.ts`: pick "Français" on the home screen → French texts, still French after a reload and in a project; a browser in Dutch (Playwright `locale: "nl-BE"`) without the cookie → Dutch at the first visit
+- **STOP**:
+  - 🔲 on the home screen, pick "Français" in the footer: every text is in French, e.g. [+ Nouveau collage]; reload: still French
+  - 🔲 open a project with a collage, open Settings, pick "Nederlands": every text is in Dutch, the collage and the open Settings section stay as they were
+  - 🔲 read through the French and Dutch texts on both screens and in the dialogs (import, rename, delete, ratio, export toast): nothing left in English, nothing that reads oddly
+  - 🔲 clear the cookie, set the browser's language to French: the app opens in French; to German: in English

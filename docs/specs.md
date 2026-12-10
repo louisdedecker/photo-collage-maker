@@ -25,7 +25,7 @@ Source: [briefing.md](briefing.md), plus the answers given during step 2 (marked
 - **Runs locally, stays hostable**: nothing may depend on the app running on the user's own machine (e.g. no "open in Finder").
 - **Autosave**: every change is saved immediately. There is no Save button.
 - **Limits in configuration**: the max number of photos per project (100) and the max size of one photo (10 MB) are set in the environment configuration, not in the code.
-- **Translatable interface**: English only for now, but every interface text, number and unit (cm, px, dpi) goes through translation files, never written directly in the interface.
+- **Translatable interface**: English, French and Dutch; every interface text, number and unit (cm, px, dpi) goes through translation files, never written directly in the interface. *(answer)*
 - **Quiet tool**: minimalist light theme, neutral greys, the photos are the only colourful part (see Design in the briefing).
 
 ## 3. Requirements
@@ -35,7 +35,7 @@ Source: [briefing.md](briefing.md), plus the answers given during step 2 (marked
 | # | Feature | Details |
 |---|---|---|
 | M1 | Project list | Home screen lists the project folders in `/projects/`, names only, most recently modified first. Click opens the project. |
-| M2 | New project | "New project" opens the settings form (name, size, unit, DPI, preset picker); saving creates the project folder with `settings.json` and empty `sources/`, `thumbnails/`, `exports/`. |
+| M2 | New project | The [+ New collage] button opens the settings form (name, size, unit, DPI, preset picker) in a dialog titled "New collage"; saving creates the project folder with `settings.json` and empty `sources/`, `thumbnails/`, `exports/`. |
 | M3 | Project name rules | Name is required, unique among projects, and may not contain `/ \ : * ? " < > \|`; otherwise a message explains why. *(answer)* |
 | M4 | Rename project | From the "⋯" menu; renames the project folder, same rules as M3. *(answer)* |
 | M6 | Delete project | From the "⋯" menu, after a confirmation; removes the project folder. |
@@ -90,8 +90,8 @@ Source: [briefing.md](briefing.md), plus the answers given during step 2 (marked
 | M50 | Export progress | The Export button turns into a progress bar. When the export is done, the button is back to [Export] and a toast (bottom-right, ~10 s) shows "Exported exported_2026-12-10_14-32.jpg" once, with a [Download] button that downloads the file through the browser. *(answer)* |
 | M51 | Last export | The status bar shows the last export's file name. |
 | M52 | Export disabled | Export is unavailable while the project has no layout. |
-| M53 | English UI via translations | All interface texts, numbers and units come from the English translation file. |
-| M54 | Empty home screen | With no projects, the home screen shows "No projects yet" and a [+ New project] button. *(answer)* |
+| M53 | UI via translations | All interface texts, numbers and units come from the translation file of the chosen language (M66): `messages/en.json`, `fr.json`, `nl.json`. *(answer)* |
+| M54 | Empty home screen | With no projects, the home screen shows "No projects yet" and a [+ New collage] button. *(answer)* |
 | M55 | Layout systems | Rearrange uses the project's layout system: "Pinwheel" (default) or "Slicing". Both meet M32–M35 and M39. The layout records which system made it; swaps, adds and removes (M36–M38) use that same system. *(answer)* |
 | M56 | Pinwheel layout | The canvas is first split into five interlocking blocks (a pinwheel), each laid out like the slicing layout, so no straight line runs across the whole canvas. If no pinwheel fits the photos (e.g. fewer than 5 photos) or it gives a worse layout, the slicing layout is used for that arrange. *(answer)* |
 | M57 | Slicing layout | The canvas is split in two again and again (side by side or stacked) until each photo has its frame. The first cut runs across the whole canvas. *(answer)* |
@@ -102,6 +102,8 @@ Source: [briefing.md](briefing.md), plus the answers given during step 2 (marked
 | M63 | Add all photos | While the collage is empty and the library has photos, the work area shows an empty canvas at the project ratio with an [Add all photos] button in its middle; it builds a layout with every photo of the library, the same way as Rearrange (M31). *(answer)* |
 | M64 | Add one photo | Double-clicking a thumbnail that isn't in the collage, or dragging it from the left pane onto the work area, adds that photo to the collage (M38). The photo goes where it fits best, not where it was dropped. Double-click adds only the photo clicked, even when several are selected. With an empty collage the photo starts a new layout. A thumbnail already in the collage can't be added again. *(answer)* |
 | M65 | Select several photos | In the source pane, a click selects one thumbnail, Cmd-click adds or takes one out of the selection, Shift-click selects the range from the last clicked one; selected thumbnails are outlined in blue. Dragging a selected thumbnail onto the work area adds every selected photo that isn't in the collage yet (M38). Escape or a click on empty space in the pane clears the selection. *(answer)* |
+| M66 | Language | A footer at the bottom of every screen has a language dropdown: "English", "Français", "Nederlands" (each name in its own language). Picking one switches every text on the screen at once, without losing the work on it, and is remembered in a cookie for the next visits. Before any pick, the browser's language decides: French or Dutch → that language, anything else → English. The page's `lang` attribute follows the language. *(answer)* |
+| M67 | App version | The footer shows the app's version, e.g. "v0.1.42", read from `package.json`. Every commit raises the patch number by one (a git pre-commit hook), so the version tells which build is running. *(answer)* |
 
 ### Should
 
@@ -118,21 +120,25 @@ Source: [briefing.md](briefing.md), plus the answers given during step 2 (marked
 
 ```
 ┌──────────────────────────────────────────┐
-│  Photo Collage Maker      [+ New project]│
+│  Photo Collage Maker      [+ New collage]│
 ├──────────────────────────────────────────┤
 │  Summer 2026                          ⋯  │
 │  Grandma 80                           ⋯  │
 │  ...                                     │
+├──────────────────────────────────────────┤
+│                     v0.1.42  [English ▾] │
 └──────────────────────────────────────────┘
 
  no projects yet:
 ┌──────────────────────────────────────────┐
-│  Photo Collage Maker      [+ New project]│
+│  Photo Collage Maker      [+ New collage]│
 ├──────────────────────────────────────────┤
 │                                          │
 │             No projects yet              │
-│             [+ New project]              │
+│             [+ New collage]              │
 │                                          │
+├──────────────────────────────────────────┤
+│                     v0.1.42  [English ▾] │
 └──────────────────────────────────────────┘
 ```
 
@@ -141,25 +147,27 @@ Source: [briefing.md](briefing.md), plus the answers given during step 2 (marked
 - Title "Photo Collage Maker".
 - List of projects (names only), most recently modified first (M1).
 - A "⋯" menu on each project row.
+- Footer: app version (M67) and language dropdown (M66), at the right.
 
 #### Actions
 
-- **[+ New project]** (click) → opens the settings form in "new project" mode (M2).
+- **[+ New collage]** (click) → opens the settings form in "new project" mode, in a dialog titled "New collage" (M2).
 - **Project name** (click) → opens the project screen (M1).
 - **⋯** (click) → opens the project menu:
   - **Rename** → asks for a new name, checked with the name rules; renames the project folder (M3, M4).
   - **Delete** → confirmation dialog, then the project folder is removed (M6).
-- **[+ New project]** in the empty state (click) → same as the top button (M54).
+- **[+ New collage]** in the empty state (click) → same as the top button (M54).
+- **Language dropdown** in the footer (select) → switches the interface language and remembers it (M66).
 
 #### States and messages
 
-- No projects: centred "No projects yet" and [+ New project] (M54).
+- No projects: centred "No projects yet" and [+ New collage] (M54).
 - Rename errors: empty name, name already used, forbidden characters `/ \ : * ? " < > |` (M3).
 - Delete confirmation: asks to confirm deleting the project and its photos (M6).
 
 ### Settings form
 
-Used in two places: "New project" (as a dialog) and the "Settings" section of the project screen's left pane.
+Used in two places: "New collage" (as a dialog) and the "Settings" section of the project screen's left pane.
 
 ```
 ┌───────────────────────────────────────┐
@@ -222,7 +230,7 @@ Used in two places: "New project" (as a dialog) and the "Settings" section of th
 │ [▢][▢] ⚠           │                                          [−] 100% [+] [Fit]   │
 │   (scrolls)        │                                                               │
 ├────────────────────┴───────────────────────────────────────────────────────────────┤
-│ Saved · last export: exported_2026-12-10_14-32.jpg                                 │
+│ Saved · last export: exported_2026-12-10_14-32.jpg              v0.1.42  [English ▾] │
 └────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -235,7 +243,7 @@ Used in two places: "New project" (as a dialog) and the "Settings" section of th
   - Drop zone "Drop photos here" (M15).
   - Thumbnail grid of all photos (the library), scrollable (M26); photos in the collage greyed out (M60); selected ones outlined in blue (M65); ⚠ on low-resolution photos (M44).
 - **Work area** (right): the collage drawn from thumbnails, centred, white background, soft shadow, fit to screen (M42); with an empty collage, an empty canvas with [Add all photos] (M63). Zoom controls bottom right (M43).
-- **Status bar**: "Saved" indicator (M46) and the last export file name (M51).
+- **Status bar** (the screen's footer): "Saved" indicator (M46) and the last export file name (M51) at the left; app version (M67) and language dropdown (M66) at the right.
 
 #### Actions
 
@@ -254,6 +262,8 @@ Used in two places: "New project" (as a dialog) and the "Settings" section of th
   - **Thumbnail** (double-click) → adds that photo to the collage, only that one (M64).
   - **Thumbnail** (drag onto the work area) → adds that photo, or the whole selection when it is selected (M64, M65).
   - **Escape** or **click on empty space** in the pane → clears the selection (M65).
+- Status bar:
+  - **Language dropdown** (select) → switches the interface language and remembers it; the collage, selection and open dialogs stay (M66).
 - Work area:
   - **Big drop zone** (empty project; drop or click) → same as the left-pane drop zone (M15, M16).
   - **Photo** (hover) → shows × on it (M62).
@@ -305,6 +315,7 @@ All data lives under `/projects/`:
   - `thumbnails/`: one preview per photo, ~800 px on the long side. The browser only loads these.
   - `exports/`: `exported_[date]_[time].jpg` files.
 - The layout before the last Rearrange (for Undo rearrange): in memory only, not stored.
+- The chosen language: a `locale` cookie in the browser (`en`, `fr` or `nl`), not in the project files (M66).
 
 ## 6. Limits and edge cases
 
@@ -358,5 +369,8 @@ All data lives under `/projects/`:
 - ✅ Drop over the limit → the whole drop is refused (M24).
 - ✅ Same-ratio size or DPI change → layout kept, no dialog (M14b).
 - ✅ Duplicate project → dropped, not in the app.
+- ✅ Language selection (2026-12-11) → English, French, Dutch, picked in a footer on every screen; browser language until the user picks one; remembered in a cookie (M53, M66).
+- ✅ App version (2026-12-11) → shown in the footer, patch number raised by a git pre-commit hook at every commit, manual commits included (M67).
+- ✅ "New project" button (2026-12-11) → reads [+ New collage], the dialog is titled "New collage"; "Projects", "No projects yet" and the other texts stay (M2, M54).
 - ✅ Home screen with no projects → "No projects yet" + [+ New project] (M54).
 - ✅ Pinwheel block against the first full-canvas cut → the line is visible in the prototype: Pinwheel layout (default) with the slicing layout as fallback, and Slicing selectable per project (M55–M58, [layout-algorithm.md](layout-algorithm.md) §5, §9).

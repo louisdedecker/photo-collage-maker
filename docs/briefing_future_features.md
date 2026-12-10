@@ -7,7 +7,6 @@
     - preview (browser) and export (sharp) must look the same.
 - bleed: optional "bleed (mm)" setting for print services that trim the edges. The layout fills the canvas plus the bleed, and the work area shows the trim line.
 - export format chosen by the user (e.g. JPG, PNG, TIFF) and quality.
-- language selection: the user picks the interface language (e.g. English, French). Translations are already in place thanks to i18n (see Technical features).
 - authentication
   - simple version
 - full undo / redo for swaps and crop adjustments (the first version only has a one-step "Undo rearrange").
