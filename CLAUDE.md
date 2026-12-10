@@ -30,6 +30,7 @@ This file guides Claude Code when working in this repository.
 - ✅ Task 16: undo rearrange: `rearrangeProject` returns the layout it replaced, the project store keeps it in memory (`undoRearrange`, `clearUndo` for any other change), `undoRearrangeProject` / `restoreLayout` save it back; [Undo rearrange] and Cmd+Z (`undo-rearrange-button.tsx`).
 - ✅ Task 17: remove a photo: hover highlights its frame, × with confirmation, `removeProjectPhoto` (`src/lib/arrange/`) deletes the files (`storage.deletePhoto`) and closes the gap with a local rebuild; server action in `src/app/actions/photos.ts`.
 - ✅ Task 18: photos imported into an arranged project are placed by a local rebuild, an overwritten photo keeps its place (`replacePhoto`; `placeImported` in `src/lib/arrange/`, called by the import route).
+- ✅ Task 19: swap photos: dnd-kit drag (mouse or keyboard) in `collage.tsx`, blue outline on the target; the store's `swap` shows the two exchanged at once (`swap-tiles.ts`) and frames glide (`animateFrames`); `swapProjectPhotos` (`src/lib/arrange/`) rebuilds and saves; server action `swapPhotos` in `src/app/actions/photos.ts`; E2E in `e2e/swap.spec.ts`.
 - Next.js 16 has breaking changes: read `AGENTS.md` and the docs in `node_modules/next/dist/docs/` before using a framework API. `cacheComponents` is on.
 
 ## Commands

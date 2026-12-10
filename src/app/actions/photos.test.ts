@@ -56,3 +56,30 @@ describe("removePhoto (M28)", () => {
     await expect(actions.removePhoto("Trip", null as unknown as string)).rejects.toThrow();
   });
 });
+
+describe("swapPhotos (M36)", () => {
+  it("swaps the two photos with a local rebuild, saves and refreshes the page", async () => {
+    const storage = createStorage(root);
+    const { rearrange } = await import("@/lib/arrange");
+    const before = (await rearrange(storage, "Trip", 1))!;
+    expect(await actions.swapPhotos("Trip", "IMG_1.jpg", "IMG_6.jpg")).toBe(true);
+    const after = (await storage.readLayout("Trip"))!;
+    expect(after).not.toEqual(before);
+    expect(Object.keys(after.frames).sort()).toEqual(Object.keys(before.frames).sort());
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it("nothing to swap (no layout, same photo): false, no refresh", async () => {
+    expect(await actions.swapPhotos("Trip", "IMG_1.jpg", "IMG_2.jpg")).toBe(false);
+    const { rearrange } = await import("@/lib/arrange");
+    await rearrange(createStorage(root), "Trip", 1);
+    expect(await actions.swapPhotos("Trip", "IMG_1.jpg", "IMG_1.jpg")).toBe(false);
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("rejects input that isn't a string", async () => {
+    await expect(actions.swapPhotos(42 as unknown as string, "IMG_1.jpg", "IMG_2.jpg")).rejects.toThrow();
+    await expect(actions.swapPhotos("Trip", null as unknown as string, "IMG_2.jpg")).rejects.toThrow();
+    await expect(actions.swapPhotos("Trip", "IMG_1.jpg", {} as unknown as string)).rejects.toThrow();
+  });
+});

@@ -3,7 +3,7 @@
  * with its order setting (M55, M59), saved in `layout.json`. Server only: reads and writes through storage.
  * The layout is computed once and saved; the browser only draws its frames (docs/layout-algorithm.md §8).
  */
-import { addPhotos, getLayoutSystem, removePhoto, replacePhoto, type Layout, type Photo } from "@/lib/layout";
+import { addPhotos, getLayoutSystem, removePhoto, replacePhoto, swapPhotos, type Layout, type Photo } from "@/lib/layout";
 import type { Settings, Storage } from "@/lib/storage";
 
 /** Width ÷ height of the canvas; px or cm, the ratio is the same. */
@@ -53,6 +53,31 @@ export async function removeProjectPhoto(storage: Storage, project: string, phot
         : removePhoto(layout, photo, { photos: remaining, canvasRatio: canvasRatio(settings), seed }).layout;
   }
   await storage.deletePhoto(project, photo, next);
+}
+
+/**
+ * Swap (M36): photo `a` was dropped onto photo `b`. Each takes the other's place and keeps it;
+ * only the group around them is rebuilt, widening while a photo would be over-cropped (M37);
+ * saved. Returns the new layout, or null (nothing saved) when there is no layout, `a` is `b`, or
+ * either photo isn't placed in it.
+ */
+export async function swapProjectPhotos(
+  storage: Storage,
+  project: string,
+  a: string,
+  b: string,
+  seed: number,
+): Promise<Layout | null> {
+  const [settings, photos, layout] = await Promise.all([
+    storage.readSettings(project),
+    storage.readPhotos(project),
+    storage.readLayout(project),
+  ]);
+  if (!layout || a === b || !layout.frames[a] || !layout.frames[b]) return null;
+  const placed = photos.filter((p) => layout.frames[p.id]);
+  const { layout: next } = swapPhotos(layout, a, b, { photos: placed, canvasRatio: canvasRatio(settings), seed });
+  await storage.writeLayout(project, next);
+  return next;
 }
 
 /**

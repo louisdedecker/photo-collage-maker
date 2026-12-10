@@ -5,7 +5,7 @@
  * but every value from the client is checked.
  */
 import { refresh } from "next/cache";
-import { removeProjectPhoto } from "@/lib/arrange";
+import { removeProjectPhoto, swapProjectPhotos } from "@/lib/arrange";
 import { storage } from "@/lib/storage";
 
 /**
@@ -18,4 +18,19 @@ export async function removePhoto(name: string, photo: string): Promise<void> {
   const seed = Math.floor(Math.random() * 2 ** 31);
   await removeProjectPhoto(storage, name, photo, seed);
   refresh();
+}
+
+/**
+ * A photo dropped onto another in the collage (M36): the two swap places with a local rebuild
+ * (M37), saved. False (nothing saved) when there is nothing to swap: no layout, the same photo,
+ * or a photo not in the layout.
+ */
+export async function swapPhotos(name: string, a: string, b: string): Promise<boolean> {
+  if (typeof name !== "string") throw new TypeError("name must be a string");
+  if (typeof a !== "string" || typeof b !== "string") throw new TypeError("photos must be strings");
+  const seed = Math.floor(Math.random() * 2 ** 31);
+  const layout = await swapProjectPhotos(storage, name, a, b, seed);
+  if (!layout) return false;
+  refresh();
+  return true;
 }

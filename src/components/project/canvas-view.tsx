@@ -73,7 +73,7 @@ export function CanvasView({ ratio, tiles }: CanvasViewProps) {
               width: `calc(min(100cqw - 2 * ${MARGIN}, ${ratio} * (100cqh - 2 * ${MARGIN})) * ${zoom})`,
             }}
           >
-            {tiles && <Collage tiles={tiles} />}
+            {tiles && <Collage tiles={tiles} ratio={ratio} />}
           </div>
         </div>
       </div>

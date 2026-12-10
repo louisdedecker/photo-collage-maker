@@ -3,9 +3,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { Frame, Layout } from "@/lib/layout";
+import { swapPhotos, type Frame, type Layout } from "@/lib/layout";
 import { createStorage, type Settings, type Storage } from "@/lib/storage";
-import { placeImported, rearrange, removeProjectPhoto, restoreLayout } from ".";
+import { placeImported, rearrange, removeProjectPhoto, restoreLayout, swapProjectPhotos } from ".";
 
 let root: string;
 let storage: Storage;
@@ -145,6 +145,42 @@ describe("removeProjectPhoto (M28, M37)", () => {
     const layout = await rearrange(storage, "Trip", 1);
     await expect(removeProjectPhoto(storage, "Trip", "IMG_9.jpg", 1)).rejects.toMatchObject({ kind: "not-found" });
     expect(await storage.readLayout("Trip")).toEqual(layout);
+  });
+});
+
+describe("swapProjectPhotos (M36, M37)", () => {
+  it("swaps with the layout's own local rebuild (pinned photos) and saves it: most frames don't move", async () => {
+    await project(40);
+    const before = (await rearrange(storage, "Trip", 1))!;
+    const photos = await storage.readPhotos("Trip");
+    // IMG_3 is a portrait, IMG_20 a landscape.
+    const after = (await swapProjectPhotos(storage, "Trip", "IMG_3.jpg", "IMG_20.jpg", 2))!;
+    expect(after).toEqual(
+      swapPhotos(before, "IMG_3.jpg", "IMG_20.jpg", { photos, canvasRatio: 64 / 48, seed: 2 }).layout,
+    );
+    expect(await storage.readLayout("Trip")).toEqual(after);
+    expect(after.frames["IMG_3.jpg"]).not.toEqual(before.frames["IMG_3.jpg"]);
+    expect(Object.keys(after.frames).sort()).toEqual(Object.keys(before.frames).sort());
+    const area = Object.values(after.frames).reduce((sum, f) => sum + f.w * f.h, 0);
+    expect(area).toBeCloseTo(1, 6);
+    const unmoved = Object.keys(after.frames).filter((id) => isDeepStrictEqual(after.frames[id], before.frames[id]));
+    expect(unmoved.length).toBeGreaterThan(Object.keys(after.frames).length / 2);
+  });
+
+  it("a photo onto itself, or a photo not in the layout: nothing saved, null", async () => {
+    await project(5);
+    const layout = (await rearrange(storage, "Trip", 1))!;
+    await storage.savePhoto("Trip", { name: "IMG_9.jpg", source: bytes, thumbnail: bytes, width: 4000, height: 3000 });
+    expect(await swapProjectPhotos(storage, "Trip", "IMG_1.jpg", "IMG_1.jpg", 1)).toBeNull();
+    expect(await swapProjectPhotos(storage, "Trip", "IMG_1.jpg", "IMG_9.jpg", 1)).toBeNull();
+    expect(await swapProjectPhotos(storage, "Trip", "IMG_1.jpg", "nope.jpg", 1)).toBeNull();
+    expect(await storage.readLayout("Trip")).toEqual(layout);
+  });
+
+  it("without a layout: null, nothing saved", async () => {
+    await project(3);
+    expect(await swapProjectPhotos(storage, "Trip", "IMG_1.jpg", "IMG_2.jpg", 1)).toBeNull();
+    expect(await storage.readLayout("Trip")).toBeNull();
   });
 });
 

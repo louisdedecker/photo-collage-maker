@@ -417,3 +417,76 @@ describe("project store: hover and remove a photo (M27, M28)", () => {
     expect(store.getState().arrangeOffer).toEqual(["b.jpg"]);
   });
 });
+
+describe("project store: swap photos (M36)", () => {
+  it("Saving… then Saved, frames animate, undo rearrange ends (M45, M46)", async () => {
+    let finish!: (saved: boolean) => void;
+    const swapped: string[] = [];
+    const store = createProjectStore("P", {
+      rearrange: async () => ({ previous: { system: "slicing", frames: {}, data: null } }),
+      swap: (project, a, b) => {
+        swapped.push(`${project}/${a}/${b}`);
+        return new Promise<boolean>((resolve) => (finish = resolve));
+      },
+    });
+    await store.getState().rearrange();
+    expect(store.getState().animateFrames).toBe(false);
+    const running = store.getState().swap("a.jpg", "b.jpg");
+    expect(store.getState()).toMatchObject({ save: "saving", swapping: ["a.jpg", "b.jpg"], animateFrames: true });
+    finish(true);
+    expect(await running).toBe(true);
+    expect(swapped).toEqual(["P/a.jpg/b.jpg"]);
+    expect(store.getState()).toMatchObject({ save: "saved", swapping: null, canUndoRearrange: false, undoLayout: null });
+  });
+
+  it("a photo dropped on itself: nothing sent", async () => {
+    let sent = 0;
+    const store = createProjectStore("P", { swap: async () => (sent++, true) });
+    expect(await store.getState().swap("a.jpg", "a.jpg")).toBe(false);
+    expect(sent).toBe(0);
+    expect(store.getState().save).toBe("idle");
+  });
+
+  it("one swap at a time; none while a Rearrange runs", async () => {
+    let finish!: (saved: boolean) => void;
+    let sent = 0;
+    const store = createProjectStore("P", {
+      swap: () => (sent++, new Promise<boolean>((resolve) => (finish = resolve))),
+      rearrange: () => new Promise(() => {}),
+    });
+    const first = store.getState().swap("a.jpg", "b.jpg");
+    expect(await store.getState().swap("b.jpg", "c.jpg")).toBe(false);
+    finish(true);
+    await first;
+    void store.getState().rearrange();
+    expect(await store.getState().swap("a.jpg", "b.jpg")).toBe(false);
+    expect(sent).toBe(1);
+  });
+
+  it("nothing swapped on the server: the save status and the undo stay", async () => {
+    const store = createProjectStore("P", {
+      rearrange: async () => ({ previous: { system: "slicing", frames: {}, data: null } }),
+      swap: async () => false,
+    });
+    await store.getState().rearrange();
+    expect(await store.getState().swap("a.jpg", "b.jpg")).toBe(false);
+    expect(store.getState()).toMatchObject({ save: "saved", swapping: null, canUndoRearrange: true });
+  });
+
+  it("a failed swap is flagged, the save status goes back", async () => {
+    const store = createProjectStore("P", { swap: async () => Promise.reject(new Error("x")) });
+    expect(await store.getState().swap("a.jpg", "b.jpg")).toBe(false);
+    expect(store.getState()).toMatchObject({ save: "idle", swapping: null, swapFailed: true });
+  });
+
+  it("frames stop animating once another change redraws the collage (Rearrange)", async () => {
+    const store = createProjectStore("P", {
+      swap: async () => true,
+      rearrange: async () => ({ previous: null }),
+    });
+    await store.getState().swap("a.jpg", "b.jpg");
+    expect(store.getState().animateFrames).toBe(true);
+    await store.getState().rearrange();
+    expect(store.getState().animateFrames).toBe(false);
+  });
+});

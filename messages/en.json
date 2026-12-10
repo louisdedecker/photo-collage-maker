@@ -104,7 +104,16 @@
     "removeDescription": "The original and its thumbnail are deleted from the project, and the collage closes the gap. This can't be undone.",
     "removeConfirm": "Remove",
     "cancel": "Cancel",
-    "removeFailed": "The photo couldn't be removed. Try again."
+    "removeFailed": "The photo couldn't be removed. Try again.",
+    "photoRole": "movable photo",
+    "dragInstructions": "To swap a photo with another, press Space or Enter to pick it up, move it onto the other photo with the arrow keys, then press Space or Enter to drop it. Escape cancels.",
+    "dragStart": "Picked up {photo}.",
+    "dragOver": "{photo} is over {target}.",
+    "dragOverNone": "{photo} is not over another photo.",
+    "dragEnd": "{photo} swapped with {target}.",
+    "dragEndNone": "{photo} dropped, nothing swapped.",
+    "dragCancel": "Swap cancelled: {photo} is back in its place.",
+    "swapFailed": "The photos couldn't be swapped. Try again."
   },
   "Prototype": {
     "title": "Layout prototype",

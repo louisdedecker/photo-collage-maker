@@ -2,7 +2,7 @@
  * Client state of the project screen (Zustand), one store per open project: the photo import
  * (progress, last answer, duplicate questions, spec M15–M24), the offer to arrange and Rearrange
  * (M29–M31), the one-step undo of Rearrange (M45), the hovered photo and its removal (M27, M28),
- * and the "Saved" status (M46). The layout itself
+ * swapping two photos in the collage (M36), and the "Saved" status (M46). The layout itself
  * comes from the server (page props); the store only keeps the one from before the last Rearrange,
  * in memory, so closing or reloading the project drops it.
  */
@@ -13,7 +13,7 @@ import { storedName } from "@/lib/import/plan";
 import { uploadDrop } from "@/lib/import/upload";
 import type { Layout } from "@/lib/layout";
 import { rearrangeProject, undoRearrangeProject, type Rearranged } from "@/app/actions/arrange";
-import { removePhoto } from "@/app/actions/photos";
+import { removePhoto, swapPhotos } from "@/app/actions/photos";
 
 export type Upload = typeof uploadDrop;
 
@@ -26,7 +26,16 @@ export type UndoRearrange = (project: string, layout: Layout) => Promise<boolean
 /** Deletes a photo and takes it out of the layout (M28); throws when it fails. */
 export type RemovePhoto = (project: string, photo: string) => Promise<void>;
 
-export type ProjectStoreDeps = { upload: Upload; rearrange: Rearrange; undo: UndoRearrange; remove: RemovePhoto };
+/** Swaps two photos of the layout with a local rebuild (M36); false when nothing was swapped. */
+export type SwapPhotos = (project: string, a: string, b: string) => Promise<boolean>;
+
+export type ProjectStoreDeps = {
+  upload: Upload;
+  rearrange: Rearrange;
+  undo: UndoRearrange;
+  remove: RemovePhoto;
+  swap: SwapPhotos;
+};
 
 /** `total` is null until the server has planned the drop. */
 export type ImportProgress = { done: number; total: number | null };
@@ -93,6 +102,16 @@ export type ProjectState = {
   removeFailed: boolean;
   /** Confirmed: deletes the photo and takes it out of the layout, saved; true when done. Not undoable. */
   confirmRemove: () => Promise<boolean>;
+  /** The two photos of the running swap, dragged one first, or null: the collage shows them exchanged meanwhile. */
+  swapping: readonly [string, string] | null;
+  swapFailed: boolean;
+  /** Photo `a` dropped onto photo `b` (M36): the two swap places, saved; true when swapped. No undo. */
+  swap: (a: string, b: string) => Promise<boolean>;
+  /**
+   * Frames glide to their new places (M36): on from a swap until another change redraws the
+   * collage (Rearrange, undo, import, removal), so those land at once.
+   */
+  animateFrames: boolean;
 };
 
 export type ProjectStore = ReturnType<typeof createProjectStore>;
@@ -115,6 +134,7 @@ const DEFAULT_DEPS: ProjectStoreDeps = {
   rearrange: rearrangeProject,
   undo: undoRearrangeProject,
   remove: removePhoto,
+  swap: swapPhotos,
 };
 
 const NO_UNDO = { undoLayout: null, canUndoRearrange: false } as const;
@@ -131,7 +151,7 @@ export function createProjectStore(project: string, overrides: Partial<ProjectSt
     /** Sends files to the import route, with progress and the save status. */
     async function send(files: readonly PickedFile[], overwrite?: readonly string[]) {
       const before = get().save;
-      set({ importing: { done: 0, total: null }, importFailed: false, save: "saving" });
+      set({ importing: { done: 0, total: null }, importFailed: false, save: "saving", animateFrames: false });
       try {
         const result = await deps.upload(project, files, {
           overwrite,
@@ -164,6 +184,9 @@ export function createProjectStore(project: string, overrides: Partial<ProjectSt
       toRemove: null,
       removing: null,
       removeFailed: false,
+      swapping: null,
+      swapFailed: false,
+      animateFrames: false,
 
       async importFiles(files) {
         if (files.length === 0 || get().importing || get().duplicates.length > 0) return null;
@@ -215,7 +238,7 @@ export function createProjectStore(project: string, overrides: Partial<ProjectSt
       async rearrange() {
         if (get().rearranging) return false;
         const before = get().save;
-        set({ rearranging: true, rearrangeFailed: false, arrangeOffer: null, save: "saving" });
+        set({ rearranging: true, rearrangeFailed: false, arrangeOffer: null, save: "saving", animateFrames: false });
         try {
           const result = await deps.rearrange(project);
           if (!result) {
@@ -236,7 +259,7 @@ export function createProjectStore(project: string, overrides: Partial<ProjectSt
         if (!undoLayout || !canUndoRearrange || rearranging || importing) return false;
         const before = get().save;
         // Hidden at once: a second click or Cmd+Z can't send it twice.
-        set({ canUndoRearrange: false, undoFailed: false, save: "saving" });
+        set({ canUndoRearrange: false, undoFailed: false, save: "saving", animateFrames: false });
         try {
           const restored = await deps.undo(project, undoLayout);
           set({ ...NO_UNDO, save: restored ? "saved" : before });
@@ -268,7 +291,7 @@ export function createProjectStore(project: string, overrides: Partial<ProjectSt
         const { toRemove: photo, removing, importing, rearranging } = get();
         if (!photo || removing || importing || rearranging) return false;
         const before = get().save;
-        set({ toRemove: null, removing: photo, removeFailed: false, save: "saving" });
+        set({ toRemove: null, removing: photo, removeFailed: false, save: "saving", animateFrames: false });
         try {
           await deps.remove(project, photo);
           const offer = get().arrangeOffer?.filter((name) => name !== photo) ?? null;
@@ -282,6 +305,21 @@ export function createProjectStore(project: string, overrides: Partial<ProjectSt
           return true;
         } catch {
           set({ removing: null, removeFailed: true, save: before });
+          return false;
+        }
+      },
+
+      async swap(a, b) {
+        const { swapping, importing, rearranging, removing } = get();
+        if (a === b || swapping || importing || rearranging || removing) return false;
+        const before = get().save;
+        set({ swapping: [a, b], swapFailed: false, save: "saving", animateFrames: true });
+        try {
+          const swapped = await deps.swap(project, a, b);
+          set({ swapping: null, ...(swapped ? { save: "saved", ...NO_UNDO } : { save: before }) });
+          return swapped;
+        } catch {
+          set({ swapping: null, swapFailed: true, save: before });
           return false;
         }
       },

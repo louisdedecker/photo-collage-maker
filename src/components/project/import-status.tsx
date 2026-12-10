@@ -3,13 +3,14 @@
 import { useTranslations } from "next-intl";
 import { useProjectStore } from "./project-store-provider";
 
-/** Import progress "Importing 12 / 40…" (M22), the messages of the last import (M18, M24), a failed removal (M28). */
+/** Import progress "Importing 12 / 40…" (M22), the messages of the last import (M18, M24), a failed removal (M28) or swap (M36). */
 export function ImportStatus() {
   const t = useTranslations("Project");
   const importing = useProjectStore((s) => s.importing);
   const last = useProjectStore((s) => s.lastImport);
   const failed = useProjectStore((s) => s.importFailed);
   const removeFailed = useProjectStore((s) => s.removeFailed);
+  const swapFailed = useProjectStore((s) => s.swapFailed);
 
   if (importing) {
     const { done, total } = importing;
@@ -40,6 +41,7 @@ export function ImportStatus() {
   const messages: string[] = [];
   if (failed) messages.push(t("importFailed"));
   if (removeFailed) messages.push(t("removeFailed"));
+  if (swapFailed) messages.push(t("swapFailed"));
   if (last && !last.ok) messages.push(t("limit", { fit: last.fit, limit: last.limit, photos: last.photos }));
   if (last && last.skipped > 0) messages.push(t("skipped", { count: last.skipped }));
   if (messages.length === 0) return null;
