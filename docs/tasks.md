@@ -405,6 +405,7 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
   - ✅ (Playwright, not kept) delete every preset: the picker still opens and shows "Save current size as preset…" and "Restore default presets"
   - ✅ (Playwright, not kept) click "Restore default presets": "Puzzle landscape" and "Puzzle portrait" are back; click it again: no duplicates
   - ✅ (Playwright, not kept) click [+] next to the picker, enter "Small": it's in the list, in another project too
+- ⏱️ Agent time: 3 min
 
 ### Task 30: Photo size limit
 - Spec: M18b, §2 Limits in configuration
