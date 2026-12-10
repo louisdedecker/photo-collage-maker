@@ -168,7 +168,7 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - ✅ Task 13: the answer lists `duplicates` (`file`, stored `name`); for [Overwrite], send those files again with `overwrite` = the stored names (M23)
 - ✅ User: overwriting a photo that's already in the collage can change its shape → answered in M23c (local rebuild, photo keeps its place); work added to Task 18
 - **STOP**:
-  - 🔲 run `npm test`: import tests pass; open `projects/<test>/` from a test run and see the original, thumbnail and dimensions
+  - ✅ (Playwright, not kept) run `npm test`: import tests pass; open `projects/<test>/` from a test run and see the original, thumbnail and dimensions
 - ⏱️ Agent time: 6 min
 
 ### Task 12: Import from the browser
@@ -182,7 +182,7 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - **STOP**:
   - ✅ (E2E: e2e/import.spec.ts) open an empty project: see "Drop photos or a folder here"
   - 🔲 drop a folder with subfolders of photos and one .txt: the progress bar counts up, "1 file skipped" shows, files are in `sources/` and `thumbnails/`
-  - 🔲 lower `MAX_PHOTOS` in `.env` to 5, drop 10 photos: nothing imported, the limit message shows
+  - ✅ (Playwright, not kept) lower `MAX_PHOTOS` in `.env` to 5, drop 10 photos: nothing imported, the limit message shows
 - ⏱️ Agent time: 7 min
 
 ### Task 13: Thumbnail grid, counter and duplicates
