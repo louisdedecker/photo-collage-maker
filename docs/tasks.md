@@ -201,15 +201,16 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 
 ### Task 14: Rearrange and the collage view
 - Spec: M29, M30, M31, M42, M46, M52, M55, M59, M60
-- 🔲 Rearrange action: runs the project's layout system with its order setting (both from `settings.json`) with a new seed on all photos, saves `layout.json`, status bar "Saved"
-- 🔲 After the first import (or adding with no layout): dialog "Arrange 40 photos automatically?" [Arrange] [Later]
-- 🔲 Work area draws the collage from thumbnails using the frames and source rectangles (Task 3)
-- 🔲 With no layout: empty canvas at the project ratio; [Export] disabled
-- 🔲 Source pane: thumbnails of photos in the layout greyed out, photos not in it at full colour
+- ✅ Rearrange action: runs the project's layout system with its order setting (both from `settings.json`) with a new seed on all photos, saves `layout.json`, status bar "Saved"
+- ✅ After the first import (or adding with no layout): dialog "Arrange 40 photos automatically?" [Arrange] [Later]
+- ✅ Work area draws the collage from thumbnails using the frames and source rectangles (Task 3)
+- ✅ With no layout: empty canvas at the project ratio; [Export] disabled
+- ✅ Source pane: thumbnails of photos in the layout greyed out, photos not in it at full colour
+- ➡️ Task 16: the layout lives in the page props (server), and `rearrangeProject` (`src/app/actions/arrange.ts`) only returns whether it saved: have it return the layout it replaced, for the store's undo (M45)
 - **STOP**:
-  - 🔲 import 40 photos into a new project: the dialog asks; [Later]: an empty canvas at 4:3, Export disabled, every thumbnail at full colour
-  - 🔲 click [Rearrange]: the collage fills the canvas, photos roughly in file-name order from the top-left; click again: a different layout; reload: the last layout is still there; every thumbnail is greyed out
-  - 🔲 no line runs across the whole collage (Pinwheel, the default)
+  - ✅ (E2E: e2e/collage.spec.ts) import 40 photos into a new project: the dialog asks; [Later]: an empty canvas at 4:3, Export disabled, every thumbnail at full colour
+  - ✅ (E2E: e2e/collage.spec.ts) click [Rearrange]: the collage fills the canvas, photos roughly in file-name order from the top-left; click again: a different layout; reload: the last layout is still there; every thumbnail is greyed out
+  - ✅ (E2E: e2e/collage.spec.ts) no line runs across the whole collage (Pinwheel, the default)
 
 ### Task 15: Zoom and fit
 - Spec: M42, M43

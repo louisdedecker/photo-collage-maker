@@ -20,10 +20,12 @@ type LeftPaneProps = {
   presets: readonly Preset[];
   /** Stored names of the imported photos, in import order. */
   photos: readonly string[];
+  /** Stored names of the photos in the collage (M60). */
+  placed: readonly string[];
   maxPhotos: number;
 };
 
-export function LeftPane({ settings, choices, presets, photos, maxPhotos }: LeftPaneProps) {
+export function LeftPane({ settings, choices, presets, photos, placed, maxPhotos }: LeftPaneProps) {
   const t = useTranslations();
 
   return (
@@ -51,7 +53,7 @@ export function LeftPane({ settings, choices, presets, photos, maxPhotos }: Left
       <DropZone />
       <ImportStatus />
 
-      <ThumbnailGrid photos={photos} />
+      <ThumbnailGrid photos={photos} placed={placed} />
     </aside>
   );
 }

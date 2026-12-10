@@ -49,3 +49,20 @@ export function sourceRect(
     h,
   };
 }
+
+/** Where to draw the whole photo, as fractions of its frame (left / width of the frame's width, top / height of its height). */
+export type ImageBox = { left: number; top: number; width: number; height: number };
+
+/**
+ * The photo's box relative to its frame, so that the frame (overflow hidden) shows exactly
+ * `sourceRect`. Works with any copy of the photo (thumbnail or original), since it's in fractions.
+ */
+export function imageBox(photo: Pick<Photo, "width" | "height">, frame: Frame, canvasRatio: number): ImageBox {
+  const source = sourceRect(photo, frame, canvasRatio);
+  return {
+    left: source.x === 0 ? 0 : -source.x / source.w,
+    top: source.y === 0 ? 0 : -source.y / source.h,
+    width: photo.width / source.w,
+    height: photo.height / source.h,
+  };
+}

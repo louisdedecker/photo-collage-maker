@@ -1,14 +1,21 @@
 /**
- * Client state of the project screen (Zustand), one store per open project. For now: the photo
- * import (progress, last answer, duplicate questions, spec M15–M24) and the "Saved" status (M46).
+ * Client state of the project screen (Zustand), one store per open project: the photo import
+ * (progress, last answer, duplicate questions, spec M15–M24), the offer to arrange and Rearrange
+ * (M29–M31), and the "Saved" status (M46). The layout itself comes from the server (page props).
  */
 import { createStore } from "zustand/vanilla";
 import type { ImportResult } from "@/lib/import";
 import type { PickedFile } from "@/lib/import/drop";
 import { storedName } from "@/lib/import/plan";
 import { uploadDrop } from "@/lib/import/upload";
+import { rearrangeProject } from "@/app/actions/arrange";
 
 export type Upload = typeof uploadDrop;
+
+/** Builds and saves a new layout for every photo; false when there was nothing to arrange. */
+export type Rearrange = (project: string) => Promise<boolean>;
+
+export type ProjectStoreDeps = { upload: Upload; rearrange: Rearrange };
 
 /** `total` is null until the server has planned the drop. */
 export type ImportProgress = { done: number; total: number | null };
@@ -41,6 +48,18 @@ export type ProjectState = {
    * in one request; returns its answer, or null when nothing was sent or it failed.
    */
   answerDuplicate: (choice: DuplicateChoice) => Promise<ImportResult | null>;
+  /**
+   * Stored names of the photos imported since the last answer to the offer to arrange (M29). The
+   * dialog asks only when the project has no layout, once these are in the photo list.
+   */
+  arrangeOffer: string[] | null;
+  /** [Later] (M30), or the dialog closed: no more offer until the next import. */
+  dismissArrangeOffer: () => void;
+  /** True while a Rearrange runs. */
+  rearranging: boolean;
+  rearrangeFailed: boolean;
+  /** Rearrange (M31) or [Arrange] (M29): a new layout for every photo, saved; true when one was saved. */
+  rearrange: () => Promise<boolean>;
 };
 
 export type ProjectStore = ReturnType<typeof createProjectStore>;
@@ -58,8 +77,17 @@ function findDuplicates(files: readonly PickedFile[], duplicates: readonly { nam
   });
 }
 
-export function createProjectStore(project: string, deps: { upload: Upload } = { upload: uploadDrop }) {
+const DEFAULT_DEPS: ProjectStoreDeps = { upload: uploadDrop, rearrange: rearrangeProject };
+
+export function createProjectStore(project: string, overrides: Partial<ProjectStoreDeps> = {}) {
+  const deps = { ...DEFAULT_DEPS, ...overrides };
   return createStore<ProjectState>()((set, get) => {
+    /** Adds stored photos to the offer to arrange (M29). */
+    function offer(result: ImportResult | null) {
+      if (!result?.ok || result.imported.length === 0) return;
+      set({ arrangeOffer: [...(get().arrangeOffer ?? []), ...result.imported] });
+    }
+
     /** Sends files to the import route, with progress and the save status. */
     async function send(files: readonly PickedFile[], overwrite?: readonly string[]) {
       const before = get().save;
@@ -87,6 +115,9 @@ export function createProjectStore(project: string, deps: { upload: Upload } = {
       duplicates: [],
       toOverwrite: [],
       thumbnailVersions: {},
+      arrangeOffer: null,
+      rearranging: false,
+      rearrangeFailed: false,
 
       async importFiles(files) {
         if (files.length === 0 || get().importing || get().duplicates.length > 0) return null;
@@ -97,6 +128,7 @@ export function createProjectStore(project: string, deps: { upload: Upload } = {
           duplicates: result?.ok ? findDuplicates(files, result.duplicates) : [],
           toOverwrite: [],
         });
+        offer(result);
         return result;
       },
 
@@ -126,7 +158,26 @@ export function createProjectStore(project: string, deps: { upload: Upload } = {
             }
           : result;
         set({ lastImport: merged, thumbnailVersions: versions });
+        offer(result);
         return result;
+      },
+
+      dismissArrangeOffer() {
+        set({ arrangeOffer: null });
+      },
+
+      async rearrange() {
+        if (get().rearranging) return false;
+        const before = get().save;
+        set({ rearranging: true, rearrangeFailed: false, arrangeOffer: null, save: "saving" });
+        try {
+          const saved = await deps.rearrange(project);
+          set({ rearranging: false, save: saved ? "saved" : before });
+          return saved;
+        } catch {
+          set({ rearranging: false, rearrangeFailed: true, save: before });
+          return false;
+        }
       },
     };
   });

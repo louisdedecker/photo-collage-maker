@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clampCrop, cropPercent, cropPercents, frameRatio, sourceRect } from "./crop";
+import { clampCrop, cropPercent, cropPercents, frameRatio, imageBox, sourceRect } from "./crop";
 import { computeFrames } from "./slicing/frames";
 import { photoRatios, type Frame, type Photo } from "./types";
 
@@ -73,5 +73,35 @@ describe("clampCrop", () => {
     expect(clampCrop(-0.2)).toBe(0);
     expect(clampCrop(0.3)).toBe(0.3);
     expect(clampCrop(1.4)).toBe(1);
+  });
+});
+
+describe("imageBox", () => {
+  it("a photo with the frame's shape fills the frame exactly", () => {
+    expect(imageBox({ width: 400, height: 300 }, frame({ w: 1, h: 1 }), 4 / 3)).toEqual({ left: 0, top: 0, width: 1, height: 1 });
+  });
+
+  it("a wide photo in a square frame, centred: wider than the frame, shifted left by half the overflow", () => {
+    // 2:1 photo, frame 0.5 × 1 of a 2:1 canvas → a square frame: the photo shows twice the frame's width
+    const box = imageBox({ width: 2000, height: 1000 }, frame({ w: 0.5, h: 1 }), 2);
+    expect(box.width).toBeCloseTo(2);
+    expect(box.height).toBeCloseTo(1);
+    expect(box.left).toBeCloseTo(-0.5);
+    expect(box.top).toBeCloseTo(0);
+  });
+
+  it("follows cropX / cropY: a tall photo shown from its top", () => {
+    const box = imageBox({ width: 1000, height: 2000 }, frame({ w: 1, h: 1, cropY: 0 }), 1);
+    expect(box).toEqual({ left: 0, top: 0, width: 1, height: 2 });
+    const bottom = imageBox({ width: 1000, height: 2000 }, frame({ w: 1, h: 1, cropY: 1 }), 1);
+    expect(bottom.top).toBeCloseTo(-1);
+  });
+
+  it("always covers the frame", () => {
+    const box = imageBox({ width: 3000, height: 1000 }, frame({ w: 0.3, h: 0.7, cropX: 2 }), 4 / 3);
+    expect(box.left).toBeLessThanOrEqual(0);
+    expect(box.top).toBeLessThanOrEqual(0);
+    expect(box.left + box.width).toBeGreaterThanOrEqual(1 - 1e-9);
+    expect(box.top + box.height).toBeGreaterThanOrEqual(1 - 1e-9);
   });
 });

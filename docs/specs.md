@@ -300,6 +300,8 @@ All data lives under `/projects/`:
 - Unknown project in the URL: the not-found page (Task 12).
 - Duplicate questions (M23): asked one after another, in drop order; the files answered [Overwrite] are sent again in one request after the last answer. Closing the dialog (Escape) counts as [Ignore]. No new drop while a question is open (Task 13).
 - Thumbnails are served by `GET /api/projects/<name>/thumbnails/<photo>`; an overwritten photo's thumbnail is loaded again (Task 13).
+- Rearrange runs on the server and saves `layout.json`; the page then shows the new layout. [Rearrange] is unavailable while the project has no photos (Task 14).
+- Offer to arrange (M29): asked once the photo grid shows the new photos and no duplicate question is open; photos overwritten while there is no layout count as added. Closing the dialog (Escape) counts as [Later] (Task 14).
 - HEIC: converted to JPG on import.
 - EXIF orientation: applied before width / height are recorded.
 - Very few photos or extreme shapes: the layout is still made; photos cropped above ~10% get a warning.

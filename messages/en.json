@@ -94,7 +94,11 @@
     "duplicateTitle": "{name} already exists.",
     "duplicateDescription": "Overwrite it with the new photo, or ignore the new one.",
     "overwrite": "Overwrite",
-    "ignore": "Ignore"
+    "ignore": "Ignore",
+    "arrangeTitle": "Arrange {count, plural, one {# photo} other {# photos}} automatically?",
+    "arrangeDescription": "Later leaves the canvas empty; Rearrange in the top bar builds the layout at any time.",
+    "arrange": "Arrange",
+    "later": "Later"
   },
   "Prototype": {
     "title": "Layout prototype",

@@ -63,6 +63,13 @@ async function dropFiles(page: Page, files: { name: string; type: string; buffer
   await zone.dispatchEvent("drop", { dataTransfer });
 }
 
+/** Answers the offer to arrange (M29) with Later, so the canvas stays empty. */
+async function later(page: Page) {
+  const dialog = page.getByRole("alertdialog");
+  await dialog.getByRole("button", { name: "Later" }).click();
+  await expect(dialog).toBeHidden();
+}
+
 async function openEmptyProject(page: Page) {
   await open(page);
   await expect(page.getByText("Drop photos or a folder here")).toBeVisible();
@@ -79,6 +86,7 @@ test("a picked folder imports the photos of its subfolders, with progress and th
   await expect(page.getByText(/Importing \d+ \/ 8…/)).toBeVisible();
   await expect(page.getByRole("progressbar", { name: "Import progress" })).toBeVisible();
   await expect(page.getByText("1 file skipped (not a supported photo).")).toBeVisible();
+  await later(page);
   await expect(page.getByRole("status")).toHaveText("Saved");
   expect(await list("sources")).toEqual(expected);
   expect(await list("thumbnails")).toEqual(expected);
@@ -93,6 +101,7 @@ test("after an import the grid shows every thumbnail and the counter matches (M2
 
   await page.getByTestId("big-folder-input").setInputFiles(folder);
 
+  await later(page);
   const grid = page.getByRole("list", { name: "Imported photos" });
   await expect(grid.getByRole("img")).toHaveCount(8);
   await expect(page.getByText("8 / 100")).toBeVisible();
@@ -108,6 +117,7 @@ test("a photo dropped again asks per file: Ignore keeps the old one, Overwrite r
   const first = await photo(300, 200);
   await page.getByTestId("big-files-input").setInputFiles({ name: "IMG_1.jpg", mimeType: "image/jpeg", buffer: first });
   await expect(page.getByText("1 / 100")).toBeVisible();
+  await later(page);
   const stored = () => readFile(join(projectPath("Trip"), "sources", "IMG_1.jpg"));
   expect((await stored()).equals(first)).toBe(true);
 
@@ -124,8 +134,10 @@ test("a photo dropped again asks per file: Ignore keeps the old one, Overwrite r
   await dropFiles(page, again);
   await expect(dialog.getByText("IMG_1.jpg already exists.")).toBeVisible();
   await dialog.getByRole("button", { name: "Overwrite" }).click();
-  await expect(dialog).toBeHidden();
+  await expect(dialog.getByText("IMG_1.jpg already exists.")).toBeHidden();
   await expect.poll(async () => (await stored()).equals(second)).toBe(true);
+  // Still no layout: the overwritten photo is offered for arranging again.
+  await later(page);
   await expect(page.getByRole("status")).toHaveText("Saved");
   await expect(page.getByText("1 / 100")).toBeVisible();
   // The grid loads the new (portrait) thumbnail.
@@ -137,6 +149,7 @@ test("IMG_1.heic dropped when IMG_1.jpg exists asks too (M23)", async ({ page })
   await openEmptyProject(page);
   await page.getByTestId("big-files-input").setInputFiles({ name: "IMG_1.jpg", mimeType: "image/jpeg", buffer: await photo(300, 200) });
   await expect(page.getByText("1 / 100")).toBeVisible();
+  await later(page);
 
   const heic = await readFile(join(__dirname, "..", "src", "lib", "import", "fixtures", "photo.heic"));
   await dropFiles(page, [{ name: "IMG_1.heic", type: "image/heic", buffer: heic }]);
@@ -163,6 +176,7 @@ test("files dropped on the left pane's drop zone are imported (M15)", async ({ p
   await zone.dispatchEvent("drop", { dataTransfer });
 
   await expect(page.getByText("1 file skipped (not a supported photo).")).toBeVisible();
+  await later(page);
   await expect(page.getByRole("status")).toHaveText("Saved");
   expect(await list("sources")).toEqual(["beach.jpg"]);
 });

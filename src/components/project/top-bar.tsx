@@ -1,10 +1,18 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { ArrowLeftIcon, Undo2Icon, WandSparklesIcon, DownloadIcon } from "lucide-react";
+import { ArrowLeftIcon, Undo2Icon, DownloadIcon } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { RearrangeButton } from "./rearrange-button";
 
-/** Project top bar (spec §4 Project screen). Buttons are placeholders until their tasks. */
-export function TopBar({ name }: { name: string }) {
+type TopBarProps = {
+  name: string;
+  hasPhotos: boolean;
+  /** Export is unavailable without a layout (M52). */
+  hasLayout: boolean;
+};
+
+/** Project top bar (spec §4 Project screen). Undo rearrange and Export are placeholders until their tasks. */
+export function TopBar({ name, hasPhotos, hasLayout }: TopBarProps) {
   const t = useTranslations("Project");
 
   return (
@@ -22,11 +30,8 @@ export function TopBar({ name }: { name: string }) {
           <Undo2Icon aria-hidden />
           {t("undoRearrange")}
         </Button>
-        <Button variant="outline" size="sm">
-          <WandSparklesIcon aria-hidden />
-          {t("rearrange")}
-        </Button>
-        <Button size="sm">
+        <RearrangeButton disabled={!hasPhotos} />
+        <Button size="sm" disabled={!hasLayout}>
           <DownloadIcon aria-hidden />
           {t("export")}
         </Button>

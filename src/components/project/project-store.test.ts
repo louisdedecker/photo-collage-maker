@@ -145,3 +145,73 @@ describe("project store: duplicates (M23)", () => {
     expect(calls).toHaveLength(1);
   });
 });
+
+describe("project store: arrange (M29, M31, M46)", () => {
+  const imported = (names: string[]): Upload => async () => ({ ok: true, imported: names, duplicates: [], skipped: 0 });
+
+  it("an import that stores photos offers to arrange them; Later clears the offer", async () => {
+    const store = createProjectStore("P", { upload: imported(["a.jpg", "b.jpg"]) });
+    expect(store.getState().arrangeOffer).toBeNull();
+    await store.getState().importFiles(files);
+    expect(store.getState().arrangeOffer).toEqual(["a.jpg", "b.jpg"]);
+    store.getState().dismissArrangeOffer();
+    expect(store.getState().arrangeOffer).toBeNull();
+  });
+
+  it("no offer when nothing was stored (refused drop, only duplicates)", async () => {
+    const refused = createProjectStore("P", {
+      upload: async () => ({ ok: false, reason: "limit", limit: 5, fit: 0, photos: 10, skipped: 0 }),
+    });
+    await refused.getState().importFiles(files);
+    expect(refused.getState().arrangeOffer).toBeNull();
+
+    const none = createProjectStore("P", { upload: imported([]) });
+    await none.getState().importFiles(files);
+    expect(none.getState().arrangeOffer).toBeNull();
+  });
+
+  it("overwritten photos join the offer", async () => {
+    const answers: ImportResult[] = [
+      { ok: true, imported: ["c.jpg"], duplicates: [{ file: "a.jpg", name: "a.jpg" }], skipped: 0 },
+      { ok: true, imported: ["a.jpg"], duplicates: [], skipped: 0 },
+    ];
+    let call = 0;
+    const store = createProjectStore("P", { upload: async () => answers[call++] });
+    await store.getState().importFiles([picked("a.jpg"), picked("c.jpg")]);
+    await store.getState().answerDuplicate("overwrite");
+    expect(store.getState().arrangeOffer).toEqual(["c.jpg", "a.jpg"]);
+  });
+
+  it("rearrange: Saving… while it runs, then Saved; the offer is cleared", async () => {
+    let finish!: (ok: boolean) => void;
+    const calls: string[] = [];
+    const store = createProjectStore("P", {
+      upload: imported(["a.jpg"]),
+      rearrange: (project) => {
+        calls.push(project);
+        return new Promise((resolve) => (finish = resolve));
+      },
+    });
+    await store.getState().importFiles(files);
+    const running = store.getState().rearrange();
+    expect(store.getState()).toMatchObject({ rearranging: true, save: "saving", arrangeOffer: null });
+    // A second click while it runs does nothing.
+    expect(await store.getState().rearrange()).toBe(false);
+    finish(true);
+    expect(await running).toBe(true);
+    expect(calls).toEqual(["P"]);
+    expect(store.getState()).toMatchObject({ rearranging: false, save: "saved" });
+  });
+
+  it("a failed rearrange puts the save status back", async () => {
+    const store = createProjectStore("P", { rearrange: async () => Promise.reject(new Error("boom")) });
+    expect(await store.getState().rearrange()).toBe(false);
+    expect(store.getState()).toMatchObject({ rearranging: false, save: "idle", rearrangeFailed: true });
+  });
+
+  it("nothing to arrange (no photos): the save status stays", async () => {
+    const store = createProjectStore("P", { rearrange: async () => false });
+    expect(await store.getState().rearrange()).toBe(false);
+    expect(store.getState()).toMatchObject({ rearranging: false, save: "idle", rearrangeFailed: false });
+  });
+});
