@@ -289,18 +289,18 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 
 ### Task 22: Settings in the project screen
 - Spec: M13, M14, M14b, M46, M58, M59
-- 🔲 Settings section of the left pane edits name, size, unit, DPI, preset, layout system, order; each change saved immediately ("Saved"); a name change renames the folder (name rules apply)
-- 🔲 Layout system change: saved, no dialog, the current layout stays; the next Rearrange uses the new system
-- 🔲 Order change (By file name / Free): saved, no dialog, the current layout stays; the next Rearrange uses it
-- 🔲 Ratio check: same ratio (e.g. 64 × 48 → 32 × 24 cm) or DPI change keeps the layout; tests
-- 🔲 Ratio change with a layout: dialog [Rearrange] [Cancel]; Rearrange keeps the change and rebuilds the whole layout (not undoable); Cancel reverts the field
-- 🔲 Picking a preset changes the size like any field: save it and run the ratio check (M13, M14, from Task 10)
-- 🔲 After a settings change, clear the undo rearrange: call the store's `clearUndo()` (M45, from Task 16)
+- ✅ Settings section of the left pane edits name, size, unit, DPI, preset, layout system, order; each change saved immediately ("Saved"); a name change renames the folder (name rules apply)
+- ✅ Layout system change: saved, no dialog, the current layout stays; the next Rearrange uses the new system
+- ✅ Order change (By file name / Free): saved, no dialog, the current layout stays; the next Rearrange uses it
+- ✅ Ratio check: same ratio (e.g. 64 × 48 → 32 × 24 cm) or DPI change keeps the layout; tests
+- ✅ Ratio change with a layout: dialog [Rearrange] [Cancel]; Rearrange keeps the change and rebuilds the whole layout (not undoable); Cancel reverts the field
+- ✅ Picking a preset changes the size like any field: save it and run the ratio check (M13, M14, from Task 10)
+- ✅ After a settings change, clear the undo rearrange: call the store's `clearUndo()` (M45, from Task 16)
 - **STOP**:
-  - 🔲 change DPI: saved, no dialog
-  - 🔲 change 64 × 48 to 32 × 24 cm: no dialog, layout kept
-  - 🔲 change to 50 × 50 cm: the dialog asks; [Cancel] puts the old value back; [Rearrange] gives a square collage
-  - 🔲 switch Layout to Slicing: the collage doesn't change; click [Rearrange]: one line runs across the whole collage; swap two photos: only the area around them changes
+  - ✅ (Playwright, not kept) change DPI: saved, no dialog
+  - ✅ (Playwright, not kept) change 64 × 48 to 32 × 24 cm: no dialog, layout kept
+  - ✅ (Playwright, not kept) change to 50 × 50 cm: the dialog asks; [Cancel] puts the old value back; [Rearrange] gives a square collage
+  - 🔲 switch Layout to Slicing: the collage doesn't change; click [Rearrange]: one line runs across the whole collage; swap two photos: only the area around them changes (the Playwright run checked the first two parts: layout.json unchanged after the switch, an edge-to-edge line after Rearrange; the swap needs your eye)
 
 ### Task 23: Low-resolution warning
 - Spec: M44, M14b

@@ -1,11 +1,19 @@
-import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { swapPhotos, type Frame, type Layout } from "@/lib/layout";
 import { createStorage, type Settings, type Storage } from "@/lib/storage";
-import { cropProjectPhoto, placeImported, rearrange, removeProjectPhoto, restoreLayout, swapProjectPhotos } from ".";
+import {
+  changeSettings,
+  cropProjectPhoto,
+  placeImported,
+  rearrange,
+  removeProjectPhoto,
+  restoreLayout,
+  swapProjectPhotos,
+} from ".";
 
 let root: string;
 let storage: Storage;
@@ -310,5 +318,117 @@ describe("restoreLayout (M45)", () => {
     await expect(
       restoreLayout(storage, "Trip", { system: "nope", frames: { "IMG_1.jpg": {}, "IMG_2.jpg": {} } } as never),
     ).rejects.toMatchObject({ kind: "invalid" });
+  });
+});
+
+describe("changeSettings (M13, M14, M14b, M58, M59)", () => {
+  it("a DPI change is saved; the layout stays as it is", async () => {
+    await project(6);
+    const layout = await rearrange(storage, "Trip", 1);
+    const result = await changeSettings(storage, "Trip", settings({ dpi: 150 }), { seed: 2 });
+    expect(result).toEqual({ status: "saved", name: "Trip", rearranged: false });
+    expect(await storage.readSettings("Trip")).toEqual(settings({ dpi: 150 }));
+    expect(await storage.readLayout("Trip")).toEqual(layout);
+  });
+
+  it("a same-ratio size change (64 × 48 → 32 × 24 cm) or a unit change keeps the layout", async () => {
+    await project(6);
+    const layout = await rearrange(storage, "Trip", 1);
+    expect(await changeSettings(storage, "Trip", settings({ width: 32, height: 24 }), { seed: 2 })).toMatchObject({
+      status: "saved",
+    });
+    expect(
+      await changeSettings(storage, "Trip", settings({ width: 3780, height: 2835, unit: "px" }), { seed: 2 }),
+    ).toMatchObject({ status: "saved" });
+    expect(await storage.readSettings("Trip")).toMatchObject({ width: 3780, height: 2835, unit: "px" });
+    expect(await storage.readLayout("Trip")).toEqual(layout);
+  });
+
+  it("layout system and order changes are saved; the current layout stays (M58, M59)", async () => {
+    await project(6);
+    const layout = await rearrange(storage, "Trip", 1);
+    await changeSettings(storage, "Trip", settings({ layoutSystem: "slicing", order: "free" }), { seed: 2 });
+    expect(await storage.readSettings("Trip")).toMatchObject({ layoutSystem: "slicing", order: "free" });
+    expect(await storage.readLayout("Trip")).toEqual(layout);
+    // The next Rearrange uses the new system.
+    expect((await rearrange(storage, "Trip", 3))!.system).toBe("slicing");
+  });
+
+  it("a ratio change with a layout asks first: nothing saved (M14)", async () => {
+    await project(6);
+    const layout = await rearrange(storage, "Trip", 1);
+    expect(await changeSettings(storage, "Trip", settings({ width: 50, height: 50 }), { seed: 2 })).toEqual({
+      status: "ratio",
+    });
+    expect(await storage.readSettings("Trip")).toEqual(settings());
+    expect(await storage.readLayout("Trip")).toEqual(layout);
+  });
+
+  it("a ratio change confirmed with Rearrange: saved, and the whole layout rebuilt on the new canvas (M14, M31)", async () => {
+    await project(6);
+    const before = (await rearrange(storage, "Trip", 1))!;
+    const result = await changeSettings(storage, "Trip", settings({ width: 50, height: 50 }), { seed: 2, rearrange: true });
+    expect(result).toEqual({ status: "saved", name: "Trip", rearranged: true });
+    expect(await storage.readSettings("Trip")).toMatchObject({ width: 50, height: 50 });
+    const after = (await storage.readLayout("Trip"))!;
+    expect(after).not.toEqual(before);
+    expect(Object.keys(after.frames).sort()).toEqual(Object.keys(before.frames).sort());
+    // Every frame fills the square canvas: the areas add up to 1.
+    const area = Object.values(after.frames).reduce((sum, f) => sum + f.w * f.h, 0);
+    expect(area).toBeCloseTo(1, 6);
+  });
+
+  it("a ratio change without a layout is just saved", async () => {
+    await project(6);
+    expect(await changeSettings(storage, "Trip", settings({ width: 50, height: 50 }), { seed: 2 })).toEqual({
+      status: "saved",
+      name: "Trip",
+      rearranged: false,
+    });
+    expect(await storage.readLayout("Trip")).toBeNull();
+  });
+
+  it("a new name renames the folder; settings.json has the new name (M13)", async () => {
+    await project(2);
+    const layout = await rearrange(storage, "Trip", 1);
+    const result = await changeSettings(storage, "Trip", settings({ name: "  Summer  " }), { seed: 2 });
+    expect(result).toEqual({ status: "saved", name: "Summer", rearranged: false });
+    await expect(stat(join(root, "Trip"))).rejects.toThrow();
+    expect(await storage.readSettings("Summer")).toEqual(settings({ name: "Summer" }));
+    expect(await storage.readLayout("Summer")).toEqual(layout);
+    expect(await storage.readPhotos("Summer")).toHaveLength(2);
+  });
+
+  it("a name that breaks a rule: the rule, nothing saved (M3)", async () => {
+    await project(2);
+    await storage.createProject(settings({ name: "Other" }));
+    for (const [name, rule] of [
+      ["", "required"],
+      ["other", "unique"],
+      ["a/b", "forbidden"],
+    ] as const) {
+      expect(await changeSettings(storage, "Trip", settings({ name, dpi: 150 }), { seed: 2 })).toEqual({
+        status: "bad-name",
+        rule,
+      });
+    }
+    expect(await storage.readSettings("Trip")).toEqual(settings());
+  });
+
+  it("values that don't fit settings.json are refused: invalid, nothing saved", async () => {
+    await project(2);
+    await expect(changeSettings(storage, "Trip", settings({ width: -1 }), { seed: 2 })).rejects.toMatchObject({
+      kind: "invalid",
+    });
+    await expect(changeSettings(storage, "Trip", settings({ width: -1, name: "New" }), { seed: 2 })).rejects.toMatchObject({
+      kind: "invalid",
+    });
+    expect(await storage.readSettings("Trip")).toEqual(settings());
+  });
+
+  it("an unknown project is not-found", async () => {
+    await expect(changeSettings(storage, "Nope", settings({ name: "Nope" }), { seed: 2 })).rejects.toMatchObject({
+      kind: "not-found",
+    });
   });
 });

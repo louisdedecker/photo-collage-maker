@@ -2,7 +2,8 @@
  * Client state of the project screen (Zustand), one store per open project: the photo import
  * (progress, last answer, duplicate questions, spec M15–M24), the offer to arrange and Rearrange
  * (M29–M31), the one-step undo of Rearrange (M45), the hovered photo and its removal (M27, M28),
- * swapping two photos in the collage (M36), crop mode (M40, M41), and the "Saved" status (M46). The layout itself
+ * swapping two photos in the collage (M36), crop mode (M40, M41), settings changes and their ratio
+ * question (M13, M14), and the "Saved" status (M46). The layout itself
  * comes from the server (page props); the store only keeps the one from before the last Rearrange,
  * in memory, so closing or reloading the project drops it.
  */
@@ -14,6 +15,10 @@ import { uploadDrop } from "@/lib/import/upload";
 import type { Layout } from "@/lib/layout";
 import { rearrangeProject, undoRearrangeProject, type Rearranged } from "@/app/actions/arrange";
 import { cropPhoto, removePhoto, swapPhotos } from "@/app/actions/photos";
+import { saveSettings } from "@/app/actions/settings";
+import type { SettingsChange } from "@/lib/arrange";
+import type { Settings } from "@/lib/storage";
+import type { NameRule } from "@/lib/storage/names";
 import type { TileImage } from "./collage";
 import { cropOf } from "./crop-image";
 
@@ -34,6 +39,22 @@ export type SwapPhotos = (project: string, a: string, b: string) => Promise<bool
 /** Saves a photo's crop position (M41); false when nothing was saved. */
 export type CropPhoto = (project: string, photo: string, cropX: number, cropY: number) => Promise<boolean>;
 
+/** Saves the project's settings (M13); `ratio`: a layout exists and the canvas shape changes, nothing saved (M14). */
+export type SaveSettings = (project: string, settings: Settings, options: { rearrange: boolean }) => Promise<SettingsChange>;
+
+/**
+ * How a settings change ended: `saved` (under `name`), `bad-name` (a name rule, M3), `cancelled`
+ * ([Cancel] in the ratio question, M14) or `failed`. Nothing is saved unless `saved`.
+ */
+export type SettingsOutcome =
+  | { status: "saved"; name: string }
+  | { status: "bad-name"; rule: NameRule }
+  | { status: "cancelled" }
+  | { status: "failed" };
+
+/** The answer to the ratio question (M14). */
+export type RatioChoice = "rearrange" | "cancel";
+
 /** The photo in crop mode and its box in its frame as shown; `active` false: crop mode ended, a save still running. */
 export type Cropping = { photo: string; image: TileImage; active: boolean };
 
@@ -44,6 +65,7 @@ export type ProjectStoreDeps = {
   remove: RemovePhoto;
   swap: SwapPhotos;
   crop: CropPhoto;
+  settings: SaveSettings;
 };
 
 /** `total` is null until the server has planned the drop. */
@@ -57,6 +79,7 @@ export type Duplicate = { name: string; file: PickedFile };
 export type DuplicateChoice = "overwrite" | "ignore";
 
 export type ProjectState = {
+  /** The project's name; it changes when the project is renamed in its Settings (M13). */
   project: string;
   /** The running import, or null. */
   importing: ImportProgress | null;
@@ -136,6 +159,20 @@ export type ProjectState = {
   saveCrop: () => Promise<boolean>;
   /** Enter or a click outside: crop mode ends. */
   endCrop: () => void;
+  /** The Settings section of the left pane is open. */
+  settingsOpen: boolean;
+  setSettingsOpen: (open: boolean) => void;
+  /** A settings change asks [Rearrange] [Cancel] (M14): the canvas shape changes and there is a layout. */
+  ratioQuestion: boolean;
+  settingsFailed: boolean;
+  /**
+   * A settings change from the Settings section, saved at once (M13, M46); a ratio change with a
+   * layout asks first (M14). Any saved change ends the undo rearrange (M45); a rearrange caused by
+   * a ratio change can't be undone either.
+   */
+  saveSettings: (settings: Settings) => Promise<SettingsOutcome>;
+  /** [Rearrange] or [Cancel] in the ratio question. */
+  answerRatio: (choice: RatioChoice) => void;
 };
 
 export type ProjectStore = ReturnType<typeof createProjectStore>;
@@ -160,7 +197,26 @@ const DEFAULT_DEPS: ProjectStoreDeps = {
   remove: removePhoto,
   swap: swapPhotos,
   crop: cropPhoto,
+  settings: saveSettings,
 };
+
+/**
+ * What a project's store hands to the store of the page it moves to when the project is renamed
+ * (the page at the new address starts a new store): "Saved" and the open Settings section.
+ */
+export type Handoff = Pick<ProjectState, "save" | "settingsOpen">;
+
+const handoffs = new Map<string, Handoff>();
+
+/** What a renamed project handed to its store under the new name, if anything. */
+export function takeHandoff(project: string): Handoff | undefined {
+  return handoffs.get(project);
+}
+
+/** Once the new page is shown, the handoff is done. */
+export function clearHandoff(project: string): void {
+  handoffs.delete(project);
+}
 
 const NO_UNDO = { undoLayout: null, canUndoRearrange: false } as const;
 
@@ -178,7 +234,7 @@ export function createProjectStore(project: string, overrides: Partial<ProjectSt
       const before = get().save;
       set({ importing: { done: 0, total: null }, importFailed: false, save: "saving", animateFrames: false });
       try {
-        const result = await deps.upload(project, files, {
+        const result = await deps.upload(get().project, files, {
           overwrite,
           onProgress: (done, total) => set({ importing: { done, total } }),
         });
@@ -188,6 +244,29 @@ export function createProjectStore(project: string, overrides: Partial<ProjectSt
       } catch {
         set({ importing: null, importFailed: true, save: before });
         return null;
+      }
+    }
+
+    /** The answer to the open ratio question, or null. */
+    let answerRatio: ((choice: RatioChoice) => void) | null = null;
+
+    /** Sends a settings change; the outcome, and the store's status after it. */
+    async function sendSettings(settings: Settings, rearrange: boolean, before = get().save): Promise<SettingsOutcome | "ratio"> {
+      set({ save: "saving", settingsFailed: false, ...(rearrange ? { rearranging: true, animateFrames: false } : {}) });
+      try {
+        const result = await deps.settings(get().project, settings, { rearrange });
+        if (rearrange) set({ rearranging: false });
+        if (result.status !== "saved") {
+          set({ save: before });
+          return result.status === "ratio" ? "ratio" : result;
+        }
+        const renamed = result.name !== get().project;
+        set({ project: result.name, save: "saved", ...NO_UNDO });
+        if (renamed) handoffs.set(result.name, { save: "saved", settingsOpen: get().settingsOpen });
+        return { status: "saved", name: result.name };
+      } catch {
+        set({ save: before, settingsFailed: true, ...(rearrange ? { rearranging: false } : {}) });
+        return { status: "failed" };
       }
     }
 
@@ -218,6 +297,10 @@ export function createProjectStore(project: string, overrides: Partial<ProjectSt
       animateFrames: false,
       cropping: null,
       cropFailed: false,
+      settingsOpen: false,
+      ratioQuestion: false,
+      settingsFailed: false,
+      ...takeHandoff(project),
 
       async importFiles(files) {
         if (files.length === 0 || get().importing || get().duplicates.length > 0) return null;
@@ -271,7 +354,7 @@ export function createProjectStore(project: string, overrides: Partial<ProjectSt
         const before = get().save;
         set({ rearranging: true, rearrangeFailed: false, arrangeOffer: null, save: "saving", animateFrames: false });
         try {
-          const result = await deps.rearrange(project);
+          const result = await deps.rearrange(get().project);
           if (!result) {
             set({ rearranging: false, save: before });
             return false;
@@ -292,7 +375,7 @@ export function createProjectStore(project: string, overrides: Partial<ProjectSt
         // Hidden at once: a second click or Cmd+Z can't send it twice.
         set({ canUndoRearrange: false, undoFailed: false, save: "saving", animateFrames: false });
         try {
-          const restored = await deps.undo(project, undoLayout);
+          const restored = await deps.undo(get().project, undoLayout);
           set({ ...NO_UNDO, save: restored ? "saved" : before });
           return restored;
         } catch {
@@ -324,7 +407,7 @@ export function createProjectStore(project: string, overrides: Partial<ProjectSt
         const before = get().save;
         set({ toRemove: null, removing: photo, removeFailed: false, save: "saving", animateFrames: false });
         try {
-          await deps.remove(project, photo);
+          await deps.remove(get().project, photo);
           const offer = get().arrangeOffer?.filter((name) => name !== photo) ?? null;
           set({
             removing: null,
@@ -346,7 +429,7 @@ export function createProjectStore(project: string, overrides: Partial<ProjectSt
         const before = get().save;
         set({ swapping: [a, b], swapFailed: false, save: "saving", animateFrames: true });
         try {
-          const swapped = await deps.swap(project, a, b);
+          const swapped = await deps.swap(get().project, a, b);
           set({ swapping: null, ...(swapped ? { save: "saved", ...NO_UNDO } : { save: before }) });
           return swapped;
         } catch {
@@ -375,7 +458,7 @@ export function createProjectStore(project: string, overrides: Partial<ProjectSt
         const before = get().save;
         cropSaves++;
         set({ save: "saving", cropFailed: false });
-        const run = cropQueue.then(() => deps.crop(project, photo, cropX, cropY));
+        const run = cropQueue.then(() => deps.crop(get().project, photo, cropX, cropY));
         cropQueue = run.catch(() => {});
         let saved = false;
         try {
@@ -394,6 +477,32 @@ export function createProjectStore(project: string, overrides: Partial<ProjectSt
         const { cropping } = get();
         if (!cropping) return;
         set({ cropping: cropSaves > 0 ? { ...cropping, active: false } : null });
+      },
+
+      setSettingsOpen(open) {
+        set({ settingsOpen: open });
+      },
+
+      async saveSettings(settings) {
+        const before = get().save;
+        const first = await sendSettings(settings, false, before);
+        if (first !== "ratio") return first;
+        set({ ratioQuestion: true });
+        const choice = await new Promise<RatioChoice>((resolve) => {
+          answerRatio = resolve;
+        });
+        if (choice === "cancel") return { status: "cancelled" };
+        const second = await sendSettings(settings, true, before);
+        // Asked again: the layout changed meanwhile; treat it as cancelled.
+        return second === "ratio" ? { status: "cancelled" } : second;
+      },
+
+      answerRatio(choice) {
+        const answer = answerRatio;
+        answerRatio = null;
+        // Rearrange: busy at once, before the request goes out.
+        set({ ratioQuestion: false, ...(choice === "rearrange" && answer ? { rearranging: true, save: "saving" } : {}) });
+        answer?.(choice);
       },
     };
   });

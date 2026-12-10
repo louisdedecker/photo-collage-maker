@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, useTransition } from "react";
+import { useId, useRef, useState, useTransition } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { Trash2Icon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -27,8 +27,14 @@ export type SettingsChoices = {
   orders: readonly PhotoOrder[];
 };
 
+/**
+ * How saving a change in "edit" mode ended: saved (under the project's name after it), a broken
+ * name rule (shown under the name), or not saved (cancelled or failed: the fields go back).
+ */
+export type SaveResult = { ok: true; name: string } | { ok: false; rule?: NameRule };
+
 type SettingsFormProps = {
-  /** "new": shows [Cancel] [Create]. "edit": the project's Settings section (no buttons, wired in Task 22). */
+  /** "new": shows [Cancel] [Create]. "edit": the project's Settings section, each change saved at once through `onSave`. */
   mode: "new" | "edit";
   defaultValues: Settings;
   choices: SettingsChoices;
@@ -37,6 +43,8 @@ type SettingsFormProps = {
   onCancel?: () => void;
   /** [Create]: creates the project; a broken name rule is shown under the name (M3). */
   onCreate?: (settings: Settings) => Promise<NameResult>;
+  /** "edit" mode: saves the settings with one change (M13). */
+  onSave?: (settings: Settings) => Promise<SaveResult>;
 };
 
 /** A positive number from a field, or null. */
@@ -45,8 +53,25 @@ function positive(value: string): number | null {
   return value.trim() !== "" && Number.isFinite(n) && n > 0 ? n : null;
 }
 
-/** Settings form (spec §4 Settings form): name, presets, size, unit, DPI, layout system, order (M2, M7 to M12, M58, M59). */
-export function SettingsForm({ mode, defaultValues, choices, presets: savedPresets, onCancel, onCreate }: SettingsFormProps) {
+/** Whether saving `next` over `saved` would change nothing. */
+function unchanged(saved: Settings, next: Settings): boolean {
+  return (
+    saved.name === next.name.trim() &&
+    saved.width === next.width &&
+    saved.height === next.height &&
+    saved.unit === next.unit &&
+    saved.dpi === next.dpi &&
+    saved.layoutSystem === next.layoutSystem &&
+    saved.order === next.order
+  );
+}
+
+/**
+ * Settings form (spec §4 Settings form): name, presets, size, unit, DPI, layout system, order (M2,
+ * M7 to M12, M58, M59). In "edit" mode every change is saved at once (M13): a dropdown or preset
+ * when picked, a text or number field when it loses focus or on Enter.
+ */
+export function SettingsForm({ mode, defaultValues, choices, presets: savedPresets, onCancel, onCreate, onSave }: SettingsFormProps) {
   const t = useTranslations("Settings");
   const format = useFormatter();
   const ruleMessage = useNameRuleMessage();
@@ -61,6 +86,44 @@ export function SettingsForm({ mode, defaultValues, choices, presets: savedPrese
   const [nameError, setNameError] = useState<NameRule | null>(null);
   const [pending, startTransition] = useTransition();
   const [deleting, startDeleting] = useTransition();
+  // "edit" mode: the settings as last saved, and the saves, sent one after another.
+  const saved = useRef(defaultValues);
+  const saves = useRef<Promise<void>>(Promise.resolve());
+
+  /** Puts the fields back to the saved settings (a cancelled or failed change). */
+  function revert() {
+    const s = saved.current;
+    setWidth(String(s.width));
+    setHeight(String(s.height));
+    setUnit(s.unit);
+    setDpi(String(s.dpi));
+    setLayoutSystem(s.layoutSystem);
+    setOrder(s.order);
+  }
+
+  /** "edit" mode: saves the saved settings with `change` applied, after any save still running. */
+  function commit(change: Partial<Settings>) {
+    if (mode !== "edit" || !onSave) return;
+    saves.current = saves.current.then(async () => {
+      const next = { ...saved.current, ...change };
+      if (unchanged(saved.current, next)) return;
+      const result = await onSave(next);
+      if (result.ok) {
+        saved.current = { ...next, name: result.name };
+        if ("name" in change) setNameError(null);
+      } else if (result.rule) {
+        setNameError(result.rule);
+      } else {
+        revert();
+      }
+    });
+  }
+
+  /** "edit" mode: the size pair or DPI field left (or Enter): saved when all three are valid, else put back. */
+  function commitSize() {
+    if (size.width && size.height && size.dpi) commit({ width: size.width, height: size.height, dpi: size.dpi });
+    else revert();
+  }
 
   const units = UNITS.map((value) => ({ value, label: t(`units.${value}`) }));
   const layoutSystems = choices.layoutSystems.map((value) => ({ value, label: t(`system.${value}`) }));
@@ -84,6 +147,7 @@ export function SettingsForm({ mode, defaultValues, choices, presets: savedPrese
     setHeight(String(preset.height));
     setUnit(preset.unit);
     setDpi(String(preset.dpi));
+    commit({ width: preset.width, height: preset.height, unit: preset.unit, dpi: preset.dpi });
   }
 
   /** Switching the unit converts the size, so the export size stays the same (M7). */
@@ -92,8 +156,19 @@ export function SettingsForm({ mode, defaultValues, choices, presets: savedPrese
       const converted = convertSize({ width: size.width, height: size.height }, unit, next, size.dpi);
       setWidth(String(converted.width));
       setHeight(String(converted.height));
+      commit({ ...converted, unit: next, dpi: size.dpi });
     }
     setUnit(next);
+  }
+
+  /** "edit" mode, Enter in the name, size or DPI field: saved, like leaving it; the focus stays. */
+  function saveOnEnter(event: React.KeyboardEvent<HTMLFormElement>) {
+    const field = event.target;
+    if (event.key !== "Enter" || !(field instanceof HTMLInputElement)) return;
+    if (!["name", "width", "height", "dpi"].includes(field.name)) return;
+    event.preventDefault();
+    if (field.name === "name") commit({ name: field.value });
+    else commitSize();
   }
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -119,7 +194,7 @@ export function SettingsForm({ mode, defaultValues, choices, presets: savedPrese
   const sizeStep = unit === "px" ? 1 : "any";
 
   return (
-    <form onSubmit={handleSubmit} className="grid gap-3 text-sm">
+    <form onSubmit={handleSubmit} onKeyDown={mode === "edit" ? saveOnEnter : undefined} className="grid gap-3 text-sm">
       <div className="grid grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-2">
         <Label htmlFor={`${id}-name`}>{t("name")}</Label>
         <Input
@@ -131,8 +206,9 @@ export function SettingsForm({ mode, defaultValues, choices, presets: savedPrese
           aria-invalid={nameError !== null}
           aria-describedby={nameError ? nameErrorId : undefined}
           onChange={() => setNameError(null)}
+          onBlur={(e) => commit({ name: e.target.value })}
         />
-        {mode === "new" ? (
+        {mode === "new" || nameError !== null ? (
           <p id={nameErrorId} role="alert" className="col-start-2 -mt-1 min-h-5 text-sm text-destructive">
             {nameError === null ? null : ruleMessage(nameError)}
           </p>
@@ -173,7 +249,14 @@ export function SettingsForm({ mode, defaultValues, choices, presets: savedPrese
         </div>
 
         <span className="text-sm font-medium">{t("size")}</span>
-        <div className="flex items-center gap-1.5">
+        {/* Width and height are saved together when the focus leaves the pair, so 64 × 48 → 32 × 24 is one same-ratio change (M14b). */}
+        <div
+          className="flex items-center gap-1.5"
+          onBlur={(e) => {
+            const to = e.relatedTarget;
+            if (e.target instanceof HTMLInputElement && !(to instanceof Node && e.currentTarget.contains(to))) commitSize();
+          }}
+        >
           <Input
             aria-label={t("width")}
             aria-describedby={pixels ? pixelsId : undefined}
@@ -239,11 +322,16 @@ export function SettingsForm({ mode, defaultValues, choices, presets: savedPrese
           inputMode="numeric"
           value={dpi}
           onChange={(e) => setDpi(e.target.value)}
+          onBlur={commitSize}
           className="w-20 font-mono"
         />
 
         <Label id={`${id}-layout`}>{t("layout")}</Label>
-        <Select items={layoutSystems} value={layoutSystem} onValueChange={(next) => next && setLayoutSystem(next)}>
+        <Select items={layoutSystems} value={layoutSystem} onValueChange={(next) => {
+            if (!next) return;
+            setLayoutSystem(next);
+            commit({ layoutSystem: next });
+          }}>
           <SelectTrigger aria-labelledby={`${id}-layout`} className="w-full">
             <SelectValue />
           </SelectTrigger>
@@ -257,7 +345,11 @@ export function SettingsForm({ mode, defaultValues, choices, presets: savedPrese
         </Select>
 
         <Label id={`${id}-order`}>{t("order")}</Label>
-        <Select items={orders} value={order} onValueChange={(next) => next && setOrder(next)}>
+        <Select items={orders} value={order} onValueChange={(next) => {
+            if (!next) return;
+            setOrder(next);
+            commit({ order: next });
+          }}>
           <SelectTrigger aria-labelledby={`${id}-order`} className="w-full">
             <SelectValue />
           </SelectTrigger>

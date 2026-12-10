@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { convertSize, exportPixels } from "./size";
+import { convertSize, exportPixels, sameRatio } from "./size";
 
 describe("exportPixels (M7, M8)", () => {
   it("in cm: cm ÷ 2.54 × DPI, rounded", () => {
@@ -25,5 +25,29 @@ describe("convertSize: switching the unit keeps the export size (M7)", () => {
 
   it("same unit: unchanged", () => {
     expect(convertSize({ width: 64.123, height: 48 }, "cm", "cm", 300)).toEqual({ width: 64.123, height: 48 });
+  });
+});
+
+describe("sameRatio: does a size change keep the canvas shape? (M14, M14b)", () => {
+  const cm = (width: number, height: number, dpi = 300) => ({ width, height, unit: "cm" as const, dpi });
+
+  it("half the size, same shape: same ratio", () => {
+    expect(sameRatio(cm(64, 48), cm(32, 24))).toBe(true);
+  });
+
+  it("a DPI change alone keeps the ratio", () => {
+    expect(sameRatio(cm(64, 48, 300), cm(64, 48, 150))).toBe(true);
+  });
+
+  it("switching the unit keeps the ratio, despite rounding to whole pixels or 0.01 cm", () => {
+    expect(sameRatio(cm(64, 48), exportPixels(cm(64, 48)))).toBe(true);
+    const px = { width: 600, height: 400 };
+    expect(sameRatio(px, convertSize(px, "px", "cm", 300))).toBe(true);
+  });
+
+  it("another shape is a ratio change", () => {
+    expect(sameRatio(cm(64, 48), cm(50, 50))).toBe(false);
+    expect(sameRatio(cm(64, 48), cm(48, 64))).toBe(false);
+    expect(sameRatio(cm(64, 48), cm(64, 47))).toBe(false);
   });
 });

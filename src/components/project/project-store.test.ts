@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { ImportResult } from "@/lib/import";
 import type { PickedFile } from "@/lib/import/drop";
 import type { Layout } from "@/lib/layout";
-import { createProjectStore, type Rearrange, type Upload } from "./project-store";
+import type { Settings } from "@/lib/storage";
+import { createProjectStore, takeHandoff, type Rearrange, type SaveSettings, type Upload } from "./project-store";
 
 const picked = (path: string): PickedFile => ({ file: new File(["x"], path.split("/").pop()!), path });
 const files: PickedFile[] = [picked("a.jpg")];
@@ -586,5 +587,89 @@ describe("project store: crop mode (M40, M41)", () => {
     store.getState().startCrop("a.jpg", image);
     expect(await store.getState().saveCrop()).toBe(false);
     expect(store.getState()).toMatchObject({ save: "idle", cropFailed: true });
+  });
+});
+
+describe("project store: settings (M13, M14, M14b, M45, M46)", () => {
+  const settings: Settings = {
+    name: "P",
+    width: 64,
+    height: 48,
+    unit: "cm",
+    dpi: 300,
+    layoutSystem: "pinwheel",
+    order: "filename",
+  };
+  const withUndo = async (save: SaveSettings) => {
+    const store = createProjectStore("P", {
+      settings: save,
+      rearrange: async () => ({ previous: { system: "slicing", frames: {}, data: null } }),
+    });
+    await store.getState().rearrange();
+    expect(store.getState().canUndoRearrange).toBe(true);
+    return store;
+  };
+
+  it("a saved change shows Saved and ends the undo rearrange", async () => {
+    const calls: unknown[] = [];
+    const store = await withUndo(async (...args) => (calls.push(args), { status: "saved", name: "P", rearranged: false }));
+    const saving = store.getState().saveSettings({ ...settings, dpi: 150 });
+    expect(store.getState().save).toBe("saving");
+    expect(await saving).toEqual({ status: "saved", name: "P" });
+    expect(calls).toEqual([["P", { ...settings, dpi: 150 }, { rearrange: false }]]);
+    expect(store.getState()).toMatchObject({ save: "saved", canUndoRearrange: false, undoLayout: null });
+  });
+
+  it("a broken name rule: the rule, nothing saved, undo kept", async () => {
+    const store = await withUndo(async () => ({ status: "bad-name", rule: "unique" }));
+    expect(await store.getState().saveSettings({ ...settings, name: "Other" })).toEqual({ status: "bad-name", rule: "unique" });
+    expect(store.getState()).toMatchObject({ save: "saved", canUndoRearrange: true });
+  });
+
+  it("a ratio change asks; Cancel: nothing saved, the change is cancelled", async () => {
+    const calls: unknown[] = [];
+    const store = createProjectStore("P", { settings: async (...args) => (calls.push(args), { status: "ratio" }) });
+    const saving = store.getState().saveSettings({ ...settings, width: 50, height: 50 });
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(store.getState().ratioQuestion).toBe(true);
+    store.getState().answerRatio("cancel");
+    expect(await saving).toEqual({ status: "cancelled" });
+    expect(calls).toHaveLength(1);
+    expect(store.getState()).toMatchObject({ ratioQuestion: false, save: "idle" });
+  });
+
+  it("a ratio change asks; Rearrange: sent again with rearrange, saved, not undoable", async () => {
+    const calls: unknown[] = [];
+    const store = await withUndo(async (...args) => {
+      calls.push(args);
+      return args[2]?.rearrange ? { status: "saved", name: "P", rearranged: true } : { status: "ratio" };
+    });
+    const saving = store.getState().saveSettings({ ...settings, width: 50, height: 50 });
+    await new Promise((resolve) => setTimeout(resolve));
+    store.getState().answerRatio("rearrange");
+    expect(store.getState()).toMatchObject({ ratioQuestion: false, rearranging: true, save: "saving" });
+    expect(await saving).toEqual({ status: "saved", name: "P" });
+    expect(calls.map((c) => (c as unknown[])[2])).toEqual([{ rearrange: false }, { rearrange: true }]);
+    expect(store.getState()).toMatchObject({ rearranging: false, save: "saved", canUndoRearrange: false });
+  });
+
+  it("a rename: the store works on the new name, and hands Saved and the open Settings to the new page", async () => {
+    const calls: string[] = [];
+    const store = createProjectStore("P", {
+      settings: async (project, s) => (calls.push(project), { status: "saved", name: s.name, rearranged: false }),
+    });
+    store.getState().setSettingsOpen(true);
+    expect(await store.getState().saveSettings({ ...settings, name: "Q" })).toEqual({ status: "saved", name: "Q" });
+    expect(store.getState().project).toBe("Q");
+    await store.getState().saveSettings({ ...settings, name: "Q", dpi: 72 });
+    expect(calls).toEqual(["P", "Q"]);
+    expect(takeHandoff("Q")).toEqual({ save: "saved", settingsOpen: true });
+    expect(createProjectStore("Q").getState()).toMatchObject({ save: "saved", settingsOpen: true });
+  });
+
+  it("a failed save is flagged, the save status goes back", async () => {
+    const store = createProjectStore("P", { settings: async () => Promise.reject(new Error("x")) });
+    expect(await store.getState().saveSettings(settings)).toEqual({ status: "failed" });
+    expect(store.getState()).toMatchObject({ save: "idle", settingsFailed: true });
   });
 });

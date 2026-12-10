@@ -4,7 +4,8 @@
  * The layout is computed once and saved; the browser only draws its frames (docs/layout-algorithm.md §8).
  */
 import { addPhotos, clampCrop, getLayoutSystem, removePhoto, replacePhoto, swapPhotos, type Layout, type Photo } from "@/lib/layout";
-import type { Settings, Storage } from "@/lib/storage";
+import { sameRatio } from "@/lib/size";
+import { checkProjectName, type NameRule, type Settings, type Storage } from "@/lib/storage";
 
 /** Width ÷ height of the canvas; px or cm, the ratio is the same. */
 export const canvasRatio = (settings: Pick<Settings, "width" | "height">) => settings.width / settings.height;
@@ -136,4 +137,46 @@ export async function placeImported(
   if (added.length > 0) next = addPhotos(next, added, { photos, canvasRatio: ratio, seed: seed + imported.length }).layout;
   await storage.writeLayout(project, next);
   return next;
+}
+
+/**
+ * A settings change from the project screen (M13): `saved` (under `name`, the project's name
+ * after it), `bad-name` (a name rule, M3; nothing saved) or `ratio` (M14: the project has a
+ * layout and the canvas shape changes; nothing saved until it comes again with `rearrange`).
+ */
+export type SettingsChange =
+  | { status: "saved"; name: string; rearranged: boolean }
+  | { status: "bad-name"; rule: NameRule }
+  | { status: "ratio" };
+
+/**
+ * Saves the project's settings (M13, M46). A new name renames the folder (name rules apply). A
+ * same-ratio size change, a DPI, unit, layout system or order change keeps the layout (M14b, M58,
+ * M59). A ratio change with a layout needs `rearrange`: then the whole layout is rebuilt with
+ * `seed` on the new canvas (M14, M31). Values that don't fit `settings.json` are `invalid`.
+ */
+export async function changeSettings(
+  storage: Storage,
+  project: string,
+  settings: Settings,
+  options: { seed: number; rearrange?: boolean },
+): Promise<SettingsChange> {
+  const [current, layout] = await Promise.all([storage.readSettings(project), storage.readLayout(project)]);
+  const reshaped = layout !== null && !sameRatio(current, settings);
+  if (reshaped && !options.rearrange) return { status: "ratio" };
+
+  const name = settings.name.trim();
+  const renamed = name !== project;
+  if (renamed) {
+    const rule = checkProjectName(name, await storage.listProjects(), project);
+    if (rule) return { status: "bad-name", rule };
+  }
+  // Written under the old name first, so values that don't fit are refused before the folder moves.
+  await storage.writeSettings(project, { ...settings, name: project });
+  if (renamed) {
+    const result = await storage.renameProject(project, name);
+    if (!result.ok) return { status: "bad-name", rule: result.rule };
+  }
+  if (reshaped) await rearrange(storage, name, options.seed);
+  return { status: "saved", name, rearranged: reshaped };
 }

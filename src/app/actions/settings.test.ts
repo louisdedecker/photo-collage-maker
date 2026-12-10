@@ -1,0 +1,87 @@
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Settings } from "@/lib/storage";
+
+const refresh = vi.fn();
+vi.mock("next/cache", () => ({ refresh }));
+
+let root: string;
+let actions: typeof import("./settings");
+// Loaded after PROJECTS_DIR is set: `@/lib/storage` reads the config when it loads.
+let createStorage: typeof import("@/lib/storage").createStorage;
+
+const settings = (over: Partial<Settings> = {}): Settings => ({
+  name: "Trip",
+  width: 64,
+  height: 48,
+  unit: "cm",
+  dpi: 300,
+  layoutSystem: "pinwheel",
+  order: "filename",
+  ...over,
+});
+
+beforeAll(async () => {
+  root = await mkdtemp(join(tmpdir(), "collage-settings-actions-"));
+  vi.stubEnv("PROJECTS_DIR", root);
+  actions = await import("./settings");
+  ({ createStorage } = await import("@/lib/storage"));
+});
+
+afterAll(async () => {
+  vi.unstubAllEnvs();
+  await rm(root, { recursive: true, force: true });
+});
+
+beforeEach(async () => {
+  refresh.mockClear();
+  for (const name of ["Trip", "Summer"]) await rm(join(root, name), { recursive: true, force: true });
+  const storage = createStorage(root);
+  await storage.createProject(settings());
+  for (let i = 1; i <= 4; i++) {
+    await storage.savePhoto("Trip", { name: `IMG_${i}.jpg`, source: new Uint8Array([1]), thumbnail: new Uint8Array([1]), width: 4000, height: 3000 });
+  }
+  const { rearrange } = await import("@/lib/arrange");
+  await rearrange(storage, "Trip", 1);
+});
+
+const settingsFile = async (name = "Trip") => JSON.parse(await readFile(join(root, name, "settings.json"), "utf8"));
+
+describe("saveSettings (M13, M14, M14b)", () => {
+  it("saves and refreshes the page", async () => {
+    expect(await actions.saveSettings("Trip", settings({ dpi: 150 }))).toEqual({ status: "saved", name: "Trip", rearranged: false });
+    expect((await settingsFile()).dpi).toBe(150);
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it("a ratio change asks first: nothing saved, no refresh; with rearrange: saved and rebuilt", async () => {
+    expect(await actions.saveSettings("Trip", settings({ width: 50, height: 50 }))).toEqual({ status: "ratio" });
+    expect(refresh).not.toHaveBeenCalled();
+    expect(await actions.saveSettings("Trip", settings({ width: 50, height: 50 }), { rearrange: true })).toEqual({
+      status: "saved",
+      name: "Trip",
+      rearranged: true,
+    });
+    expect((await settingsFile()).width).toBe(50);
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it("a rename: saved under the new name, no refresh (the old address is gone; the page moves)", async () => {
+    expect(await actions.saveSettings("Trip", settings({ name: "Summer" }))).toEqual({ status: "saved", name: "Summer", rearranged: false });
+    expect((await settingsFile("Summer")).name).toBe("Summer");
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("a broken name rule: the rule, no refresh", async () => {
+    expect(await actions.saveSettings("Trip", settings({ name: "" }))).toEqual({ status: "bad-name", rule: "required" });
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("rejects input of the wrong type", async () => {
+    await expect(actions.saveSettings(42 as unknown as string, settings())).rejects.toThrow();
+    await expect(actions.saveSettings("Trip", null as never)).rejects.toThrow();
+    await expect(actions.saveSettings("Trip", settings({ name: 1 as never }))).rejects.toThrow();
+  });
+});

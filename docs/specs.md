@@ -315,6 +315,9 @@ All data lives under `/projects/`:
 - Preset picker: shows the preset whose size, unit and DPI match the form, or "Choose a preset" when none does (Task 10).
 - Exports never overwrite each other (time in the file name).
 - Undo rearrange: one step only; a rearrange triggered by a size / ratio change (M14) can't be undone, since the old layout doesn't fit the new canvas.
+- Settings section (M13): a dropdown or preset is saved when picked; the name, the size pair (width and height together) and DPI when the field (or the pair) loses focus, or on Enter, so 64 × 48 → 32 × 24 is one same-ratio change. An empty or invalid size or DPI goes back to the saved value (Task 22).
+- Same ratio (M14, M14b): two sizes have the same ratio when their width ÷ height differ by at most 0.5%, so the rounding of a unit switch (whole px, 0.01 cm) never asks (Task 22).
+- Renaming in the Settings section moves the page to the new address; "Saved" and the open Settings section stay (Task 22).
 
 ## 7. Open questions
 

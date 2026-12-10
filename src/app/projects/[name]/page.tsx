@@ -10,13 +10,15 @@ import { StatusBar } from "@/components/project/status-bar";
 import { DuplicateDialog } from "@/components/project/duplicate-dialog";
 import { ArrangeDialog } from "@/components/project/arrange-dialog";
 import { RemoveDialog } from "@/components/project/remove-dialog";
+import { RatioDialog } from "@/components/project/ratio-dialog";
 import { collageTiles } from "@/components/project/tiles";
 import { ProjectStoreProvider } from "@/components/project/project-store-provider";
-import { NEW_PROJECT_SETTINGS, SETTINGS_CHOICES } from "@/components/settings/choices";
+import { SETTINGS_CHOICES } from "@/components/settings/choices";
 
 /**
  * Project screen (spec §4). Wired up from Task 12 on: import, photo grid and counter, duplicate
- * questions, Rearrange and the collage (Task 14); the rest is still placeholder content.
+ * questions, Rearrange and the collage (Task 14), the Settings section (Task 22); the rest is still
+ * placeholder content.
  */
 export default function ProjectPage({ params }: PageProps<"/projects/[name]">) {
   return (
@@ -40,9 +42,8 @@ async function ProjectScreen({ params }: { params: PageProps<"/projects/[name]">
     <ProjectStoreProvider key={name} project={name}>
       <TopBar name={name} hasPhotos={photos.length > 0} hasLayout={layout !== null} />
       <div className="flex min-h-0 flex-1">
-        {/* Settings: placeholder values until Task 22 reads settings.json. */}
         <LeftPane
-          settings={{ ...NEW_PROJECT_SETTINGS, name }}
+          settings={{ ...project.settings, name }}
           choices={SETTINGS_CHOICES}
           presets={presets}
           photos={photoNames}
@@ -55,6 +56,7 @@ async function ProjectScreen({ params }: { params: PageProps<"/projects/[name]">
       <DuplicateDialog />
       <ArrangeDialog photos={photoNames} hasLayout={layout !== null} />
       <RemoveDialog />
+      <RatioDialog />
     </ProjectStoreProvider>
   );
 }
