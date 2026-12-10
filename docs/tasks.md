@@ -352,7 +352,8 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 
 ### Task 27: Mono numbers and top bar summary
 - Spec: S2, S3
-- 🔲 Dimensions, DPI and the photo counter in Geist Mono
-- 🔲 Top bar summary "64×48 cm · 300 dpi" from the settings, through translations
+- ✅ Dimensions, DPI and the photo counter in Geist Mono
+- ✅ Top bar summary "64×48 cm · 300 dpi" from the settings, through translations
 - **STOP**:
-  - 🔲 on the project screen the summary matches the settings and updates when they change; counter and sizes line up in mono
+  - ✅ (Playwright, not kept; first part also in E2E: e2e/project.spec.ts) on the project screen the summary matches the settings and updates when they change (64×48 cm · 300 dpi → DPI 150 → 64×48 cm · 150 dpi → 32 × 24 → 32×24 cm · 150 dpi, still shown after reload)
+  - 🔲 counter and sizes line up in mono (the Playwright run checked that the top bar summary, the counter, the width and DPI fields and the "px export" line all compute to Geist Mono; how they line up needs your eye)

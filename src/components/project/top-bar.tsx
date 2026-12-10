@@ -1,31 +1,41 @@
 import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { ArrowLeftIcon } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
+import type { Settings } from "@/lib/storage";
 import { ExportButton } from "./export-button";
 import { RearrangeButton } from "./rearrange-button";
 import { UndoRearrangeButton } from "./undo-rearrange-button";
 
 type TopBarProps = {
   name: string;
+  /** The export size for the summary "64×48 cm · 300 dpi" (S3). */
+  size: Pick<Settings, "width" | "height" | "unit" | "dpi">;
   hasPhotos: boolean;
   /** Export is unavailable without a layout (M52). */
   hasLayout: boolean;
 };
 
 /** Project top bar (spec §4 Project screen): back, name, size, [Undo rearrange], [Rearrange], [Export]. */
-export function TopBar({ name, hasPhotos, hasLayout }: TopBarProps) {
-  const t = useTranslations("Project");
+export function TopBar({ name, size, hasPhotos, hasLayout }: TopBarProps) {
+  const t = useTranslations();
+  const format = useFormatter();
 
   return (
     <header className="flex items-center gap-3 border-b px-3 py-2">
       <Link href="/" className={buttonVariants({ variant: "ghost", size: "sm" })}>
         <ArrowLeftIcon aria-hidden />
-        {t("backToProjects")}
+        {t("Project.backToProjects")}
       </Link>
       <h1 className="min-w-0 truncate text-base font-semibold">{name}</h1>
-      <span className="font-mono text-xs text-muted-foreground">
-        {t("sizeSummary", { width: 64, height: 48, unit: "cm", dpi: 300 })}
+      {/* Numbers in mono so they line up (S2); updated by the page refresh after each settings save. */}
+      <span data-testid="size-summary" className="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
+        {t("Project.sizeSummary", {
+          width: format.number(size.width),
+          height: format.number(size.height),
+          unit: t(`Settings.units.${size.unit}`),
+          dpi: format.number(size.dpi),
+        })}
       </span>
       <div className="ml-auto flex items-center gap-2">
         <UndoRearrangeButton />

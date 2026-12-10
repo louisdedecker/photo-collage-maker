@@ -5,6 +5,8 @@ test("the project screen shows its panes and goes back home", async ({ page }) =
   await addProject("Summer 2026");
   await page.goto("/projects/Summer%202026");
   await expect(page.getByRole("heading", { name: "Summer 2026" })).toBeVisible();
+  // Size and DPI summary from the settings (S3).
+  await expect(page.getByTestId("size-summary")).toHaveText("64×48 cm · 300 dpi");
   for (const name of ["Rearrange", "Export", "Zoom out", "Zoom in", "Fit"]) {
     await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
   }
