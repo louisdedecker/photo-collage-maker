@@ -184,6 +184,7 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
   - ✅ (E2E: e2e/import.spec.ts) open an empty project: see "Drop photos or a folder here"
   - 🔲 drop a folder with subfolders of photos and one .txt: the progress bar counts up, "1 file skipped" shows, files are in `sources/` and `thumbnails/`
   - 🔲 lower `MAX_PHOTOS` in `.env` to 5, drop 10 photos: nothing imported, the limit message shows
+- ⏱️ Agent time: 7 min
 
 ### Task 13: Thumbnail grid, counter and duplicates
 - Spec: M23, M25, M26, §4 Project screen
