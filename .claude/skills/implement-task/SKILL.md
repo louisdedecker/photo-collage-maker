@@ -18,6 +18,7 @@ Step 5 of `docs/project_methodology.md`: build one task from `docs/tasks.md`, en
 ## Before writing code
 
 - Check that the previous task is ✅, items **and** STOP steps. If not, say so and ask before going on.
+- **Notes for this task**: look in `docs/tasks.md` for `➡️ Task N` notes (under any earlier task) naming this task. Each one is part of this task: handle it, then tick it in your commit (`➡️` → `✅ Task N:`).
 - **Previous STOP steps still 🔲**: ask the user whether they tested them and they're ok (`AskUserQuestion`, naming the steps).
   - Ok → tick it ✅ in `docs/tasks.md`.
   - Not tested → leave 🔲 and ask whether to go on anyway.
@@ -57,6 +58,7 @@ Follow `CLAUDE.md` and the docs it links to. Load the skill for each kind of wor
    - Playwright can't run: say so in the report, don't skip it silently.
 3. Tick the done items 🔲 → ✅ in `docs/tasks.md`. Leave unfinished ones 🔲 and say why. **Leave the other STOP steps 🔲**: only the user's test ticks them (see "After the report"). Command-only steps you ran and passed are ✅ (step 2).
 4. Update `docs/specs.md` if the task changed or answered something there (open question → ✅).
+   - **Notes for later**: something a later task or the user must act on (e.g. a rule you added that a later screen has to show) → one line under this task in `docs/tasks.md`: `- ➡️ Task M: <what to do> (<spec id or section>)`, or `- ➡️ User: …`. Point to the spec, don't copy the rule. Only notes that ask for an action: plain information stays in the report and the commit message.
 5. Update `CLAUDE.md` if the task changed something it describes (status, commands, architecture).
 6. **Commit automatically, without asking**: one commit for the task, on the current branch, message `Task N: <what it does>`. Stage only the files this task touched (`git add <paths>`, not `git add -A`). No secrets, no `.env.local`, no user data. Don't push.
    - Checks failing: still commit the work, but say so in the message (`Task N (WIP): …`) and in the report.
@@ -96,7 +98,7 @@ Built: <one line per item>
 Checks: <command: result, one per line>
 STOP checked by me: <step: output, one per line, or none>
 STOP for the user: <steps copied from docs/tasks.md, or none>
-Open: <anything skipped, WIP or the question, or none>
+Open: <anything skipped, WIP or the question, or none; ➡️ notes you added to docs/tasks.md>
 ```
 
 - `DONE`: every STOP step passed and is ✅, nothing for the user. `NEEDS_USER`: steps left for the user. `WIP`: a check failed (commit `Task N (WIP): …`). `BLOCKED`: you need an answer first.

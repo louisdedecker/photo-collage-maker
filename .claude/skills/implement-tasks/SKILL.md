@@ -42,6 +42,7 @@ Give it nothing else from this session: the skill and the docs are its brief. On
 - `git log -1` shows a commit `Task N: …` (or `Task N (WIP): …`).
 - `git status` is clean.
 - The task's items in `docs/tasks.md` are ✅, and the STOP steps the subagent says it ran are ✅.
+- An "Open" item that asks a later task or the user to act has a `➡️` note under the task in `docs/tasks.md`; a `➡️ Task N` note for this task is ticked. Missing → treat it as a mismatch.
 
 Something doesn't match → treat it as a pause and tell the user what's off.
 
