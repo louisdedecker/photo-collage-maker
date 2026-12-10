@@ -110,6 +110,7 @@ Source: [briefing.md](briefing.md), plus the answers given during step 2 (marked
 | S1 | Look and feel | Follows the briefing's Design section: neutral light theme, blue accent only for interaction, amber for warnings, red for destructive actions, Geist Sans / Geist Mono, compact sizes (14 px base). |
 | S2 | Numbers in mono | Dimensions, DPI and the photo counter use the monospace font so they line up. |
 | S3 | Top bar summary | The top bar shows the size and DPI summary, e.g. "64×48 cm · 300 dpi". |
+| S4 | Photos used | The top bar summary ends with the number of photos in the collage, e.g. "64×48 cm · 300 dpi · 12 photos used" ("1 photo used", "0 photos used"); it follows every add, removal and Rearrange. |
 
 ## 4. Screens
 
@@ -227,7 +228,7 @@ Used in two places: "New project" (as a dialog) and the "Settings" section of th
 
 #### Content
 
-- **Top bar**: ← Projects, project name, size and DPI summary (S3), [Undo rearrange] (only right after a Rearrange), [Rearrange], [Export].
+- **Top bar**: ← Projects, project name, size and DPI summary with the photos used (S3, S4), [Undo rearrange] (only right after a Rearrange), [Rearrange], [Export].
 - **Left pane** (fixed width, ~320 px):
   - "Settings" collapsible section: the settings form (see above).
   - Photo counter "42 / 100" (M25).

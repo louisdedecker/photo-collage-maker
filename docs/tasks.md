@@ -416,3 +416,11 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - **STOP**:
   - ✅ (Playwright, not kept; `MAX_PHOTO_MB=1` given in the dev server's environment, which Next.js reads like `.env`) set `MAX_PHOTO_MB=1` in `.env`, restart, drop a 3 MB photo and a small one: the small one is imported, "1 file skipped (over 1 MB)." shows
 - ⏱️ Agent time: 3 min
+
+### Task 31: Photos used in the top bar
+- Spec: S4
+- 🔲 The top bar summary ends with "· 12 photos used": the number of photos in the collage, through next-intl with a plural ("1 photo used", "0 photos used"), in Geist Mono like the rest of the summary (S2)
+- 🔲 The number follows the collage at once: import with [Add] / [Arrange], [Add all photos], double-click, drag, × on a collage photo, thumbnail delete, Rearrange, Undo rearrange
+- **STOP**:
+  - 🔲 open a project with 10 photos in the library and none in the collage: the top bar shows "… · 0 photos used"; click [Add all photos]: "… · 10 photos used"
+  - 🔲 click × on a photo in the collage: "… · 9 photos used"; double-click its thumbnail: "… · 10 photos used"
