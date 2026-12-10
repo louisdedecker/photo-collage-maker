@@ -263,6 +263,7 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - ⚠️ **Questions**:
   - 🔲 A swapped photo doesn't always land on the other's old place: with 40 mixed photos, about 1 swap in 12 leaves a photo's new frame not touching the other photo's old frame (8 of 87 Pinwheel, 6 of 87 Slicing). The engine keeps the photo at the same place in the tree's leaf order, and a widened group can flip cuts around it (docs/layout-algorithm.md §6). Is that ok, or should a swap keep each photo on (or overlapping) the other's old frame, even if that means more cropping or a wider rebuild?
   - 🔲 Swaps in a small Pinwheel collage often rebuild the whole canvas: with 20 photos, 11 of 60 swaps moved every frame (40 photos: 1 of 60; Slicing with 20: 1 of 60). The same rule as the Task 17 question (the group widens while a photo would be cropped above ~10%). Is that ok, or should a swap stay more local?
+- ⏱️ Agent time: 8 min
 
 ### Task 20: Over-crop warning
 - Spec: M39
