@@ -458,4 +458,12 @@ describe("presets.json", () => {
     expect(await onDisk()).toEqual([DEFAULT_PRESETS[1]]);
     expect(await storage.deletePreset("Nope")).toEqual([DEFAULT_PRESETS[1]]);
   });
+
+  it("restores the missing default presets in presets.json, never twice (M11b)", async () => {
+    await storage.writePresets([small]);
+    expect(await storage.restoreDefaultPresets()).toEqual([small, ...DEFAULT_PRESETS]);
+    expect(await onDisk()).toEqual([small, ...DEFAULT_PRESETS]);
+    expect(await storage.restoreDefaultPresets()).toEqual([small, ...DEFAULT_PRESETS]);
+    expect(await onDisk()).toEqual([small, ...DEFAULT_PRESETS]);
+  });
 });

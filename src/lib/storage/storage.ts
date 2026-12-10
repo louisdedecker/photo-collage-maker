@@ -8,7 +8,7 @@ import { join } from "node:path";
 import type { z } from "zod";
 import type { Layout, Photo } from "@/lib/layout";
 import { checkProjectName, FORBIDDEN_NAME_CHARS, PRESETS_FILE, type NameRule } from "./names";
-import { addPreset as withPreset, removePreset, type PresetResult } from "./presets";
+import { addPreset as withPreset, DEFAULT_PRESETS, removePreset, restoreDefaultPresets as withDefaults, type PresetResult } from "./presets";
 import { layoutFileSchema, presetsSchema, settingsSchema, type LayoutFile, type Preset, type Settings } from "./schemas";
 
 /** `not-found`: no such project. `invalid`: a file or value that doesn't match its shape. `bad-name`: a name that would leave the projects folder. */
@@ -27,10 +27,7 @@ export class StorageError extends Error {
 /** Create and rename say which name rule failed, so a form can show it (M3). */
 export type NameResult = { ok: true; name: string } | { ok: false; rule: NameRule };
 
-export const DEFAULT_PRESETS: Preset[] = [
-  { name: "Puzzle landscape", width: 64, height: 48, unit: "cm", dpi: 300 },
-  { name: "Puzzle portrait", width: 48, height: 64, unit: "cm", dpi: 300 },
-];
+export { DEFAULT_PRESETS };
 
 /** The project sub-folders, created empty with a new project (M2). */
 export const PROJECT_FOLDERS = ["sources", "thumbnails", "exports"] as const;
@@ -328,6 +325,13 @@ export function createStorage(root: string) {
     return presets;
   }
 
+  /** Adds back the missing default presets, never a duplicate (M11b); returns the new list. */
+  async function restoreDefaultPresets(): Promise<Preset[]> {
+    const presets = withDefaults(await readPresets());
+    await writePresets(presets);
+    return presets;
+  }
+
   return {
     listProjects,
     createProject,
@@ -349,5 +353,6 @@ export function createStorage(root: string) {
     writePresets,
     addPreset,
     deletePreset,
+    restoreDefaultPresets,
   };
 }

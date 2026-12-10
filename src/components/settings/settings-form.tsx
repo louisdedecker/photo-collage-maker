@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState, useTransition } from "react";
 import { useFormatter, useTranslations } from "next-intl";
-import { Trash2Icon } from "lucide-react";
+import { PlusIcon, Trash2Icon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -10,6 +10,7 @@ import {
   Select,
   SelectContent,
   SelectItem,
+  SelectSeparator,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
@@ -47,6 +48,11 @@ type SettingsFormProps = {
   onSave?: (settings: Settings) => Promise<SaveResult>;
 };
 
+/** The two items at the end of the preset picker's list (M11b): not presets, actions. */
+const SAVE_PRESET = { action: "save" } as const;
+const RESTORE_PRESETS = { action: "restore" } as const;
+type PresetAction = typeof SAVE_PRESET | typeof RESTORE_PRESETS;
+
 /** A positive number from a field, or null. */
 function positive(value: string): number | null {
   const n = Number(value);
@@ -68,7 +74,7 @@ function unchanged(saved: Settings, next: Settings): boolean {
 
 /**
  * Settings form (spec §4 Settings form): name, presets, size, unit, DPI, layout system, order (M2,
- * M7 to M12, M58, M59). In "edit" mode every change is saved at once (M13): a dropdown or preset
+ * M7 to M12, M11b, M58, M59). In "edit" mode every change is saved at once (M13): a dropdown or preset
  * when picked, a text or number field when it loses focus or on Enter.
  */
 export function SettingsForm({ mode, defaultValues, choices, presets: savedPresets, onCancel, onCreate, onSave }: SettingsFormProps) {
@@ -86,6 +92,9 @@ export function SettingsForm({ mode, defaultValues, choices, presets: savedPrese
   const [nameError, setNameError] = useState<NameRule | null>(null);
   const [pending, startTransition] = useTransition();
   const [deleting, startDeleting] = useTransition();
+  const [restoring, startRestoring] = useTransition();
+  // The "Preset name" row under the picker, opened by [+] or "Save current size as preset…" (M11b).
+  const [savingPreset, setSavingPreset] = useState(false);
   // "edit" mode: the settings as last saved, and the saves, sent one after another.
   const saved = useRef(defaultValues);
   const saves = useRef<Promise<void>>(Promise.resolve());
@@ -138,6 +147,18 @@ export function SettingsForm({ mode, defaultValues, choices, presets: savedPrese
 
   const presets = usePresets(savedPresets, values);
   const presetItems = presets.presets.map((p) => ({ value: p.name, label: p.name }));
+  const pickerItems: { value: string | PresetAction; label: string }[] = [
+    ...presetItems,
+    { value: SAVE_PRESET, label: t("savePresetItem") },
+    { value: RESTORE_PRESETS, label: t("restorePresets") },
+  ];
+
+  /** A preset or one of the actions at the end of the list (M11b) picked in the picker. */
+  function choosePreset(next: string | PresetAction | null) {
+    if (next === SAVE_PRESET) setSavingPreset(true);
+    else if (next === RESTORE_PRESETS) startRestoring(() => presets.restore());
+    else if (typeof next === "string") pickPreset(next);
+  }
 
   /** Picking a preset fills size, unit and DPI (M12). */
   function pickPreset(name: string) {
@@ -216,22 +237,42 @@ export function SettingsForm({ mode, defaultValues, choices, presets: savedPrese
 
         <Label id={`${id}-preset`}>{t("preset")}</Label>
         <div className="flex min-w-0 items-center gap-1.5">
-          <Select
-            items={presetItems}
+          <Select<string | PresetAction>
+            items={pickerItems}
             value={presets.current?.name ?? null}
-            onValueChange={(next) => next && pickPreset(next)}
+            onValueChange={choosePreset}
           >
             <SelectTrigger aria-labelledby={`${id}-preset`} className="min-w-0 flex-1">
               <SelectValue placeholder={t(presetItems.length ? "presetPlaceholder" : "noPresets")} />
             </SelectTrigger>
-            <SelectContent>
+            {/* As wide as its longest item: "Save current size as preset…" is longer than the trigger. */}
+            <SelectContent className="w-auto min-w-(--anchor-width)">
               {presetItems.map((p) => (
                 <SelectItem key={p.value} value={p.value}>
                   {p.label}
                 </SelectItem>
               ))}
+              {presetItems.length ? <SelectSeparator /> : null}
+              <SelectItem value={SAVE_PRESET} disabled={!values}>
+                {t("savePresetItem")}
+              </SelectItem>
+              <SelectItem value={RESTORE_PRESETS} disabled={restoring}>
+                {t("restorePresets")}
+              </SelectItem>
             </SelectContent>
           </Select>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            disabled={!values}
+            aria-expanded={savingPreset}
+            aria-label={t("addPreset")}
+            title={t("addPreset")}
+            onClick={() => setSavingPreset((open) => !open)}
+          >
+            <PlusIcon aria-hidden />
+          </Button>
           <Button
             type="button"
             variant="ghost"
@@ -247,6 +288,14 @@ export function SettingsForm({ mode, defaultValues, choices, presets: savedPrese
             <Trash2Icon aria-hidden />
           </Button>
         </div>
+        {savingPreset ? (
+          <SavePreset
+            className="col-start-2 -mt-1"
+            values={values}
+            onSave={presets.save}
+            onClose={() => setSavingPreset(false)}
+          />
+        ) : null}
 
         <span className="text-sm font-medium">{t("size")}</span>
         {/* Width and height are saved together when the focus leaves the pair, so 64 × 48 → 32 × 24 is one same-ratio change (M14b). */}
@@ -362,8 +411,6 @@ export function SettingsForm({ mode, defaultValues, choices, presets: savedPrese
           </SelectContent>
         </Select>
       </div>
-
-      <SavePreset values={values} onSave={presets.save} />
 
       {mode === "new" ? (
         <div className="flex justify-end gap-2 pt-2">

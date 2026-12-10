@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { deletePreset, savePreset } from "@/app/actions/presets";
+import { deletePreset, restoreDefaultPresets, savePreset } from "@/app/actions/presets";
 import type { Preset } from "@/lib/storage";
 import { matchingPreset, type PresetRule, type PresetSize } from "@/lib/storage/presets";
 
 /**
- * The shared presets in the settings form (M10, M11, M12): the list, the one the picker shows,
- * and save / delete through the server actions. Call `save` and `remove` inside a transition.
+ * The shared presets in the settings form (M10, M11, M11b, M12): the list, the one the picker shows,
+ * and save / delete / restore through the server actions. Call `save`, `remove` and `restore` inside a transition.
  * `size`: the form's current values, or null while a field isn't a valid number.
  */
 export function usePresets(initial: readonly Preset[], size: PresetSize | null) {
@@ -37,5 +37,10 @@ export function usePresets(initial: readonly Preset[], size: PresetSize | null) 
     setPresets(await deletePreset(name));
   }
 
-  return { presets, current, pick, save, remove };
+  /** Adds back the missing default presets, never a duplicate (M11b). */
+  async function restore(): Promise<void> {
+    setPresets(await restoreDefaultPresets());
+  }
+
+  return { presets, current, pick, save, remove, restore };
 }

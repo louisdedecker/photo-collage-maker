@@ -4,6 +4,7 @@ import { useId, useRef, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 import type { PresetRule, PresetSize } from "@/lib/storage/presets";
 
 type SavePresetProps = {
@@ -11,17 +12,20 @@ type SavePresetProps = {
   values: PresetSize | null;
   /** Saves the values under the name; resolves to the broken name rule, or null once saved. */
   onSave: (name: string, values: PresetSize) => Promise<PresetRule | null>;
+  /** Saved, [Cancel] or Escape: the row goes away. */
+  onClose: () => void;
+  className?: string;
 };
 
 /**
- * [Save as preset] (M10): asks a name in a row inside the settings form, then saves.
+ * The "Preset name" row under the preset picker (M10, M11b), opened by [+] or "Save current size
+ * as preset…": asks a name, then saves the form's size, unit and DPI.
  * Not a nested `<form>`: Enter in the name field saves instead of submitting the settings form.
  */
-export function SavePreset({ values, onSave }: SavePresetProps) {
+export function SavePreset({ values, onSave, onClose, className }: SavePresetProps) {
   const t = useTranslations("Settings");
   const tr = useTranslations("PresetRules");
   const id = useId();
-  const [open, setOpen] = useState(false);
   const [error, setError] = useState<PresetRule | null>(null);
   const [pending, startTransition] = useTransition();
   const field = useRef<HTMLInputElement>(null);
@@ -32,28 +36,13 @@ export function SavePreset({ values, onSave }: SavePresetProps) {
     startTransition(async () => {
       const rule = await onSave(name, values);
       setError(rule);
-      if (rule === null) setOpen(false);
+      if (rule === null) onClose();
     });
-  }
-
-  function close() {
-    setOpen(false);
-    setError(null);
-  }
-
-  if (!open) {
-    return (
-      <div>
-        <Button type="button" variant="outline" size="sm" disabled={!values} onClick={() => setOpen(true)}>
-          {t("saveAsPreset")}
-        </Button>
-      </div>
-    );
   }
 
   const errorId = `${id}-error`;
   return (
-    <div className="grid gap-1">
+    <div className={cn("grid gap-1", className)}>
       <div className="flex items-center gap-1.5">
         <Input
           ref={field}
@@ -70,19 +59,24 @@ export function SavePreset({ values, onSave }: SavePresetProps) {
             if (e.key === "Enter") {
               e.preventDefault();
               save();
+            } else if (e.key === "Escape") {
+              e.preventDefault();
+              onClose();
             }
           }}
         />
         <Button type="button" size="sm" disabled={pending || !values} onClick={save}>
           {t("savePreset")}
         </Button>
-        <Button type="button" variant="outline" size="sm" onClick={close}>
+        <Button type="button" variant="outline" size="sm" onClick={onClose}>
           {t("cancel")}
         </Button>
       </div>
-      <p id={errorId} role="alert" className="min-h-5 text-sm text-destructive">
-        {error === null ? null : tr(error)}
-      </p>
+      {error === null ? null : (
+        <p id={errorId} role="alert" className="text-sm text-destructive">
+          {tr(error)}
+        </p>
+      )}
     </div>
   );
 }

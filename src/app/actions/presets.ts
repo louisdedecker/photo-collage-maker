@@ -1,7 +1,7 @@
 "use server";
 
 /**
- * Server actions for the shared presets in the settings form (spec §4 Settings form: M10, M11).
+ * Server actions for the shared presets in the settings form (spec §4 Settings form: M10, M11, M11b).
  * Local single-user app: no auth, but every value from the client is checked.
  */
 import { refresh } from "next/cache";
@@ -21,6 +21,13 @@ export async function savePreset(preset: Preset): Promise<PresetResult> {
 export async function deletePreset(name: string): Promise<Preset[]> {
   if (typeof name !== "string") throw new TypeError("name must be a string");
   const presets = await storage.deletePreset(name);
+  refresh();
+  return presets;
+}
+
+/** Adds back the missing default presets, never a duplicate; returns the new list (M11b). */
+export async function restoreDefaultPresets(): Promise<Preset[]> {
+  const presets = await storage.restoreDefaultPresets();
   refresh();
   return presets;
 }

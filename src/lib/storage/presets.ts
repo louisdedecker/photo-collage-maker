@@ -9,6 +9,12 @@ export type PresetRule = "required" | "unique";
 
 export type PresetResult = { ok: true; presets: Preset[] } | { ok: false; rule: PresetRule };
 
+/** The two puzzle presets that ship by default (M9). */
+export const DEFAULT_PRESETS: Preset[] = [
+  { name: "Puzzle landscape", width: 64, height: 48, unit: "cm", dpi: 300 },
+  { name: "Puzzle portrait", width: 48, height: 64, unit: "cm", dpi: 300 },
+];
+
 /** The values a preset fills in the settings form (M12). */
 export type PresetSize = Omit<Preset, "name">;
 
@@ -30,6 +36,16 @@ export function addPreset(presets: readonly Preset[], preset: Preset): PresetRes
 /** The list without the preset called `name`, default ones included (M11). */
 export function removePreset(presets: readonly Preset[], name: string): Preset[] {
   return presets.filter((p) => p.name !== name);
+}
+
+/**
+ * The list with the default presets that are missing added back at the end (M11b). A default is
+ * missing when no preset has its name (case and spaces around it ignored), so a user preset with a
+ * default's name is kept and never duplicated.
+ */
+export function restoreDefaultPresets(presets: readonly Preset[]): Preset[] {
+  const missing = DEFAULT_PRESETS.filter((d) => checkPresetName(d.name, presets) === null);
+  return [...presets, ...missing];
 }
 
 const sameSize = (p: PresetSize, size: PresetSize) =>

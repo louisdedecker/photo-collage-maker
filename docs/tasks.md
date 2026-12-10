@@ -397,14 +397,14 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 
 ### Task 29: Find and restore presets
 - Spec: M10, M11, M11b, §Settings form
-- 🔲 [+] button next to the preset picker (beside the bin) opens the "Preset name" row under the picker; the [Save as preset] button at the bottom of the form goes away
-- 🔲 Picker list ends with "Save current size as preset…" (same row) and "Restore default presets"; both show when the list is empty
-- 🔲 "Restore default presets" adds back the missing puzzle presets (M9) to `presets.json`, never a duplicate (a pure function next to the list operations in `src/lib/storage/presets.ts`, server action in `src/app/actions/presets.ts`)
-- 🔲 Unit tests for the restore: none missing, one missing, all missing, a user preset with a default's name kept
+- ✅ [+] button next to the preset picker (beside the bin) opens the "Preset name" row under the picker; the [Save as preset] button at the bottom of the form goes away
+- ✅ Picker list ends with "Save current size as preset…" (same row) and "Restore default presets"; both show when the list is empty
+- ✅ "Restore default presets" adds back the missing puzzle presets (M9) to `presets.json`, never a duplicate (a pure function next to the list operations in `src/lib/storage/presets.ts`, server action in `src/app/actions/presets.ts`)
+- ✅ Unit tests for the restore: none missing, one missing, all missing, a user preset with a default's name kept
 - **STOP**:
-  - 🔲 delete every preset: the picker still opens and shows "Save current size as preset…" and "Restore default presets"
-  - 🔲 click "Restore default presets": "Puzzle landscape" and "Puzzle portrait" are back; click it again: no duplicates
-  - 🔲 click [+] next to the picker, enter "Small": it's in the list, in another project too
+  - ✅ (Playwright, not kept) delete every preset: the picker still opens and shows "Save current size as preset…" and "Restore default presets"
+  - ✅ (Playwright, not kept) click "Restore default presets": "Puzzle landscape" and "Puzzle portrait" are back; click it again: no duplicates
+  - ✅ (Playwright, not kept) click [+] next to the picker, enter "Small": it's in the list, in another project too
 
 ### Task 30: Photo size limit
 - Spec: M18b, §2 Limits in configuration

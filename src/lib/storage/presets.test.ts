@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addPreset, checkPresetName, matchingPreset, removePreset } from "./presets";
+import { addPreset, checkPresetName, DEFAULT_PRESETS, matchingPreset, removePreset, restoreDefaultPresets } from "./presets";
 import type { Preset } from "./schemas";
 
 const landscape: Preset = { name: "Puzzle landscape", width: 64, height: 48, unit: "cm", dpi: 300 };
@@ -61,5 +61,38 @@ describe("matchingPreset (M12)", () => {
     expect(matchingPreset(presets, { width: 48, height: 64, unit: "cm", dpi: 150 })).toBeUndefined();
     expect(matchingPreset(presets, { width: 48, height: 64, unit: "px", dpi: 300 })).toBeUndefined();
     expect(matchingPreset(presets, { width: 48, height: 63, unit: "cm", dpi: 300 })).toBeUndefined();
+  });
+});
+
+describe("restoreDefaultPresets (M9, M11b)", () => {
+  const small: Preset = { name: "Small", width: 20, height: 15, unit: "cm", dpi: 300 };
+
+  it("changes nothing when no default is missing", () => {
+    expect(restoreDefaultPresets([landscape, small, portrait])).toEqual([landscape, small, portrait]);
+  });
+
+  it("adds back the one missing default at the end", () => {
+    expect(restoreDefaultPresets([portrait, small])).toEqual([portrait, small, landscape]);
+  });
+
+  it("adds back both defaults when all are missing", () => {
+    expect(restoreDefaultPresets([])).toEqual(DEFAULT_PRESETS);
+    expect(restoreDefaultPresets([small])).toEqual([small, ...DEFAULT_PRESETS]);
+  });
+
+  it("keeps a user preset with a default's name (case and spaces ignored) and doesn't add that default", () => {
+    const mine: Preset = { name: " puzzle LANDSCAPE ", width: 30, height: 20, unit: "cm", dpi: 150 };
+    expect(restoreDefaultPresets([mine])).toEqual([mine, portrait]);
+  });
+
+  it("never duplicates: restoring twice gives the same list", () => {
+    const once = restoreDefaultPresets([small]);
+    expect(restoreDefaultPresets(once)).toEqual(once);
+  });
+
+  it("leaves the list itself unchanged", () => {
+    const list = [small];
+    restoreDefaultPresets(list);
+    expect(list).toEqual([small]);
   });
 });

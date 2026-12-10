@@ -58,7 +58,9 @@
       "filename": "By file name",
       "free": "Free"
     },
-    "saveAsPreset": "Save as preset",
+    "addPreset": "Save current size as preset",
+    "savePresetItem": "Save current size as preset…",
+    "restorePresets": "Restore default presets",
     "presetName": "Preset name",
     "presetNamePlaceholder": "e.g. Small poster…",
     "savePreset": "Save",
