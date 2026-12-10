@@ -14,7 +14,8 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { FORBIDDEN_NAME_CHARS, type NameRule } from "@/lib/storage/names";
+import type { NameRule } from "@/lib/storage/names";
+import { useNameRuleMessage } from "@/components/use-name-rule-message";
 import { renameProject } from "@/app/actions/projects";
 
 type RenameDialogProps = {
@@ -26,7 +27,7 @@ type RenameDialogProps = {
 /** "⋯" → Rename: asks for a new name; name rule errors are shown under the field (M3, M4). */
 export function RenameDialog({ name, open, onOpenChange }: RenameDialogProps) {
   const t = useTranslations("Home");
-  const tRules = useTranslations("NameRules");
+  const ruleMessage = useNameRuleMessage();
   const id = useId();
   const [error, setError] = useState<NameRule | null>(null);
   const [pending, startTransition] = useTransition();
@@ -69,11 +70,7 @@ export function RenameDialog({ name, open, onOpenChange }: RenameDialogProps) {
               onChange={() => setError(null)}
             />
             <p id={errorId} role="alert" className="min-h-5 text-sm text-destructive">
-              {error === null
-                ? null
-                : error === "forbidden"
-                  ? tRules("forbidden", { chars: FORBIDDEN_NAME_CHARS.join(" ") })
-                  : tRules(error)}
+              {error === null ? null : ruleMessage(error)}
             </p>
           </div>
           <DialogFooter>

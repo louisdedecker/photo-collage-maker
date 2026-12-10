@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -64,5 +64,50 @@ describe("deleteProject (M6)", () => {
   it("a project that is already gone is not an error", async () => {
     await actions.deleteProject("Autumn");
     expect((await readdir(root)).sort()).toEqual(["Summer", "Winter"]);
+  });
+});
+
+describe("createProject (M2, M3)", () => {
+  const settings = { name: "Test", width: 64, height: 48, unit: "cm", dpi: 300, layoutSystem: "pinwheel", order: "filename" } as const;
+
+  it("creates the folder with settings.json and the three empty folders", async () => {
+    expect(await actions.createProject(settings)).toEqual({ ok: true, name: "Test" });
+    expect((await readdir(join(root, "Test"))).sort()).toEqual(["exports", "settings.json", "sources", "thumbnails"]);
+    for (const folder of ["exports", "sources", "thumbnails"]) expect(await readdir(join(root, "Test", folder))).toEqual([]);
+    expect(JSON.parse(await readFile(join(root, "Test", "settings.json"), "utf8"))).toEqual(settings);
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it("trims the name and keeps the chosen layout system and order", async () => {
+    const result = await actions.createProject({ ...settings, name: "  Slices ", layoutSystem: "slicing", order: "free" });
+    expect(result).toEqual({ ok: true, name: "Slices" });
+    const saved = JSON.parse(await readFile(join(root, "Slices", "settings.json"), "utf8"));
+    expect(saved).toMatchObject({ name: "Slices", layoutSystem: "slicing", order: "free" });
+  });
+
+  it.each([
+    ["", "required"],
+    ["   ", "required"],
+    ["a:b", "forbidden"],
+    ["SUMMER", "unique"],
+  ])("refuses %j: rule %s, nothing created", async (name, rule) => {
+    expect(await actions.createProject({ ...settings, name })).toEqual({ ok: false, rule });
+    expect((await readdir(root)).sort()).toEqual(["Summer", "Winter"]);
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["a width of 0", { width: 0 }],
+    ["a missing height", { height: Number.NaN }],
+    ["a DPI that isn't whole", { dpi: 72.5 }],
+    ["an unknown unit", { unit: "mm" }],
+    ["an unknown layout system", { layoutSystem: "grid" }],
+  ])("rejects %s, nothing created", async (_, change) => {
+    await expect(actions.createProject({ ...settings, ...change } as never)).rejects.toThrow();
+    expect((await readdir(root)).sort()).toEqual(["Summer", "Winter"]);
+  });
+
+  it("rejects values that aren't an object", async () => {
+    await expect(actions.createProject("Test" as never)).rejects.toThrow();
   });
 });

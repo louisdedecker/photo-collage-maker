@@ -10,9 +10,9 @@ import {
   PHOTO_ORDERS,
   type LayoutSystemId,
 } from "@/lib/layout";
+import { UNITS, type Unit } from "@/lib/size";
 
-export const UNITS = ["px", "cm"] as const;
-export type Unit = (typeof UNITS)[number];
+export { UNITS, type Unit };
 
 const layoutSystem = z.enum(LAYOUT_SYSTEM_IDS as [LayoutSystemId, ...LayoutSystemId[]]);
 

@@ -13,13 +13,23 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { SettingsForm } from "@/components/settings/settings-form";
+import { SettingsForm, type SettingsChoices } from "@/components/settings/settings-form";
+import type { Settings } from "@/lib/storage";
+import { createProject } from "@/app/actions/projects";
 
-/** [+ New project]: opens the settings form as a dialog (spec M2). */
-export function NewProjectButton({ fallbackName }: { fallbackName: string }) {
+type NewProjectButtonProps = { defaultValues: Settings; choices: SettingsChoices };
+
+/** [+ New project]: the settings form as a dialog; [Create] makes the project and opens it (M2, M3). */
+export function NewProjectButton({ defaultValues, choices }: NewProjectButtonProps) {
   const t = useTranslations();
   const router = useRouter();
   const [open, setOpen] = useState(false);
+
+  async function create(settings: Settings) {
+    const result = await createProject(settings);
+    if (result.ok) router.push(`/projects/${encodeURIComponent(result.name)}`);
+    return result;
+  }
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -34,11 +44,10 @@ export function NewProjectButton({ fallbackName }: { fallbackName: string }) {
         </DialogHeader>
         <SettingsForm
           mode="new"
+          defaultValues={defaultValues}
+          choices={choices}
           onCancel={() => setOpen(false)}
-          onCreate={(name) => {
-            // Placeholder: no project is created yet (Task 9).
-            router.push(`/projects/${encodeURIComponent(name || fallbackName)}`);
-          }}
+          onCreate={create}
         />
       </DialogContent>
     </Dialog>

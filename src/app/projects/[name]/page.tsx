@@ -4,6 +4,7 @@ import { TopBar } from "@/components/project/top-bar";
 import { LeftPane } from "@/components/project/left-pane";
 import { WorkArea } from "@/components/project/work-area";
 import { StatusBar } from "@/components/project/status-bar";
+import { NEW_PROJECT_SETTINGS, SETTINGS_CHOICES } from "@/components/settings/choices";
 
 /** Project screen (spec §4). Placeholder content; wired up from Task 12 on. */
 export default function ProjectPage({ params }: PageProps<"/projects/[name]">) {
@@ -23,7 +24,8 @@ async function ProjectScreen({ params }: { params: PageProps<"/projects/[name]">
     <>
       <TopBar name={name} />
       <div className="flex min-h-0 flex-1">
-        <LeftPane name={name} maxPhotos={config.maxPhotos} />
+        {/* Settings: placeholder values until Task 22 reads settings.json. */}
+        <LeftPane settings={{ ...NEW_PROJECT_SETTINGS, name }} choices={SETTINGS_CHOICES} maxPhotos={config.maxPhotos} />
         <WorkArea />
       </div>
       <StatusBar />

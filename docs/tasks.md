@@ -137,9 +137,9 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 
 ### Task 9: New project and the settings form
 - Spec: M2, M3, M7, M8, M58, M59, §4 Settings form
-- 🔲 Size logic: px or cm; in cm, export pixels = cm ÷ 2.54 × DPI (rounded); tests
-- 🔲 Settings form wired: name, width, height, unit dropdown, DPI, Layout dropdown (Pinwheel / Slicing, from the registry, default Pinwheel); numbers and units formatted through next-intl
-- 🔲 [Create]: checks the name rules, creates the project, opens the project screen; [Cancel] creates nothing
+- ✅ Size logic: px or cm; in cm, export pixels = cm ÷ 2.54 × DPI (rounded); tests
+- ✅ Settings form wired: name, width, height, unit dropdown, DPI, Layout dropdown (Pinwheel / Slicing, from the registry, default Pinwheel); numbers and units formatted through next-intl
+- ✅ [Create]: checks the name rules, creates the project, opens the project screen; [Cancel] creates nothing
 - **STOP**:
   - 🔲 click [+ New project], leave the name empty, click [Create]: see the error; use an existing name: see the error
   - 🔲 enter "Test", 64 × 48 cm, 300 dpi, [Create]: the project screen opens; `projects/Test/` holds `settings.json` (with `pinwheel` as layout system and `filename` as order) and the three empty folders

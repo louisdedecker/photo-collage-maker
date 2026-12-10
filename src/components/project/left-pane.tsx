@@ -7,10 +7,13 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
-import { SettingsForm } from "@/components/settings/settings-form";
+import { SettingsForm, type SettingsChoices } from "@/components/settings/settings-form";
+import type { Settings } from "@/lib/storage";
 
 /** Left pane: Settings, photo counter, drop zone, thumbnail grid (spec §4 Project screen). */
-export function LeftPane({ name, maxPhotos }: { name: string; maxPhotos: number }) {
+type LeftPaneProps = { settings: Settings; choices: SettingsChoices; maxPhotos: number };
+
+export function LeftPane({ settings, choices, maxPhotos }: LeftPaneProps) {
   const t = useTranslations();
 
   return (
@@ -24,7 +27,7 @@ export function LeftPane({ name, maxPhotos }: { name: string; maxPhotos: number 
           {t("Settings.title")}
         </CollapsibleTrigger>
         <CollapsibleContent className="pt-2">
-          <SettingsForm mode="edit" defaultName={name} />
+          <SettingsForm mode="edit" defaultValues={settings} choices={choices} />
         </CollapsibleContent>
       </Collapsible>
 

@@ -40,6 +40,7 @@ This file guides Claude Code when working in this repository.
   - shared: `types.ts`, `random.ts`, `crop.ts`, `order.ts` (natural sort, file ranks), `score.ts` + `lines.ts` (score on frames), `anneal.ts` (search loop), `packed.ts` (frames in flat arrays for the search), `system.ts` (the interface, `rebuildInSteps`), `pins.ts` (moves that keep pinned photos in place), `rebuild.ts` (swap / add / remove, dispatched on `layout.system`)
   - systems: `slicing/` (tree, frames, moves, `local.ts`: local rebuild on slicing trees in fixed rectangles), `pinwheel/` (geometry solver + five slicing blocks)
 - `src/app/actions/`: server actions; thin wrappers around storage that check their input and `refresh()` the page.
+- `src/lib/size/`: export size (px / cm, DPI): export pixels and unit conversion; pure, used by the settings form.
 - `src/lib/images/`: sharp / heic-convert (thumbnails, HEIC, export).
 - `src/i18n/request.ts` + `messages/en.json`: every UI text goes through next-intl.
 - `src/components/ui/`: shadcn/ui components. shadcn now ships **Base UI** primitives (not Radix): use the `render` prop instead of `asChild`. For links styled as buttons use `<Link className={buttonVariants(...)}>` (Base UI's Button forces `role="button"`).

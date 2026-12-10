@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
-import { addProject, listProjectFolders, resetProjects } from "./projects-dir";
+import { readdir, readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { addProject, listProjectFolders, projectPath, resetProjects } from "./projects-dir";
 
 // These tests share the test projects folder: run them one after another.
 test.describe.configure({ mode: "serial" });
@@ -77,15 +79,69 @@ test("delete asks first, then removes the row and the folder (M6)", async ({ pag
   expect(await listProjectFolders()).toEqual(["Keep"]);
 });
 
-test("New project opens the settings dialog and Create opens the project screen", async ({
-  page,
-}) => {
+test("New project: name rules, then Create makes the folder and opens the project (M2, M3)", async ({ page }) => {
+  await addProject("Summer");
+  await page.goto("/");
+  await page.getByRole("button", { name: "New project" }).click();
+  const dialog = page.getByRole("dialog", { name: "New project" });
+  const name = dialog.getByLabel("Name");
+  const create = dialog.getByRole("button", { name: "Create" });
+
+  await expect(dialog.getByLabel("Width")).toHaveValue("64");
+  await expect(dialog.getByLabel("Height")).toHaveValue("48");
+  await expect(dialog.getByLabel("Unit")).toContainText("cm");
+  await expect(dialog.getByLabel("DPI")).toHaveValue("300");
+  await expect(dialog.getByLabel("Layout")).toContainText("Pinwheel");
+  await expect(dialog.getByLabel("Order")).toContainText("By file name");
+  await expect(dialog.getByText("7,559 × 5,669 px export")).toBeVisible();
+
+  await create.click();
+  await expect(dialog.getByRole("alert")).toHaveText("Enter a name.");
+  await expect(name).toHaveAttribute("aria-invalid", "true");
+
+  await name.fill("summer");
+  await create.click();
+  await expect(dialog.getByRole("alert")).toHaveText("A project with this name already exists.");
+  expect(await listProjectFolders()).toEqual(["Summer"]);
+
+  await name.fill("Test");
+  await create.click();
+  await expect(page).toHaveURL(/\/projects\/Test$/);
+  await expect(page.getByRole("heading", { name: "Test" })).toBeVisible();
+  expect(await listProjectFolders()).toEqual(["Summer", "Test"]);
+  expect((await readdir(projectPath("Test"))).sort()).toEqual(["exports", "settings.json", "sources", "thumbnails"]);
+  const settings = JSON.parse(await readFile(join(projectPath("Test"), "settings.json"), "utf8"));
+  expect(settings).toEqual({
+    name: "Test",
+    width: 64,
+    height: 48,
+    unit: "cm",
+    dpi: 300,
+    layoutSystem: "pinwheel",
+    order: "filename",
+  });
+});
+
+test("New project: switching the unit converts the size; Cancel creates nothing (M7)", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "New project" }).first().click();
   const dialog = page.getByRole("dialog", { name: "New project" });
-  await expect(dialog).toBeVisible();
-  await dialog.getByLabel("Name").fill("Test");
-  await dialog.getByRole("button", { name: "Create" }).click();
-  await expect(page).toHaveURL(/\/projects\/Test$/);
-  await expect(page.getByRole("heading", { name: "Test" })).toBeVisible();
+
+  await dialog.getByLabel("Unit").click();
+  await page.getByRole("option", { name: "px" }).click();
+  await expect(dialog.getByLabel("Width")).toHaveValue("7559");
+  await expect(dialog.getByLabel("Height")).toHaveValue("5669");
+
+  await dialog.getByLabel("Unit").click();
+  await page.getByRole("option", { name: "cm" }).click();
+  await expect(dialog.getByLabel("Width")).toHaveValue("64");
+
+  await dialog.getByLabel("Layout").click();
+  await page.getByRole("option", { name: "Slicing" }).click();
+  await expect(dialog.getByLabel("Layout")).toContainText("Slicing");
+
+  await dialog.getByLabel("Name").fill("Nope");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toBeHidden();
+  expect(await listProjectFolders()).toEqual([]);
 });

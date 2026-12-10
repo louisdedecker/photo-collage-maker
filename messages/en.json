@@ -24,9 +24,6 @@
     "forbidden": "A name can’t contain {chars} or start with a dot."
   },
   "Placeholder": {
-    "projects": {
-      "summer": "Summer 2026"
-    },
     "presets": {
       "landscape": "Puzzle landscape",
       "portrait": "Puzzle portrait"
@@ -49,6 +46,17 @@
       "cm": "cm"
     },
     "dpi": "DPI",
+    "exportPixels": "{width} × {height} px export",
+    "layout": "Layout",
+    "system": {
+      "pinwheel": "Pinwheel",
+      "slicing": "Slicing"
+    },
+    "order": "Order",
+    "orderOption": {
+      "filename": "By file name",
+      "free": "Free"
+    },
     "saveAsPreset": "Save as preset",
     "cancel": "Cancel",
     "create": "Create"

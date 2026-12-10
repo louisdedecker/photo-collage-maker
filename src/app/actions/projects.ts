@@ -1,15 +1,26 @@
 "use server";
 
 /**
- * Server actions for the home screen's project menu (spec §4 Home screen: M4, M6).
+ * Server actions for the home screen: new project and the project menu (spec §4 Home screen: M2, M4, M6).
  * Local single-user app: no auth, but every value from the client is checked.
  */
 import { refresh } from "next/cache";
-import { storage, StorageError, type NameResult } from "@/lib/storage";
+import { storage, StorageError, type NameResult, type Settings } from "@/lib/storage";
 
 function requireString(value: unknown, what: string): string {
   if (typeof value !== "string") throw new TypeError(`${what} must be a string`);
   return value;
+}
+
+/**
+ * Creates the project folder with `settings.json` and empty `sources/`, `thumbnails/`, `exports/` (M2).
+ * Returns which name rule failed, if any (M3); values that don't fit `settings.json` are rejected.
+ */
+export async function createProject(settings: Settings): Promise<NameResult> {
+  if (typeof settings !== "object" || settings === null) throw new TypeError("settings must be an object");
+  const result = await storage.createProject({ ...settings, name: requireString(settings.name, "name") });
+  if (result.ok) refresh();
+  return result;
 }
 
 /** Renames a project folder; returns which name rule failed, if any (M3, M4). */

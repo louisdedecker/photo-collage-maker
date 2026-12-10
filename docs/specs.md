@@ -176,7 +176,7 @@ Used in two places: "New project" (as a dialog) and the "Settings" section of th
 - **Preset picker** (select) → fills size, unit and DPI from the preset (M12).
 - **Delete preset** (in the picker) → removes the preset from the shared list, default ones included (M11).
 - **[Save as preset]** (click) → saves the current size, unit and DPI as a new shared preset under a name (M10).
-- **Unit dropdown** (select) → switches the size between px and cm (M7).
+- **Unit dropdown** (select) → switches the size between px and cm; the values are converted with the DPI, so the export size stays the same (M7).
 - **Layout dropdown** (select) → Pinwheel or Slicing; saved, used at the next Rearrange, the current layout stays (M58).
 - **Order dropdown** (select) → By file name or Free; saved, used at the next Rearrange, the current layout stays (M59).
 - **[Create]** (new project only, click) → checks the name rules, creates the project folder and opens the project screen (M2, M3).
