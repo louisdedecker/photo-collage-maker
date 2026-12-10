@@ -357,3 +357,4 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - **STOP**:
   - ✅ (Playwright, not kept; first part also in E2E: e2e/project.spec.ts) on the project screen the summary matches the settings and updates when they change (64×48 cm · 300 dpi → DPI 150 → 64×48 cm · 150 dpi → 32 × 24 → 32×24 cm · 150 dpi, still shown after reload)
   - 🔲 counter and sizes line up in mono (the Playwright run checked that the top bar summary, the counter, the width and DPI fields and the "px export" line all compute to Geist Mono; how they line up needs your eye)
+- ⏱️ Agent time: 2 min
