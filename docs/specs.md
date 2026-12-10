@@ -63,7 +63,7 @@ Source: [briefing.md](briefing.md), plus the answers given during step 2 (marked
 | M23c | Overwrite a placed photo | If an overwritten photo (M23) is in the collage, it keeps its place and its crop goes back to centred (M41). If its proportions changed, its group of frames is rebuilt locally, like after a swap: the photo stays pinned to its place, the group widens if needed and the over-crop warning applies (M36, M37, M39). Same proportions: its frame doesn't change. *(answer)* |
 | M24 | Photo limit | A project holds at most 100 photos (configurable). If a drop would go over the limit, nothing from that drop is imported and a message says how many still fit, e.g. "Only 10 more photos fit (limit 100). This drop has 25." *(answer)* |
 | M25 | Photo counter | The left pane shows the count against the limit, e.g. "42 / 100". |
-| M26 | Source pane grid | All imported photos show as a scrollable grid of thumbnails in the left pane. |
+| M26 | Source pane grid | All imported photos show as a scrollable grid of thumbnails in the left pane, sorted by file name (natural order, ascending: IMG_2 before IMG_10), whatever the import order. |
 | M27 | Source hover | Hovering a thumbnail in the source pane highlights that photo's frame in the collage (if it's in it) and shows a × button. |
 | M28 | Delete photo | × on a thumbnail deletes the photo from the library: it asks for a confirmation, then deletes the original and thumbnail; if the photo is in the collage, it leaves it too (local rebuild, M37). It cannot be undone. *(answer)* |
 | M29 | Offer to arrange | When photos are imported while the collage is empty, a dialog asks "Arrange 40 photos automatically?" [Arrange] [Later]. [Arrange] builds a layout with the photos of this import only (M31). *(answer)* |

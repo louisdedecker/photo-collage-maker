@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { config } from "@/lib/config";
 import { canvasRatio } from "@/lib/arrange";
+import { sortByFileName } from "@/lib/layout";
 import { storage, StorageError } from "@/lib/storage";
 import { TopBar } from "@/components/project/top-bar";
 import { LeftPane } from "@/components/project/left-pane";
@@ -38,7 +39,8 @@ async function ProjectScreen({ params }: { params: PageProps<"/projects/[name]">
   const { photos, layout } = project;
   const ratio = canvasRatio(project.settings);
   const placed = layout ? photos.filter((p) => layout.frames[p.id]).map((p) => p.id) : [];
-  const photoNames = photos.map((p) => p.id);
+  // The source pane lists the library by file name, natural order (M26).
+  const photoNames = sortByFileName(photos).map((p) => p.id);
   // Recomputed on every render: any settings, swap, crop or layout change refreshes the page (M44).
   const lowRes = layout ? lowResolution(layout.frames, photos, project.settings) : {};
 
