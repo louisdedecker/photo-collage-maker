@@ -64,19 +64,37 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - ✅ Controls: number of photos, canvas ratio, seed / [Re-run], sliders for the four score weights
 - ✅ Shows max and median crop % and the arrange time
 - **STOP**:
-  - 🔲 open `/prototype`, re-run a few times with 40 and 100 photos: frames fill the canvas, no visible rows or columns, sizes look roughly equal
-  - 🔲 check whether the first full-canvas cut is visible; decide the pinwheel open question (spec §7) and tell Claude, who updates the spec
+  - ✅ open `/prototype`, re-run a few times with 40 and 100 photos: frames fill the canvas, no visible rows or columns, sizes look roughly equal
+  - ✅ check whether the first full-canvas cut is visible; decide the pinwheel open question (spec §7) and tell Claude, who updates the spec → visible: Pinwheel layout with Slicing fallback (Task 5b)
+
+### Task 5b: Layout systems (Slicing and Pinwheel)
+- Spec: §2 Pluggable layout systems, M32–M35, M39, M55, M56, M57, [layout-algorithm.md](layout-algorithm.md) §5, §7, §9
+- 🔲 Layout system interface and registry in `src/lib/layout/`: `id`, `arrange(photos, canvasRatio, seed, options)`, `rebuild(...)` (stub until Task 6); a layout = `{ system, frames, data }`
+- 🔲 Today's engine moved behind the interface as the slicing system (`src/lib/layout/slicing/`): same results, existing tests still pass
+- 🔲 Shared search loop (simulated annealing) taking a random start, a random move and "to frames" from the system
+- 🔲 Score computed on frames instead of the tree, plus a new part: penalty for a line edge to edge across the canvas
+- 🔲 Pinwheel system (`src/lib/layout/pinwheel/`): five blocks, each a slicing sub-tree; block sizes solved from the blocks' ratios; extra move: move a photo to another block
+- 🔲 Fallback: fewer than 5 photos, no valid pinwheel, or a worse score than the slicing layout → the slicing layout is returned (`system: "slicing"`)
+- 🔲 The prototype page and `CLAUDE.md` (Architecture) use the registry, not `arrange.ts` directly
+- 🔲 Tests: for each system: same seed gives the same layout, frames fill the canvas, crop targets of Task 4 hold; pinwheel: no edge-to-edge line when used; fallback with 2 photos and with an extreme panorama; 100 photos in under 1 s for each system
+- 🔲 Prototype page: "Layout" dropdown (Pinwheel / Slicing), shows which system made the layout, and the fallback rate over 50 seeds
+- **STOP**:
+  - 🔲 run `npm test`: all layout tests pass, including the timing tests
+  - 🔲 on `/prototype`, Pinwheel with 40 and 100 photos: no line across the whole canvas, the fallback is rare, max crop under 10%
+  - 🔲 switch to Slicing: looks like before (one line across the canvas)
 
 ### Task 6: Local rebuild (swap, add, remove)
-- Spec: M36, M37, M38, M28, [layout-algorithm.md](layout-algorithm.md) §6
-- 🔲 Find the smallest branch containing the affected photo(s); rerun the search inside that branch's rectangle only
+- Spec: M36, M37, M38, M28, M55, [layout-algorithm.md](layout-algorithm.md) §6, §9
+- 🔲 `rebuild(layout, change, …)` for each system, picked by `layout.system`; `change` = swap, add or remove
+- 🔲 Slicing: find the smallest branch containing the affected photo(s); rerun the search inside that branch's rectangle only
 - 🔲 Widen step by step (parent branch) while a photo in the group would be cropped above ~10%, up to the whole canvas
+- 🔲 Pinwheel: same rebuild inside the block's slicing sub-tree; widening stops at the whole block, then the whole canvas; an added photo goes to the block where it fits best
 - 🔲 Operations: `swapPhotos(layout, a, b)`, `addPhotos(layout, photos)`, `removePhoto(layout, id)`; cut directions inside the group may flip
-- 🔲 Tests: after a swap, frames outside the rebuilt groups are unchanged; widening happens when a group can't fit; remove and add keep the canvas filled
+- 🔲 Tests, for both systems: after a swap, frames outside the rebuilt groups are unchanged; widening happens when a group can't fit; remove and add keep the canvas filled
 - 🔲 Prototype page: click two rectangles to swap them, buttons to add / remove a random photo
 - **STOP**:
   - 🔲 run `npm test`: local rebuild tests pass
-  - 🔲 on `/prototype`, swap two rectangles: only the area around them changes; add and remove a photo: the rest of the collage stays put
+  - 🔲 on `/prototype`, for Pinwheel and Slicing: swap two rectangles: only the area around them changes; add and remove a photo: the rest of the collage stays put
 
 ## Feature: Projects and presets
 
@@ -84,7 +102,7 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - Spec: M1, M2, M3, M4, M6, M9, §2 Files not a database, §5 Data
 - 🔲 `src/lib/storage/`: the only module that touches the disk, rooted at `PROJECTS_DIR`
 - 🔲 List projects (folder names, most recently modified first); create (folder + `settings.json` + empty `sources/`, `thumbnails/`, `exports/`); rename folder; delete folder
-- 🔲 Read / write `settings.json`, `layout.json`, `presets.json`, checked with Zod schemas
+- 🔲 Read / write `settings.json`, `layout.json`, `presets.json`, checked with Zod schemas; `settings.json` holds the layout system (`pinwheel` when missing), `layout.json` holds `system`, `frames` and the system's `data` (layout-algorithm §7)
 - 🔲 `presets.json` created with the two default presets "Puzzle landscape" 64 × 48 cm 300 dpi and "Puzzle portrait" 48 × 64 cm 300 dpi when missing
 - 🔲 Name rules: required, unique, none of `/ \ : * ? " < > |`; returns which rule failed
 - 🔲 Tests on a temp folder: create / list order / rename / delete, each name rule, invalid JSON is rejected, default presets
@@ -105,13 +123,13 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
   - 🔲 delete one, confirm: the row and folder are gone
 
 ### Task 9: New project and the settings form
-- Spec: M2, M3, M7, M8, §4 Settings form
+- Spec: M2, M3, M7, M8, M58, §4 Settings form
 - 🔲 Size logic: px or cm; in cm, export pixels = cm ÷ 2.54 × DPI (rounded); tests
-- 🔲 Settings form wired: name, width, height, unit dropdown, DPI; numbers and units formatted through next-intl
+- 🔲 Settings form wired: name, width, height, unit dropdown, DPI, Layout dropdown (Pinwheel / Slicing, from the registry, default Pinwheel); numbers and units formatted through next-intl
 - 🔲 [Create]: checks the name rules, creates the project, opens the project screen; [Cancel] creates nothing
 - **STOP**:
   - 🔲 click [+ New project], leave the name empty, click [Create]: see the error; use an existing name: see the error
-  - 🔲 enter "Test", 64 × 48 cm, 300 dpi, [Create]: the project screen opens; `projects/Test/` holds `settings.json` and the three empty folders
+  - 🔲 enter "Test", 64 × 48 cm, 300 dpi, [Create]: the project screen opens; `projects/Test/` holds `settings.json` (with `pinwheel` as layout system) and the three empty folders
 
 ### Task 10: Presets
 - Spec: M9, M10, M11, M12, §4 Settings form
@@ -162,14 +180,15 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 ## Feature: Collage in the work area
 
 ### Task 14: Auto-arrange and the collage view
-- Spec: M29, M30, M31, M42, M46, M52
-- 🔲 Auto-arrange action: runs `arrange` with a new seed on all photos, saves `layout.json`, status bar "Saved"
+- Spec: M29, M30, M31, M42, M46, M52, M55
+- 🔲 Auto-arrange action: runs the project's layout system (from `settings.json`) with a new seed on all photos, saves `layout.json`, status bar "Saved"
 - 🔲 After the first import (or adding with no layout): dialog "Arrange 40 photos automatically?" [Arrange] [Later]
 - 🔲 Work area draws the collage from thumbnails using the frames and source rectangles (Task 3)
 - 🔲 With no layout: empty canvas at the project ratio; [Export] disabled
 - **STOP**:
   - 🔲 import 40 photos into a new project: the dialog asks; [Later]: an empty canvas at 4:3, Export disabled
   - 🔲 click [Auto-arrange]: the collage fills the canvas; click again: a different layout; reload: the last layout is still there
+  - 🔲 no line runs across the whole collage (Pinwheel, the default)
 
 ### Task 15: Zoom and fit
 - Spec: M42, M43
@@ -228,14 +247,16 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 ## Feature: Project settings
 
 ### Task 22: Settings in the project screen
-- Spec: M13, M14, M14b, M46
-- 🔲 Settings section of the left pane edits name, size, unit, DPI, preset; each change saved immediately ("Saved"); a name change renames the folder (name rules apply)
+- Spec: M13, M14, M14b, M46, M58
+- 🔲 Settings section of the left pane edits name, size, unit, DPI, preset, layout system; each change saved immediately ("Saved"); a name change renames the folder (name rules apply)
+- 🔲 Layout system change: saved, no dialog, the current layout stays; the next Auto-arrange uses the new system
 - 🔲 Ratio check: same ratio (e.g. 64 × 48 → 32 × 24 cm) or DPI change keeps the layout; tests
 - 🔲 Ratio change with a layout: dialog [Re-arrange] [Cancel]; Re-arrange keeps the change and runs Auto-arrange (not undoable); Cancel reverts the field
 - **STOP**:
   - 🔲 change DPI: saved, no dialog
   - 🔲 change 64 × 48 to 32 × 24 cm: no dialog, layout kept
   - 🔲 change to 50 × 50 cm: the dialog asks; [Cancel] puts the old value back; [Re-arrange] gives a square collage
+  - 🔲 switch Layout to Slicing: the collage doesn't change; click [Auto-arrange]: one line runs across the whole collage; swap two photos: only the area around them changes
 
 ### Task 23: Low-resolution warning
 - Spec: M44, M14b

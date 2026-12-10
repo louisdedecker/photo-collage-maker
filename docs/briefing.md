@@ -30,6 +30,7 @@ See [tech_stack.md](tech_stack.md).
     - examples:
       - puzzle landscape: 64 x 48 cm, 300dpi, 
       - puzzle portrait 48 cm x 64 cm, 300dpi, 
+  - ✅ layout system: "Pinwheel" (default) or "Slicing", see Auto-arrange
 - extra options: none in the first version (blending moved to Future features)
 - export option
   - assembles images as one, server-side, using the original files from /sources/ (not the thumbnails), at the full size and DPI from the settings
@@ -67,6 +68,10 @@ See [tech_stack.md](tech_stack.md).
     - crop position: centred by default; the user can select a photo in the work area and drag the image inside its frame to adjust the crop. The offset is saved in layout.json and used by the export.
     - the layout must look organic: no visible grid, no regular rows or columns. Photo sizes and placement follow the actual shape of each image.
     - approach: the canvas is split recursively (horizontal and vertical cuts) until each photo has its own frame; cuts are chosen so each frame is close to its photo's proportions. Frames of mixed sizes, packed edge to edge, avoiding long straight lines and 4-way crossings. No tilting or scattering. Details: [layout-algorithm.md](layout-algorithm.md)
+    - ✅ layout systems: each way of laying out the photos is a separate "layout system" behind one interface, so new ones can be added later (e.g. a manual layout, see Future features)
+      - Slicing layout: the recursive split above. Its first cut always runs across the whole canvas.
+      - Pinwheel layout (default): the canvas is first split into five interlocking blocks (a pinwheel), each filled with a slicing layout, so no line runs across the whole canvas. When a pinwheel doesn't fit the photos, it falls back to the slicing layout.
+      - the project settings pick the system; it applies at the next Auto-arrange
     - photo sizes: decided by the app from each photo's shape; every photo gets roughly the same area.
     - order: free. Auto-arrange chooses the order that fits best; import order doesn't matter.
     - Auto-arrange button: the only action that rebuilds the whole layout. Otherwise the layout stays stable and only changes through the user's actions.
@@ -92,6 +97,9 @@ See [tech_stack.md](tech_stack.md).
   - [Geist Sans](https://vercel.com/font) (default font of new Next.js projects) for the interface
   - Geist Mono for numbers that must line up: dimensions, DPI, photo counter (42 / 100)
   - compact tool sizes: 14px base, 12px for secondary labels, 16px semibold for the project name; no large headings
+- app icon
+  - 🔲 replace the default Next.js icon (`src/app/favicon.ico`, shown in the browser tab) with another icon, or use no icon at all
+  - the round "N" button at the bottom left is the Next.js dev indicator: dev only, never in the built app; it can be hidden with `devIndicators: false` in `next.config.ts`
 - references (the feel to aim for)
   - Figma (light mode): a quiet frame of tools around a central canvas
   - Linear: dense, calm, keyboard-friendly, little colour

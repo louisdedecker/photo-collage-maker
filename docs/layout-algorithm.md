@@ -114,7 +114,7 @@ The best tree is rarely an exact match. Say the tree has ratio 1.40 and the canv
 
 The frames are squeezed by that 5% to fill the canvas exactly, and each photo is cropped by about 5% on its sides, centred by default (the user can move the crop afterwards). The search keeps this number small, normally under 3%. A photo is never cropped by more than ~10%.
 
-## 5. The known limitation: the first cut
+## 5. The first cut and the pinwheel layout
 
 In this kind of tree the very first cut always runs across the whole canvas:
 
@@ -126,7 +126,7 @@ In this kind of tree the very first cut always runs across the whole canvas:
  └──────────┴──────────────┘
 ```
 
-With 40+ photos of mixed sizes this line is usually hard to spot, but it exists. If the prototype shows it's visible, a fix is a **pinwheel block**: five frames that interlock so that no cut crosses the block. It can be used as an extra kind of branch near the top of the tree.
+This kind of layout is called a **slicing layout** (every cut runs all the way across the piece it divides). The prototype (Task 5) showed the first cut is visible. The fix is the **pinwheel layout**: five blocks that interlock so that no straight line crosses the canvas.
 
 ```
  pinwheel: no straight line crosses it
@@ -138,6 +138,14 @@ With 40+ photos of mixed sizes this line is usually hard to spot, but it exists.
  │     │     3     │
  └─────┴───────────┘
 ```
+
+How the pinwheel layout works:
+- The canvas is split into the five blocks above. Each block is not one photo but a **slicing layout** of its own (a sub-tree, §2), so every line inside a block stops at the block's edge.
+- **Block sizes**: a pinwheel has four inner lines (the left and right, top and bottom of block 5) plus its outer ratio. They are solved from the five blocks' ratios so each block is as close as possible to its sub-tree's ratio. Unlike side by side / stacked, there is no simple sum: it's a small set of equations, solved numerically. What's left over becomes the little cropping (§4).
+- **Search**: the same guided random search (§3), with one extra move: move a photo from one block to another.
+- **Fallback**: some combinations have no valid pinwheel (a block would get a negative size, e.g. with very few photos). The pinwheel layout then uses the slicing layout instead, and the saved layout says `"system": "slicing"`. It also does so when the pinwheel's score is worse than the slicing layout's.
+- **Score**: a new penalty for a line that runs edge to edge across the whole canvas, so a pinwheel wins whenever it works without hurting crops.
+- The pinwheel layout needs at least 5 photos (one per block); fewer photos always use the fallback.
 
 ## 6. Local rebuild (swap, add, remove)
 
@@ -160,30 +168,68 @@ Each branch of the tree is a rectangle on the canvas. To rebuild locally, the ap
 
 If a photo would be cropped more than ~10% inside its branch, the app moves one level up (a bigger branch, more room) and tries again. The whole canvas is the last resort.
 
+In a pinwheel layout, the rebuild works the same way inside the block's own slicing layout. Widening stops at the whole block; the next step up is the whole canvas (a new pinwheel, its blocks re-solved). A photo added to a pinwheel goes into the block where it fits best.
+
+Each layout system brings its own rebuild (§9): the layout is always rebuilt by the system that made it.
+
 ## 7. What gets saved in layout.json
 
-The tree itself is saved, plus the computed frames as fractions of the canvas, so the browser and the export draw exactly the same thing:
+The layout system that made the layout, the computed frames as fractions of the canvas (so the browser and the export draw exactly the same thing), and the system's own data (for slicing and pinwheel: the tree):
 
 ```json
 {
-  "tree": {
-    "split": "side-by-side",
-    "children": [
-      { "photo": "IMG_0012.jpg" },
-      { "split": "stacked", "children": [ { "photo": "IMG_0007.jpg" }, { "photo": "IMG_0031.jpg" } ] }
-    ]
-  },
+  "system": "slicing",
   "frames": {
     "IMG_0012.jpg": { "x": 0, "y": 0, "w": 0.5, "h": 1, "cropX": 0.5, "cropY": 0.5 }
+  },
+  "data": {
+    "tree": {
+      "split": "side-by-side",
+      "children": [
+        { "photo": "IMG_0012.jpg" },
+        { "split": "stacked", "children": [ { "photo": "IMG_0007.jpg" }, { "photo": "IMG_0031.jpg" } ] }
+      ]
+    }
   }
 }
 ```
 
-`cropX` / `cropY` = where the visible window sits inside the photo (0.5 = centred). This is what crop mode changes.
+- `cropX` / `cropY` = where the visible window sits inside the photo (0.5 = centred). This is what crop mode changes.
+- `data` belongs to the system: only that system reads or writes it (§9). A pinwheel's `data` holds its five blocks' sub-trees and its four inner lines.
 
 ## 8. How it gets built
 
-- The layout code is a **plain TypeScript module** with no UI and no file access: photos and canvas ratio in, tree and frames out. The browser (instant feedback) and the server (export) use the same code.
+- The layout code is a **plain TypeScript module** with no UI and no file access: photos and canvas ratio in, frames out (plus the system's own data, §9). The browser (instant feedback) and the server (export) use the same code.
 - The random search uses a **seed**, so the same photos and seed always give the same layout. That makes it testable and lets "Auto-arrange" offer a different result each click.
-  - Only **within one JavaScript engine**: Node and the browser give slightly different `Math.exp` / `Math.log` / `**` results, and the search turns that into a different layout (found in Task 5). So a layout is computed once and **saved** (tree + frames in `layout.json`), never recomputed from its seed on the other side.
+  - Only **within one JavaScript engine**: Node and the browser give slightly different `Math.exp` / `Math.log` / `**` results, and the search turns that into a different layout (found in Task 5). So a layout is computed once and **saved** (frames + data in `layout.json`), never recomputed from its seed on the other side.
 - **Build it first, as a throwaway prototype:** a page that draws coloured rectangles for 40–100 random photo shapes, with sliders for the score weights. That shows whether the result looks organic before any real screen is built.
+
+## 9. Layout systems
+
+Each way of laying out the photos is a **layout system** behind one interface. Today: `slicing` and `pinwheel`. Later maybe others, e.g. a manual layout (see [briefing_future_features.md](briefing_future_features.md)).
+
+```
+            ┌──────────────── layout engine ────────────────┐
+ photos ──▶ │  registry: "slicing" ─▶ slicing system         │ ──▶ frames
+ canvas     │            "pinwheel" ─▶ pinwheel system ──┐   │     (+ system, data)
+ system id  │                              uses slicing ◀┘   │
+            │  shared: search loop, frames score, crop, rng  │
+            └────────────────────────────────────────────────┘
+   collage view, crop mode, export: only ever see frames
+```
+
+The interface, in words:
+- `id`: the system's name, saved in `settings.json` (which system Auto-arrange uses) and in `layout.json` (which system made the layout).
+- `arrange(photos, canvasRatio, seed, options)` → a layout (Auto-arrange).
+- `rebuild(layout, change, photos, canvasRatio, seed)` → a layout, where `change` is a swap, an add or a remove (local rebuild, §6).
+- A layout = `{ system, frames, data }`; `data` is the system's own and nobody else reads it.
+
+Shared by every system, not repeated:
+- crop % and the source rectangle, the seeded random generator;
+- the search loop (simulated annealing): a system gives it a random start, a random move and "to frames";
+- the score, computed **on frames** (not on a tree), so every system is judged the same way and their results can be compared.
+
+Rules:
+- Code outside the engine only uses the registry, frames and crop helpers; it never reads `data`. So a new system can't break the collage view, crop mode or export.
+- Adding a system = writing one module that meets the interface and registering it. A new system must provide both `arrange` and `rebuild`.
+- A layout is always rebuilt by the system that made it (`layout.system`), even if the project setting changed since.

@@ -12,6 +12,7 @@ Source: [briefing.md](briefing.md), plus the answers given during step 2 (marked
 ## 2. Principles
 
 - **Layout is the app's job**: the user never places photos by hand. They can swap photos, adjust a crop, add or remove photos, and re-run Auto-arrange.
+- **Pluggable layout systems**: each way of laying out the photos (today: Pinwheel and Slicing) is a separate layout system behind one interface. The rest of the app only sees frames, so a new system (e.g. a manual layout) can be added later without touching the collage view, crop mode or export. *(answer)*
 - **Stable layout**: only Auto-arrange rebuilds the whole layout. Every other action changes only the area around the affected photos, and the rest of the collage doesn't move.
 - **Proportions first**: each photo keeps (close to) its own proportions; cropping stays small (normally under 3%, target limit ~10%) and is centred by default.
 - **Edge to edge**: the collage always fills the canvas: no white gaps, no gap between photos, no margin or border.
@@ -87,6 +88,10 @@ Source: [briefing.md](briefing.md), plus the answers given during step 2 (marked
 | M52 | Export disabled | Export is unavailable while the project has no layout. |
 | M53 | English UI via translations | All interface texts, numbers and units come from the English translation file. |
 | M54 | Empty home screen | With no projects, the home screen shows "No projects yet" and a [+ New project] button. *(answer)* |
+| M55 | Layout systems | Auto-arrange uses the project's layout system: "Pinwheel" (default) or "Slicing". Both meet M32–M35 and M39. The layout records which system made it; swaps, adds and removes (M36–M38) use that same system. *(answer)* |
+| M56 | Pinwheel layout | The canvas is first split into five interlocking blocks (a pinwheel), each laid out like the slicing layout, so no straight line runs across the whole canvas. If no pinwheel fits the photos (e.g. fewer than 5 photos) or it gives a worse layout, the slicing layout is used for that arrange. *(answer)* |
+| M57 | Slicing layout | The canvas is split in two again and again (side by side or stacked) until each photo has its frame. The first cut runs across the whole canvas. *(answer)* |
+| M58 | Layout setting | The settings form has a "Layout" dropdown (Pinwheel / Slicing), saved in `settings.json`. Changing it keeps the current layout; the new system is used at the next Auto-arrange. No dialog. *(answer)* |
 
 ### Should
 
@@ -151,6 +156,7 @@ Used in two places: "New project" (as a dialog) and the "Settings" section of th
 │ Preset    [Puzzle landscape       ▾]  │
 │ Size      [64   ] × [48   ]  [cm ▾]   │
 │ DPI       [300  ]                     │
+│ Layout    [Pinwheel               ▾]  │
 │ [Save as preset]                      │
 │                                       │
 │              (new project only)       │
@@ -160,7 +166,7 @@ Used in two places: "New project" (as a dialog) and the "Settings" section of th
 
 #### Content
 
-- Name, preset picker, width, height, unit (px / cm), DPI (M7, M8).
+- Name, preset picker, width, height, unit (px / cm), DPI (M7, M8), layout system (M58).
 - The preset list holds the shared presets, starting with "Puzzle landscape" 64 × 48 cm, 300 dpi and "Puzzle portrait" 48 × 64 cm, 300 dpi (M9).
 
 #### Actions
@@ -169,6 +175,7 @@ Used in two places: "New project" (as a dialog) and the "Settings" section of th
 - **Delete preset** (in the picker) → removes the preset from the shared list, default ones included (M11).
 - **[Save as preset]** (click) → saves the current size, unit and DPI as a new shared preset under a name (M10).
 - **Unit dropdown** (select) → switches the size between px and cm (M7).
+- **Layout dropdown** (select) → Pinwheel or Slicing; saved, used at the next Auto-arrange, the current layout stays (M58).
 - **[Create]** (new project only, click) → checks the name rules, creates the project folder and opens the project screen (M2, M3).
 - **[Cancel]** (new project only, click) → closes the form, nothing is created.
 - **Any field** (in the project's Settings section) → saved immediately (M13, M46); a ratio change with a layout first asks [Re-arrange] [Cancel] (M14).
@@ -265,8 +272,8 @@ All data lives under `/projects/`:
 
 - `/projects/presets.json`: saved presets shared by all projects (name, width, height, unit, DPI). Starts with the two puzzle presets.
 - `/projects/[projectName]/` (folder name = project name):
-  - `settings.json`: name, width, height, unit (px / cm), DPI.
-  - `layout.json`: the layout tree (which photos are side by side or stacked), and for each photo its frame (x, y, width, height as fractions of the canvas) and crop position (cropX, cropY, 0.5 = centred). Also each photo's real width and height, needed for the layout. *(see [layout-algorithm.md](layout-algorithm.md) §7)*
+  - `settings.json`: name, width, height, unit (px / cm), DPI, layout system (`pinwheel` or `slicing`; `pinwheel` when missing).
+  - `layout.json`: the layout system that made the layout, for each photo its frame (x, y, width, height as fractions of the canvas) and crop position (cropX, cropY, 0.5 = centred), and the system's own data (for Pinwheel and Slicing: the layout tree). Also each photo's real width and height, needed for the layout. *(see [layout-algorithm.md](layout-algorithm.md) §7, §9)*
   - `sources/`: the originals, untouched (HEIC stored as the converted JPG).
   - `thumbnails/`: one preview per photo, ~800 px on the long side. The browser only loads these.
   - `exports/`: `exported_[date]_[time].jpg` files.
@@ -297,4 +304,4 @@ All data lives under `/projects/`:
 - ✅ Same-ratio size or DPI change → layout kept, no dialog (M14b).
 - ✅ Duplicate project → dropped, not in the app.
 - ✅ Home screen with no projects → "No projects yet" + [+ New project] (M54).
-- 🔲 Pinwheel block against the first full-canvas cut ([layout-algorithm.md](layout-algorithm.md) §5): decided after the layout prototype. If the line is visible, it becomes a Must; otherwise it is dropped from this version. Doesn't block step 3.
+- ✅ Pinwheel block against the first full-canvas cut → the line is visible in the prototype: Pinwheel layout (default) with the slicing layout as fallback, and Slicing selectable per project (M55–M58, [layout-algorithm.md](layout-algorithm.md) §5, §9).

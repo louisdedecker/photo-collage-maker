@@ -6,4 +6,4 @@ echo "git status"
 git status
 
 git add -A
-git commit -m "backup $(date '+%d/%m/%Y %H:%M:%S')"
+git commit -m "manual commit $(date '+%d/%m/%Y %H:%M:%S')"
