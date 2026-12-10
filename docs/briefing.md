@@ -1,10 +1,13 @@
-
-
 # Briefing — Photo Collage Maker
 
+
+
 The goal of this project is to create photo collages.
-"
-For example, the user provides a folder of photos, or drags and drops them onto the web page. The app then creates a canvas, a photo collage: it places all the photos arbitrarily, in the order they were given, side by side. The canvas layout is chosen by the app.
+ 
+For example, the user provides a folder of photos, or drags and drops them onto the web page. The app then creates a canvas, a photo collage: it places all the photos side by side, choosing the order that fits best (see Auto-arrange). The canvas layout is chosen by the app.
+
+# tech stack
+See [tech_stack.md](tech_stack.md).
 
 # Features
 - user creates new project
@@ -14,7 +17,9 @@ For example, the user provides a folder of photos, or drags and drops them onto 
   - create distinct folder in the web app 
     - /projects/[projectNamle]
       - settings.json
-      - /sources/ >> All images go here.
+      - layout.json >> position and size of each photo, stored as fractions of the canvas (not pixels), so the same layout works for the on-screen preview and the full-size export.
+      - /sources/ >> All images go here (originals, untouched).
+      - /thumbnails/ >> lightweight previews (~800px long side) generated on import. The browser only uses these, so 100 photos stay light.
       - /exports/ exported_[date]
 - project settings
   - project name 
@@ -25,11 +30,17 @@ For example, the user provides a folder of photos, or drags and drops them onto 
     - examples:
       - puzzle landscape: 64 x 48 cm, 300dpi, 
       - puzzle portrait 48 cm x 64 cm, 300dpi, 
-- extra options
-  - items layout blur: 0 by default
-    - bigger value: overlaps all images that arent' at the border of the collage and creates a radial blur so they mix together
+- extra options: none in the first version (blending moved to Future features)
 - export option
-  - assembles images as one 
+  - assembles images as one, server-side, using the original files from /sources/ (not the thumbnails), at the full size and DPI from the settings
+  - the export is only the collage itself: no margin, no border, edge to edge
+  - format: JPG, quality 95, sRGB, DPI written into the file
+  - spacing: no gap between photos, frames touch
+- UI language: English only for now (see Technical features: i18n)
+- photo formats
+  - accepted: JPG, PNG, WebP, HEIC
+  - HEIC is converted to JPG (quality 95) on import; the JPG is what's stored in /sources/ (sharp's standard build can't read HEIC, so use a converter such as heic-convert)
+  - photos are rotated according to their EXIF orientation
 
 - limits
   - max 100 images (in .env file)
@@ -43,10 +54,132 @@ For example, the user provides a folder of photos, or drags and drops them onto 
   - source pane ()
     - user can drag and drop images on that zone
     - if image already exists (by name): ask if overwrite or ignore
+    - on import: the original is saved in /sources/, a thumbnail is created in /thumbnails/, and the real width/height is recorded (needed for the layout)
+    - user can remove pictures from the source pane (removes the original, its thumbnail, and its place in the layout)
 - work area (right of source pane)
-  - shows the final collage image, centered with white borders around it
+  - shows the final collage image, centered; the background of the work area is white (this is only the screen, not part of the export)
 - on start user drags a lot of images in source pane
   - app asks if user want to automatically create collage
   - if so: assemble collage
   - assemble college: that's the hard part: tha app must respect the image proportions and suggest a layout that makes this work
+  - cropping rule: a little cropping is allowed
+    - photos keep (close to) their own proportions, trimmed by a few percent where needed so the collage fills the canvas edge to edge (no white gaps)
+    - crop position: centred by default; the user can select a photo in the work area and drag the image inside its frame to adjust the crop. The offset is saved in layout.json and used by the export.
+    - the layout must look organic: no visible grid, no regular rows or columns. Photo sizes and placement follow the actual shape of each image.
+    - approach: the canvas is split recursively (horizontal and vertical cuts) until each photo has its own frame; cuts are chosen so each frame is close to its photo's proportions. Frames of mixed sizes, packed edge to edge, avoiding long straight lines and 4-way crossings. No tilting or scattering. Details: docs/layout-algorithm.md
+    - photo sizes: decided by the app from each photo's shape; every photo gets roughly the same area.
+    - order: free. Auto-arrange chooses the order that fits best; import order doesn't matter.
+    - Auto-arrange button: the only action that rebuilds the whole layout. Otherwise the layout stays stable and only changes through the user's actions.
+    - swap (drag a photo onto another): priority is keeping each photo's own proportions.
+      - the app rebuilds only the small group of frames around each swapped photo (the photo + its few nearest neighbours), flipping cut directions if needed (e.g. a landscape frame becomes a portrait frame).
+      - if the result still crops a photo too much (above a threshold, ~10%), the rebuild widens to a bigger group, step by step, up to the whole layout as a last resort.
+      - the rest of the collage doesn't move.
+    - adding / removing photos after the layout exists: same rule as a swap (local rebuild around the affected spot, widened only if needed).
+- export button
+  - creates export of image (sharp, from the originals, see export option)
 
+# Design
+- ✅ look and feel: minimalist, light theme. It's a tool: the interface stays neutral and quiet, the photos are the only colourful part.
+- ✅ component library: [shadcn/ui](https://ui.shadcn.com/) (Radix + Tailwind), icons from [lucide](https://lucide.dev/)
+- ✅ colours (proposed by Claude, can be changed)
+  - base: shadcn/ui "neutral" theme: white background, light grey panels (#fafafa), thin grey borders (#e5e5e5), near-black text (#0a0a0a)
+  - primary buttons (Export, Arrange): near-black, white text
+  - accent: blue #2563eb, used only for interaction: drag highlight on the target photo, selected photo outline, crop mode, focus rings
+  - warning: amber #d97706 (low-resolution icon)
+  - destructive: red #dc2626 (delete photo / project)
+  - the work area background is white; the collage gets a very soft shadow so its edges are visible
+- ✅ typography
+  - [Geist Sans](https://vercel.com/font) (default font of new Next.js projects) for the interface
+  - Geist Mono for numbers that must line up: dimensions, DPI, photo counter (42 / 100)
+  - compact tool sizes: 14px base, 12px for secondary labels, 16px semibold for the project name; no large headings
+- ✅ references (the feel to aim for)
+  - Figma (light mode): a quiet frame of tools around a central canvas
+  - Linear: dense, calm, keyboard-friendly, little colour
+  - Vercel dashboard: neutral greys, thin borders, Geist typography
+  - not: photo-editing apps with dark, busy interfaces (Lightroom, Photoshop)
+
+# Technical features
+- i18n: all interface text goes through translation files, never written directly in components
+  - library: [next-intl](https://next-intl.dev/) (made for the Next.js App Router)
+  - one file per language, e.g. /messages/en.json; only English for now
+  - numbers and units (cm, px, dpi) formatted through the i18n library too
+  - later: user selects the language (see Future features)
+
+# UX suggestions (to validate)
+Proposals from Claude, not decided yet.
+
+## Home screen
+```
+┌──────────────────────────────────────────┐
+│  Photo Collage Maker      [+ New project] │
+├──────────────────────────────────────────┤
+│  Summer 2026                          ⋯   │
+│  Grandma 80                           ⋯   │
+│  ...                                      │
+└──────────────────────────────────────────┘
+```
+- list of the folders in /projects/, names only (no thumbnails), most recently modified first; click to open.
+- "New project" opens the settings form: name, size (px or cm), DPI, preset picker.
+- per project (menu "⋯"): rename, duplicate, delete (with confirmation).
+- saved presets live in one shared file, /projects/presets.json, available to every project.
+
+## Project screen
+```
+┌──────────────────────────────────────────────────────────────────────────┐
+│ ← Projects   Summer 2026   64×48 cm · 300 dpi      ↶ ↷  [Auto-arrange] [Export] │
+├────────────────────┬─────────────────────────────────────────────────────┤
+│ ▸ Settings         │                                                     │
+│                    │     ┌───────────────────────────────────────┐       │
+│ Photos  42 / 100   │     │                                       │       │
+│ ┌────────────────┐ │     │                                       │       │
+│ │  Drop photos   │ │     │          collage (thumbnails)         │       │
+│ │     here       │ │     │                                       │       │
+│ └────────────────┘ │     │                                       │       │
+│ [▢][▢][▢]          │     │                                       │       │
+│ [▢][▢][▢]          │     └───────────────────────────────────────┘       │
+│ [▢][▢] ⚠           │                                    [−] 100% [+] [Fit]│
+│   (scrolls)        │                                                     │
+├────────────────────┴─────────────────────────────────────────────────────┤
+│ Saved · last export: exported_2026-12-10.jpg                              │
+└──────────────────────────────────────────────────────────────────────────┘
+```
+- top bar: back to projects, project name, size and DPI summary, undo / redo, Auto-arrange, Export.
+- left pane (fixed width, ~280px):
+  - "Settings" collapsible section: name, size (px/cm), DPI, preset picker. Changing the size or ratio asks to re-run Auto-arrange.
+  - photo counter (42 / 100).
+  - drop zone (also clickable to open a file picker; accepts a whole folder).
+  - thumbnail grid of all source photos, scrollable. Hover: × to delete, and the photo's frame is highlighted in the collage.
+- work area (right): the collage drawn from thumbnails, centred, white margin around it, fit to the screen by default. Zoom controls bottom right.
+- status bar: "Saved" indicator and last export file.
+
+States:
+- empty project: the work area shows a big drop zone "Drop photos or a folder here".
+- import: progress bar "Importing 12 / 40…" in the left pane.
+- after the first import (or when photos are added to an empty layout): dialog "Arrange 40 photos automatically?" [Arrange] [Later].
+- drag a photo onto another: the target photo gets a highlighted outline; drop = swap + local rebuild (frames animate to their new positions).
+- double-click a photo: crop mode. The full photo shows faded outside its frame; drag to move it; Enter or click outside to finish.
+- low resolution: ⚠ icon on the photo (in the collage and the source pane), tooltip "Only 180 dpi at this size".
+- export: button turns into a progress bar, then "Exported exported_2026-12-10.jpg" with [Open folder].
+
+Behaviour:
+- autosave: every change (swap, crop, settings) is saved immediately to layout.json / settings.json. No "Save" button.
+- undo / redo (Cmd+Z / Shift+Cmd+Z) for swaps, crop adjustments, add/remove, auto-arrange.
+- drag conflict: dragging a photo swaps it, but dragging inside a frame adjusts the crop. Suggestion:
+  - simple drag = swap (shows a highlight on the target photo while dragging).
+  - double-click a photo = crop mode: drag the image inside its frame, Enter / click outside to finish.
+- import: progress indicator while originals are saved and thumbnails generated; warning when the 100-photo limit is reached (extra photos are ignored, with a message).
+- source pane: thumbnails in a scrollable list; hover shows a delete (×) button; a photo in the pane highlights its place in the collage on hover.
+- work area: zoom in / out and fit-to-screen, so crops can be checked in detail.
+- low-resolution warning: if a photo's frame at export size needs more pixels than the original has (at the chosen DPI), mark it with a small warning icon.
+- export: progress indicator, then "done" with the file name and a button to open/download it.
+
+# Future features
+- photo weight: the user clicks a plus or minus button on a photo to increase or decrease its "weight", i.e. its share of the final layout (bigger or smaller frame). Stored per photo in layout.json; the recursive split gives heavier photos a bigger area.
+- blending (next step after the first version):
+  - a "blend" setting, 0 by default (= no blending, sharp edges between photos).
+  - bigger value: photos overlap their neighbours, and their inner edges fade softly into each other (soft fade with a transparency gradient, not a real radial blur). Edges on the outer border of the collage stay sharp.
+  - the overlap uses each photo's own content (photos are scaled up slightly); the layout logic doesn't change, it's drawing-only.
+  - preview (browser) and export (sharp) must look the same.
+- bleed: optional "bleed (mm)" setting for print services that trim the edges. The layout fills the canvas plus the bleed, and the work area shows the trim line.
+- export format chosen by the user (e.g. JPG, PNG, TIFF) and quality.
+- language selection: the user picks the interface language (e.g. English, French). Translations are already in place thanks to i18n (see Technical features).
