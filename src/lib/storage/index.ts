@@ -15,6 +15,7 @@ export {
   PROJECT_FOLDERS,
   StorageError,
   type NameResult,
+  type PhotoFiles,
   type Storage,
   type StorageErrorKind,
 } from "./storage";

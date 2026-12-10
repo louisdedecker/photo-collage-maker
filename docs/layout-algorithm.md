@@ -221,6 +221,7 @@ The layout system that made the layout, the computed frames as fractions of the 
 ```
 
 - `cropX` / `cropY` = where the visible window sits inside the photo (0.5 = centred). This is what crop mode changes.
+- `layout.json` also holds `photos`: each imported photo's real width and height after EXIF orientation, by file name (e.g. `"IMG_0012.jpg": { "width": 3000, "height": 4000 }`). It's there from the first import; `system`, `frames` and `data` only once there is a layout (Task 11).
 - `data` belongs to the system: only that system reads or writes it (§9). A pinwheel's `data` holds its five blocks' sub-trees and its four inner lines.
 
 ## 8. How it gets built

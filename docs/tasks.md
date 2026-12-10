@@ -159,12 +159,15 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 
 ### Task 11: Import on the server
 - Spec: M18, M19, M20, M21, M23, M23b, M24, §2 Originals untouched, §2 Limits in configuration
-- 🔲 Import route: receives files, skips non JPG / PNG / WebP / HEIC and counts them
-- 🔲 HEIC → JPG quality 95 with heic-convert; the JPG is stored as the original
-- 🔲 Original stored unchanged in `sources/`; thumbnail ~800 px long side in `thumbnails/` with EXIF orientation applied; real width and height after orientation recorded (in `layout.json`, which then holds the photo list even without a tree)
-- 🔲 Limit check on the whole drop against `MAX_PHOTOS`: refuse all and return how many still fit
-- 🔲 Same stored name twice in one drop: the later one renamed `-2`, `-3`, …; name already in the project: reported back as a duplicate, not written; overwrite on request
-- 🔲 Tests with fixture images (rotated JPG, PNG, WebP, HEIC, a .txt): stored files, thumbnail size, dimensions after orientation, skip count, renames, duplicates, limit
+- ✅ Import route: receives files, skips non JPG / PNG / WebP / HEIC and counts them
+- ✅ HEIC → JPG quality 95 with heic-convert; the JPG is stored as the original
+- ✅ Original stored unchanged in `sources/`; thumbnail ~800 px long side in `thumbnails/` with EXIF orientation applied; real width and height after orientation recorded (in `layout.json`, which then holds the photo list even without a tree)
+- ✅ Limit check on the whole drop against `MAX_PHOTOS`: refuse all and return how many still fit
+- ✅ Same stored name twice in one drop: the later one renamed `-2`, `-3`, …; name already in the project: reported back as a duplicate, not written; overwrite on request
+- ✅ Tests with fixture images (rotated JPG, PNG, WebP, HEIC, a .txt): stored files, thumbnail size, dimensions after orientation, skip count, renames, duplicates, limit
+- ➡️ Task 12: send each drop as one request to `POST /api/projects/<name>/photos` (`files`, with the path inside the dropped folder as file name), since the limit is checked per request (M24); the answer gives `imported`, `skipped`, or the limit numbers for the message
+- ➡️ Task 13: the answer lists `duplicates` (`file`, stored `name`); for [Overwrite], send those files again with `overwrite` = the stored names (M23)
+- ➡️ User: overwriting a photo that's already in the collage can change its shape; the spec doesn't say what the layout does then (M23, M33)
 - **STOP**:
   - 🔲 run `npm test`: import tests pass; open `projects/<test>/` from a test run and see the original, thumbnail and dimensions
 

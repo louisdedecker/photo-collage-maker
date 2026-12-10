@@ -1,0 +1,174 @@
+import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import sharp from "sharp";
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { createStorage, type Settings, type Storage } from "@/lib/storage";
+import { importPhotos, type DroppedFile } from "./index";
+
+let root: string;
+let storage: Storage;
+const project = "Test";
+
+const settings: Settings = {
+  name: project,
+  width: 64,
+  height: 48,
+  unit: "cm",
+  dpi: 300,
+  layoutSystem: "pinwheel",
+  order: "filename",
+};
+
+/** Fixture images, made once: a JPG stored 1200 × 900 with EXIF orientation 6 (shown 900 × 1200), a wide PNG, a small WebP, a HEIC. */
+const fixtures = {} as Record<"rotatedJpg" | "png" | "webp" | "heic" | "txt", Uint8Array>;
+
+function image(width: number, height: number) {
+  return sharp({ create: { width, height, channels: 3, background: { r: 120, g: 160, b: 200 } } });
+}
+
+beforeAll(async () => {
+  fixtures.rotatedJpg = await image(1200, 900).jpeg().withMetadata({ orientation: 6 }).toBuffer();
+  fixtures.png = await image(1600, 400).png().toBuffer();
+  fixtures.webp = await image(300, 200).webp().toBuffer();
+  fixtures.heic = await readFile(join(__dirname, "fixtures", "photo.heic"));
+  fixtures.txt = Buffer.from("not a photo");
+});
+
+beforeEach(async () => {
+  root = await mkdtemp(join(tmpdir(), "collage-import-"));
+  storage = createStorage(root);
+  await storage.createProject(settings);
+});
+
+afterEach(async () => {
+  await rm(root, { recursive: true, force: true });
+});
+
+const file = (name: string, data: Uint8Array): DroppedFile => ({ name, data });
+const run = (files: DroppedFile[], options: { maxPhotos?: number; overwrite?: string[] } = {}) =>
+  importPhotos(storage, project, files, { maxPhotos: options.maxPhotos ?? 100, overwrite: options.overwrite });
+
+const projectFile = (...parts: string[]) => join(root, project, ...parts);
+const listFolder = async (folder: string) => (await readdir(projectFile(folder))).sort();
+
+describe("importPhotos", () => {
+  it("stores the original unchanged, a thumbnail and the size after EXIF orientation (M20, M21)", async () => {
+    const result = await run([file("IMG_1.jpg", fixtures.rotatedJpg)]);
+    expect(result).toEqual({ ok: true, imported: ["IMG_1.jpg"], duplicates: [], skipped: 0 });
+
+    expect(Buffer.compare(await readFile(projectFile("sources", "IMG_1.jpg")), Buffer.from(fixtures.rotatedJpg))).toBe(0);
+    const thumb = await sharp(await readFile(projectFile("thumbnails", "IMG_1.jpg"))).metadata();
+    expect([thumb.format, thumb.width, thumb.height]).toEqual(["jpeg", 600, 800]);
+    expect(thumb.orientation ?? 1).toBe(1);
+    expect(await storage.readPhotos(project)).toEqual([{ id: "IMG_1.jpg", width: 900, height: 1200 }]);
+  });
+
+  it("imports PNG and WebP; thumbnails are ~800 px on the long side, never enlarged", async () => {
+    const result = await run([file("wide.png", fixtures.png), file("small.webp", fixtures.webp)]);
+    expect(result).toMatchObject({ ok: true, imported: ["wide.png", "small.webp"] });
+
+    const wide = await sharp(await readFile(projectFile("thumbnails", "wide.png"))).metadata();
+    expect([wide.format, wide.width, wide.height]).toEqual(["png", 800, 200]);
+    const small = await sharp(await readFile(projectFile("thumbnails", "small.webp"))).metadata();
+    expect([small.format, small.width, small.height]).toEqual(["webp", 300, 200]);
+    expect(await storage.readPhotos(project)).toEqual([
+      { id: "wide.png", width: 1600, height: 400 },
+      { id: "small.webp", width: 300, height: 200 },
+    ]);
+  });
+
+  it("converts HEIC to JPG and stores the JPG as the original (M19)", async () => {
+    const result = await run([file("IMG_2.HEIC", fixtures.heic)]);
+    expect(result).toMatchObject({ ok: true, imported: ["IMG_2.jpg"] });
+    expect(await listFolder("sources")).toEqual(["IMG_2.jpg"]);
+    const source = await sharp(await readFile(projectFile("sources", "IMG_2.jpg"))).metadata();
+    expect([source.format, source.width, source.height]).toEqual(["jpeg", 120, 80]);
+    expect(await storage.readPhotos(project)).toEqual([{ id: "IMG_2.jpg", width: 120, height: 80 }]);
+  });
+
+  it("skips files that aren't JPG, PNG, WebP or HEIC, and counts them (M18)", async () => {
+    const result = await run([
+      file("notes.txt", fixtures.txt),
+      file("IMG_1.jpg", fixtures.rotatedJpg),
+      file("broken.jpg", fixtures.txt),
+      file("._IMG_1.jpg", fixtures.rotatedJpg),
+      file("clip.mov", fixtures.txt),
+    ]);
+    expect(result).toEqual({ ok: true, imported: ["IMG_1.jpg"], duplicates: [], skipped: 4 });
+    expect(await listFolder("sources")).toEqual(["IMG_1.jpg"]);
+    expect(await listFolder("thumbnails")).toEqual(["IMG_1.jpg"]);
+  });
+
+  it("keeps only the file name of a file from a folder", async () => {
+    const result = await run([file("holiday/day 1/IMG_1.jpg", fixtures.webp)]);
+    expect(result).toMatchObject({ ok: true, imported: ["IMG_1.jpg"] });
+  });
+
+  it("renames the later of two photos with the same stored name in one drop: -2, -3 (M23b)", async () => {
+    const result = await run([
+      file("a/IMG_1.jpg", fixtures.webp),
+      file("b/IMG_1.jpg", fixtures.webp),
+      file("IMG_1.heic", fixtures.heic),
+      file("IMG_1-2.jpg", fixtures.webp),
+    ]);
+    expect(result).toEqual({
+      ok: true,
+      imported: ["IMG_1.jpg", "IMG_1-3.jpg", "IMG_1-4.jpg", "IMG_1-2.jpg"],
+      duplicates: [],
+      skipped: 0,
+    });
+    expect(await listFolder("sources")).toEqual(["IMG_1-2.jpg", "IMG_1-3.jpg", "IMG_1-4.jpg", "IMG_1.jpg"]);
+  });
+
+  it("reports a name already in the project as a duplicate and doesn't write it (M23)", async () => {
+    await run([file("IMG_1.jpg", fixtures.rotatedJpg)]);
+    const result = await run([file("x/IMG_1.jpg", fixtures.webp), file("IMG_1.heic", fixtures.heic), file("IMG_3.png", fixtures.png)]);
+    expect(result).toEqual({
+      ok: true,
+      imported: ["IMG_1-2.jpg", "IMG_3.png"],
+      duplicates: [{ file: "x/IMG_1.jpg", name: "IMG_1.jpg" }],
+      skipped: 0,
+    });
+    expect(Buffer.compare(await readFile(projectFile("sources", "IMG_1.jpg")), Buffer.from(fixtures.rotatedJpg))).toBe(0);
+  });
+
+  it("compares names after HEIC conversion and ignoring case (M23)", async () => {
+    await run([file("IMG_1.jpg", fixtures.rotatedJpg)]);
+    expect(await run([file("IMG_1.heic", fixtures.heic)])).toMatchObject({
+      duplicates: [{ file: "IMG_1.heic", name: "IMG_1.jpg" }],
+      imported: [],
+    });
+    expect(await run([file("img_1.JPG", fixtures.webp)])).toMatchObject({
+      duplicates: [{ file: "img_1.JPG", name: "IMG_1.jpg" }],
+      imported: [],
+    });
+  });
+
+  it("overwrites a duplicate on request: new original, thumbnail and size, under the existing name (M23)", async () => {
+    await run([file("IMG_1.jpg", fixtures.rotatedJpg)]);
+    const result = await run([file("IMG_1.heic", fixtures.heic)], { overwrite: ["IMG_1.jpg"] });
+    expect(result).toEqual({ ok: true, imported: ["IMG_1.jpg"], duplicates: [], skipped: 0 });
+    expect(await listFolder("sources")).toEqual(["IMG_1.jpg"]);
+    expect(await storage.readPhotos(project)).toEqual([{ id: "IMG_1.jpg", width: 120, height: 80 }]);
+    const thumb = await sharp(await readFile(projectFile("thumbnails", "IMG_1.jpg"))).metadata();
+    expect([thumb.width, thumb.height]).toEqual([120, 80]);
+  });
+
+  it("refuses the whole drop when it would go over the limit, and says how many still fit (M24)", async () => {
+    await run([file("IMG_1.jpg", fixtures.webp), file("IMG_2.jpg", fixtures.webp)], { maxPhotos: 4 });
+    const result = await run(
+      [file("IMG_3.jpg", fixtures.webp), file("IMG_4.jpg", fixtures.webp), file("IMG_5.jpg", fixtures.webp), file("a.txt", fixtures.txt)],
+      { maxPhotos: 4 },
+    );
+    expect(result).toEqual({ ok: false, reason: "limit", limit: 4, fit: 2, photos: 3, skipped: 1 });
+    expect(await listFolder("sources")).toEqual(["IMG_1.jpg", "IMG_2.jpg"]);
+  });
+
+  it("fills the project up to the limit exactly; duplicates don't count as new photos", async () => {
+    await run([file("IMG_1.jpg", fixtures.webp)], { maxPhotos: 2 });
+    const result = await run([file("IMG_1.jpg", fixtures.webp), file("IMG_2.jpg", fixtures.webp)], { maxPhotos: 2 });
+    expect(result).toMatchObject({ ok: true, imported: ["IMG_2.jpg"], duplicates: [{ name: "IMG_1.jpg" }] });
+    expect(await run([file("IMG_3.jpg", fixtures.webp)], { maxPhotos: 2 })).toMatchObject({ ok: false, fit: 0, photos: 1 });
+  });
+});

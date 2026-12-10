@@ -202,6 +202,67 @@ describe("layout.json", () => {
   });
 });
 
+describe("photos", () => {
+  const photo = (name: string, width = 4, height = 3) => ({
+    name,
+    source: Buffer.from(`source of ${name}`),
+    thumbnail: Buffer.from(`thumbnail of ${name}`),
+    width,
+    height,
+  });
+
+  it("has no photos in a new project", async () => {
+    await storage.createProject(settings("A"));
+    expect(await storage.readPhotos("A")).toEqual([]);
+  });
+
+  it("stores the original in sources/, the thumbnail in thumbnails/ and the size in layout.json (M21)", async () => {
+    await storage.createProject(settings("A"));
+    await storage.savePhoto("A", photo("IMG_1.jpg", 3000, 4000));
+    expect(await readFile(join(root, "A", "sources", "IMG_1.jpg"), "utf8")).toBe("source of IMG_1.jpg");
+    expect(await readFile(join(root, "A", "thumbnails", "IMG_1.jpg"), "utf8")).toBe("thumbnail of IMG_1.jpg");
+    expect(await storage.readPhotos("A")).toEqual([{ id: "IMG_1.jpg", width: 3000, height: 4000 }]);
+    expect(JSON.parse(await readFile(join(root, "A", "layout.json"), "utf8"))).toEqual({
+      photos: { "IMG_1.jpg": { width: 3000, height: 4000 } },
+    });
+    expect(await storage.readLayout("A")).toBeNull();
+  });
+
+  it("replaces a photo saved under the same name", async () => {
+    await storage.createProject(settings("A"));
+    await storage.savePhoto("A", photo("IMG_1.jpg", 4, 3));
+    await storage.savePhoto("A", { ...photo("IMG_1.jpg", 3, 4), source: Buffer.from("new") });
+    expect(await readFile(join(root, "A", "sources", "IMG_1.jpg"), "utf8")).toBe("new");
+    expect(await storage.readPhotos("A")).toEqual([{ id: "IMG_1.jpg", width: 3, height: 4 }]);
+  });
+
+  it("keeps the photo list when a layout is written, and the layout when a photo is saved", async () => {
+    await storage.createProject(settings("A"));
+    await storage.savePhoto("A", photo("IMG_1.jpg"));
+    const layout = {
+      system: "slicing" as const,
+      frames: { "IMG_1.jpg": { x: 0, y: 0, w: 1, h: 1, cropX: 0.5, cropY: 0.5 } },
+      data: { tree: { photo: "IMG_1.jpg" } },
+    };
+    await storage.writeLayout("A", layout);
+    await storage.savePhoto("A", photo("IMG_2.jpg"));
+    expect(await storage.readLayout("A")).toEqual(layout);
+    expect((await storage.readPhotos("A")).map((p) => p.id)).toEqual(["IMG_1.jpg", "IMG_2.jpg"]);
+  });
+
+  it("refuses a photo name that would leave the project folder", async () => {
+    await storage.createProject(settings("A"));
+    for (const name of ["", "../x.jpg", "a/b.jpg", "a\\b.jpg", ".hidden.jpg"]) {
+      await expect(storage.savePhoto("A", photo(name))).rejects.toMatchObject({ kind: "bad-name" });
+    }
+  });
+
+  it("refuses photos for a project that doesn't exist", async () => {
+    await expect(storage.savePhoto("Nope", photo("IMG_1.jpg"))).rejects.toMatchObject({ kind: "not-found" });
+    await expect(storage.readPhotos("Nope")).rejects.toMatchObject({ kind: "not-found" });
+  });
+});
+
 describe("presets.json", () => {
   it("ships the two puzzle presets: 64 × 48 cm and 48 × 64 cm at 300 dpi (M9)", () => {
     expect(DEFAULT_PRESETS).toEqual([

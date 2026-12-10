@@ -6,10 +6,10 @@ import { randomUUID } from "node:crypto";
 import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { z } from "zod";
-import type { Layout } from "@/lib/layout";
+import type { Layout, Photo } from "@/lib/layout";
 import { checkProjectName, FORBIDDEN_NAME_CHARS, PRESETS_FILE, type NameRule } from "./names";
 import { addPreset as withPreset, removePreset, type PresetResult } from "./presets";
-import { layoutSchema, presetsSchema, settingsSchema, type Preset, type Settings } from "./schemas";
+import { layoutFileSchema, presetsSchema, settingsSchema, type LayoutFile, type Preset, type Settings } from "./schemas";
 
 /** `not-found`: no such project. `invalid`: a file or value that doesn't match its shape. `bad-name`: a name that would leave the projects folder. */
 export type StorageErrorKind = "not-found" | "invalid" | "bad-name";
@@ -37,6 +37,9 @@ export const PROJECT_FOLDERS = ["sources", "thumbnails", "exports"] as const;
 
 const SETTINGS_FILE = "settings.json";
 const LAYOUT_FILE = "layout.json";
+
+/** A photo ready to store (M21): the original, its thumbnail, and its real size after EXIF orientation. */
+export type PhotoFiles = { name: string; source: Uint8Array; thumbnail: Uint8Array; width: number; height: number };
 
 export type Storage = ReturnType<typeof createStorage>;
 
@@ -121,7 +124,7 @@ export function createStorage(root: string) {
     const dir = projectDir(name);
     const checked = parse(settingsSchema, { ...settings, name }, SETTINGS_FILE);
     await mkdir(dir);
-    for (const folder of PROJECT_FOLDERS) await mkdir(join(dir, folder));
+    for (const folder of PROJECT_FOLDERS) await mkdir(join(/*turbopackIgnore: true*/ dir, folder));
     await writeJson(join(dir, SETTINGS_FILE), settingsSchema, checked);
     return { ok: true, name };
   }
@@ -151,14 +154,59 @@ export function createStorage(root: string) {
     await writeJson(join(await existingProject(name), SETTINGS_FILE), settingsSchema, settings);
   }
 
-  /** The saved layout, or null when the project has none yet. */
-  async function readLayout(name: string): Promise<Layout | null> {
-    const layout = await readJson(join(await existingProject(name), LAYOUT_FILE), layoutSchema);
-    return layout ? { system: layout.system, frames: layout.frames, data: layout.data } : null;
+  async function readLayoutFile(dir: string): Promise<LayoutFile> {
+    return (await readJson(join(dir, LAYOUT_FILE), layoutFileSchema)) ?? { photos: {} };
   }
 
+  /** The saved layout, or null when the project has none yet. */
+  async function readLayout(name: string): Promise<Layout | null> {
+    const file = await readLayoutFile(await existingProject(name));
+    if (!file.system || !file.frames) return null;
+    return { system: file.system, frames: file.frames, data: file.data };
+  }
+
+  /** Saves the layout; the photo list in `layout.json` is kept. */
   async function writeLayout(name: string, layout: Layout): Promise<void> {
-    await writeJson(join(await existingProject(name), LAYOUT_FILE), layoutSchema, layout);
+    const dir = await existingProject(name);
+    const { photos } = await readLayoutFile(dir);
+    await writeJson(join(dir, LAYOUT_FILE), layoutFileSchema, {
+      photos,
+      system: layout.system,
+      frames: layout.frames,
+      data: layout.data,
+    });
+  }
+
+  /** The imported photos with their real size after EXIF orientation, in import order. */
+  async function readPhotos(name: string): Promise<Photo[]> {
+    const { photos } = await readLayoutFile(await existingProject(name));
+    return Object.entries(photos).map(([id, size]) => ({ id, width: size.width, height: size.height }));
+  }
+
+  function photoName(name: string): string {
+    if (name === "" || name.startsWith(".") || name.includes("/") || name.includes("\\")) {
+      throw new StorageError("bad-name", `Not a photo name: ${JSON.stringify(name)}`);
+    }
+    return name;
+  }
+
+  /**
+   * Stores a photo (M21): the original in `sources/`, the thumbnail in `thumbnails/`, both under
+   * the photo's name, and its size in `layout.json`. A photo with the same name is replaced.
+   */
+  async function savePhoto(name: string, photo: PhotoFiles): Promise<void> {
+    const file = photoName(photo.name);
+    const dir = await existingProject(name);
+    for (const [folder, bytes] of [
+      ["sources", photo.source],
+      ["thumbnails", photo.thumbnail],
+    ] as const) {
+      await mkdir(join(/*turbopackIgnore: true*/ dir, folder), { recursive: true });
+      await writeFile(join(/*turbopackIgnore: true*/ dir, folder, file), bytes);
+    }
+    const layout = await readLayoutFile(dir);
+    const photos = { ...layout.photos, [file]: { width: photo.width, height: photo.height } };
+    await writeJson(join(dir, LAYOUT_FILE), layoutFileSchema, { ...layout, photos });
   }
 
   /** The shared presets; `presets.json` is created with the two puzzle presets when missing (M9). */
@@ -198,6 +246,8 @@ export function createStorage(root: string) {
     writeSettings,
     readLayout,
     writeLayout,
+    readPhotos,
+    savePhoto,
     readPresets,
     writePresets,
     addPreset,

@@ -40,12 +40,25 @@ const frameSchema = z.object({
   cropY: z.number(),
 });
 
-/** `layout.json`: the system that made the layout, its frames, and the system's own data (kept as is). */
-export const layoutSchema = z.object({
-  system: layoutSystem,
-  frames: z.record(z.string(), frameSchema),
-  data: z.unknown(),
-});
+/** A photo's real size after EXIF orientation (M21), by stored file name. */
+const photoSizeSchema = z.object({ width: z.number().positive(), height: z.number().positive() });
+
+/**
+ * `layout.json`: the imported photos with their real size, and once there is a layout,
+ * the system that made it, its frames, and the system's own data (kept as is).
+ */
+export const layoutFileSchema = z
+  .object({
+    photos: z.record(z.string(), photoSizeSchema).default({}),
+    system: layoutSystem.optional(),
+    frames: z.record(z.string(), frameSchema).optional(),
+    data: z.unknown().optional(),
+  })
+  .refine((file) => (file.system === undefined) === (file.frames === undefined), {
+    message: "system and frames go together",
+  });
+
+export type LayoutFile = z.output<typeof layoutFileSchema>;
 
 /** `presets.json`: the shared presets, a list. */
 export const presetSchema = z.object({ name: z.string(), ...size });

@@ -22,6 +22,7 @@ This file guides Claude Code when working in this repository.
 - ✅ Task 7: storage layer (`src/lib/storage/`): projects (list, create, rename, delete), `settings.json` / `layout.json` / `presets.json` checked with Zod, name rules.
 - ✅ Task 8: home screen on real projects: list from storage, Rename and Delete dialogs (server actions in `src/app/actions/projects.ts`).
 - ✅ Task 10: presets in the settings form: picker fills size, unit and DPI; save and delete (`src/lib/storage/presets.ts`, server actions in `src/app/actions/presets.ts`).
+- ✅ Task 11: import on the server: `POST /api/projects/[name]/photos` (`src/app/api/`), `src/lib/import/` (names, renames, duplicates, limit), `src/lib/images/` (HEIC → JPG, thumbnails, size after EXIF orientation), photos in `layout.json`.
 - Next.js 16 has breaking changes: read `AGENTS.md` and the docs in `node_modules/next/dist/docs/` before using a framework API. `cacheComponents` is on.
 
 ## Commands
@@ -42,7 +43,9 @@ This file guides Claude Code when working in this repository.
   - systems: `slicing/` (tree, frames, moves, `local.ts`: local rebuild on slicing trees in fixed rectangles), `pinwheel/` (geometry solver + five slicing blocks)
 - `src/app/actions/`: server actions; thin wrappers around storage that check their input and `refresh()` the page.
 - `src/lib/size/`: export size (px / cm, DPI): export pixels and unit conversion; pure, used by the settings form.
-- `src/lib/images/`: sharp / heic-convert (thumbnails, HEIC, export).
+- `src/lib/images/`: sharp / heic-convert, bytes in, bytes out: `preparePhoto` (HEIC → JPG q95, thumbnail ~800 px with EXIF orientation applied, real size after orientation); export later.
+- `src/lib/import/`: `importPhotos(storage, project, files, { maxPhotos, overwrite })`: plans the drop on names (`plan.ts`, pure: skip, `-2` renames, duplicates, limit), prepares each photo, stores it with `storage.savePhoto`. Photos are listed with `storage.readPhotos` (sizes in `layout.json` under `photos`).
+- `src/app/api/projects/[name]/photos/route.ts`: the import route (multipart `files`, `overwrite`), answers with an `ImportResult`.
 - `src/i18n/request.ts` + `messages/en.json`: every UI text goes through next-intl.
 - `src/components/ui/`: shadcn/ui components. shadcn now ships **Base UI** primitives (not Radix): use the `render` prop instead of `asChild`. For links styled as buttons use `<Link className={buttonVariants(...)}>` (Base UI's Button forces `role="button"`).
 - `src/components/home/`, `src/components/project/`, `src/components/settings/`: screen components (spec §4).

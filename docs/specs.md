@@ -277,7 +277,7 @@ All data lives under `/projects/`:
 - `/projects/presets.json`: saved presets shared by all projects (name, width, height, unit, DPI). Starts with the two puzzle presets.
 - `/projects/[projectName]/` (folder name = project name):
   - `settings.json`: name, width, height, unit (px / cm), DPI, layout system (`pinwheel` or `slicing`; `pinwheel` when missing), order (`filename` or `free`; `filename` when missing).
-  - `layout.json`: the layout system that made the layout, for each photo its frame (x, y, width, height as fractions of the canvas) and crop position (cropX, cropY, 0.5 = centred), and the system's own data (for Pinwheel and Slicing: the layout tree). Also each photo's real width and height, needed for the layout. *(see [layout-algorithm.md](layout-algorithm.md) §7, §9)*
+  - `layout.json`: the layout system that made the layout, for each photo its frame (x, y, width, height as fractions of the canvas) and crop position (cropX, cropY, 0.5 = centred), and the system's own data (for Pinwheel and Slicing: the layout tree). Also each photo's real width and height, needed for the layout, under `photos` (by stored file name); `photos` is there from the first import, before any layout exists (Task 11). *(see [layout-algorithm.md](layout-algorithm.md) §7, §9)*
   - `sources/`: the originals, untouched (HEIC stored as the converted JPG).
   - `thumbnails/`: one preview per photo, ~800 px on the long side. The browser only loads these.
   - `exports/`: `exported_[date]_[time].jpg` files.
@@ -289,6 +289,9 @@ All data lives under `/projects/`:
 - Duplicate name on import: asked per file, Overwrite or Ignore. Same name twice in one drop: the later one is renamed (`-2`, `-3`, …).
 - HEIC name clash: compared on the converted `.jpg` name, same rules as any duplicate.
 - Unsupported files (also inside dropped folders and subfolders): skipped, with a count.
+- Counted as skipped too: hidden files (name starting with `.`, e.g. macOS `._IMG_1.jpg`) and files with a photo extension that can't be read as a JPG, PNG, WebP or HEIC (Task 11).
+- Stored names are compared ignoring case (`img_1.JPG` is a duplicate of `IMG_1.jpg`): macOS and Windows folders do. A renamed photo (M23b) gets the first number free in the drop and the project (Task 11).
+- Photo limit: only new photos count; duplicates of photos already in the project (ignored or overwritten) don't add to the count (Task 11).
 - HEIC: converted to JPG on import.
 - EXIF orientation: applied before width / height are recorded.
 - Very few photos or extreme shapes: the layout is still made; photos cropped above ~10% get a warning.
