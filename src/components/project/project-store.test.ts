@@ -631,11 +631,11 @@ describe("project store: settings (M13, M14, M14b, M45, M46)", () => {
     const store = createProjectStore("P", { settings: async (...args) => (calls.push(args), { status: "ratio" }) });
     const saving = store.getState().saveSettings({ ...settings, width: 50, height: 50 });
     await new Promise((resolve) => setTimeout(resolve));
-    expect(store.getState().ratioQuestion).toBe(true);
-    store.getState().answerRatio("cancel");
+    expect(store.getState().settingsQuestion).toEqual({ kind: "ratio" });
+    store.getState().answerSettingsQuestion("cancel");
     expect(await saving).toEqual({ status: "cancelled" });
     expect(calls).toHaveLength(1);
-    expect(store.getState()).toMatchObject({ ratioQuestion: false, save: "idle" });
+    expect(store.getState()).toMatchObject({ settingsQuestion: null, save: "idle" });
   });
 
   it("a ratio change asks; Rearrange: sent again with rearrange, saved, not undoable", async () => {
@@ -646,8 +646,8 @@ describe("project store: settings (M13, M14, M14b, M45, M46)", () => {
     });
     const saving = store.getState().saveSettings({ ...settings, width: 50, height: 50 });
     await new Promise((resolve) => setTimeout(resolve));
-    store.getState().answerRatio("rearrange");
-    expect(store.getState()).toMatchObject({ ratioQuestion: false, rearranging: true, save: "saving" });
+    store.getState().answerSettingsQuestion("rearrange");
+    expect(store.getState()).toMatchObject({ settingsQuestion: null, rearranging: true, save: "saving" });
     expect(await saving).toEqual({ status: "saved", name: "P" });
     expect(calls.map((c) => (c as unknown[])[2])).toEqual([{ rearrange: false }, { rearrange: true }]);
     expect(store.getState()).toMatchObject({ rearranging: false, save: "saved", canUndoRearrange: false });
@@ -715,5 +715,138 @@ describe("project store: export (M50, M51)", () => {
     void store.getState().swap("a.jpg", "b.jpg");
     expect(await store.getState().exportCollage()).toBeNull();
     expect(sent).toBe(0);
+  });
+});
+
+describe("project store: library and collage (M29, M30, M38, M45, M62–M65)", () => {
+  const imported = (names: string[]): Upload => async () => ({ ok: true, imported: names, duplicates: [], skipped: 0 });
+  const undoable = { rearrange: async () => ({ previous: { system: "slicing" as const, frames: {}, data: null } }) };
+
+  it("[Arrange] / [Add] sends the photos of the offer to the collage, clears the offer, shows Saved and ends the undo", async () => {
+    const calls: unknown[] = [];
+    const store = createProjectStore("P", {
+      ...undoable,
+      upload: imported(["a.jpg", "b.jpg"]),
+      add: async (...args) => (calls.push(args), true),
+    });
+    await store.getState().rearrange();
+    await store.getState().importFiles(files);
+    const adding = store.getState().acceptArrangeOffer();
+    expect(store.getState()).toMatchObject({ adding: true, save: "saving", arrangeOffer: null });
+    expect(await adding).toBe(true);
+    expect(calls).toEqual([["P", ["a.jpg", "b.jpg"]]]);
+    expect(store.getState()).toMatchObject({ adding: false, save: "saved", canUndoRearrange: false });
+  });
+
+  it("[Later]: nothing sent, the photos stay in the library", async () => {
+    const calls: unknown[] = [];
+    const store = createProjectStore("P", { upload: imported(["a.jpg"]), add: async (...args) => (calls.push(args), true) });
+    await store.getState().importFiles(files);
+    store.getState().dismissArrangeOffer();
+    expect(await store.getState().acceptArrangeOffer()).toBe(false);
+    expect(calls).toEqual([]);
+  });
+
+  it("adding: nothing added keeps the status; a failure is flagged; one change at a time", async () => {
+    const none = createProjectStore("P", { add: async () => false });
+    expect(await none.getState().addToCollage(["a.jpg"])).toBe(false);
+    expect(none.getState()).toMatchObject({ save: "idle", addFailed: false });
+    const failing = createProjectStore("P", { add: async () => Promise.reject(new Error("x")) });
+    expect(await failing.getState().addToCollage(["a.jpg"])).toBe(false);
+    expect(failing.getState()).toMatchObject({ save: "idle", addFailed: true, adding: false });
+
+    let finish!: (ok: boolean) => void;
+    const slow = createProjectStore("P", { add: () => new Promise((resolve) => (finish = resolve)) });
+    const running = slow.getState().addToCollage(["a.jpg"]);
+    expect(await slow.getState().addToCollage(["b.jpg"])).toBe(false);
+    expect(await slow.getState().swap("a.jpg", "b.jpg")).toBe(false);
+    finish(true);
+    expect(await running).toBe(true);
+    expect(await slow.getState().addToCollage([])).toBe(false);
+  });
+
+  it("× on a collage photo takes it out at once (no question): Saved, the undo ends", async () => {
+    const calls: unknown[] = [];
+    const store = createProjectStore("P", { ...undoable, takeOut: async (...args) => (calls.push(args), true) });
+    await store.getState().rearrange();
+    store.getState().hover("a.jpg");
+    const running = store.getState().removeFromCollage("a.jpg");
+    expect(store.getState()).toMatchObject({ takingOut: "a.jpg", save: "saving", toRemove: null });
+    expect(await running).toBe(true);
+    expect(calls).toEqual([["P", "a.jpg"]]);
+    expect(store.getState()).toMatchObject({ takingOut: null, save: "saved", canUndoRearrange: false, hovered: null });
+  });
+
+  it("taking out a photo not in the collage keeps the status; a failure is flagged", async () => {
+    const no = createProjectStore("P", { takeOut: async () => false });
+    expect(await no.getState().removeFromCollage("a.jpg")).toBe(false);
+    expect(no.getState()).toMatchObject({ save: "idle", takeOutFailed: false });
+    const failing = createProjectStore("P", { takeOut: async () => Promise.reject(new Error("x")) });
+    expect(await failing.getState().removeFromCollage("a.jpg")).toBe(false);
+    expect(failing.getState()).toMatchObject({ save: "idle", takeOutFailed: true, takingOut: null });
+  });
+
+  it("selection: click, Cmd-click, Shift-click, clear; a successful add clears it (M65)", async () => {
+    const order = ["a", "b", "c", "d"];
+    const store = createProjectStore("P", { add: async () => true });
+    store.getState().select("b", "single", order);
+    store.getState().select("d", "range", order);
+    expect(store.getState().selected).toEqual(["b", "c", "d"]);
+    store.getState().select("c", "toggle", order);
+    expect(store.getState().selected).toEqual(["b", "d"]);
+    store.getState().clearSelection();
+    expect(store.getState()).toMatchObject({ selected: [], selectionAnchor: null });
+    store.getState().select("a", "single", order);
+    await store.getState().addToCollage(["a"]);
+    expect(store.getState().selected).toEqual([]);
+  });
+
+  it("deleting a selected photo takes it out of the selection", async () => {
+    const store = createProjectStore("P", { remove: async () => {} });
+    store.getState().select("a", "single", ["a", "b"]);
+    store.getState().select("b", "toggle", ["a", "b"]);
+    store.getState().askRemove("a");
+    await store.getState().confirmRemove();
+    expect(store.getState().selected).toEqual(["b"]);
+  });
+});
+
+describe("project store: Layout setting (M58, M45)", () => {
+  const settings: Settings = {
+    name: "P",
+    width: 64,
+    height: 48,
+    unit: "cm",
+    dpi: 300,
+    layoutSystem: "slicing",
+    order: "filename",
+  };
+  const old: Layout = { system: "pinwheel", frames: {}, data: null };
+
+  it("asks with the new system; Cancel: nothing saved", async () => {
+    const store = createProjectStore("P", { settings: async () => ({ status: "system" }) });
+    const saving = store.getState().saveSettings(settings);
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(store.getState().settingsQuestion).toEqual({ kind: "system", system: "slicing" });
+    store.getState().answerSettingsQuestion("cancel");
+    expect(await saving).toEqual({ status: "cancelled" });
+    expect(store.getState()).toMatchObject({ settingsQuestion: null, save: "idle", canUndoRearrange: false });
+  });
+
+  it("Rearrange: saved and undoable; the undo sends the old layout and the old system", async () => {
+    const undone: unknown[] = [];
+    const store = createProjectStore("P", {
+      settings: async (_p, _s, { rearrange }) =>
+        rearrange ? { status: "saved", name: "P", rearranged: true, previous: { layout: old, layoutSystem: "pinwheel" } } : { status: "system" },
+      undo: async (...args) => (undone.push(args), true),
+    });
+    const saving = store.getState().saveSettings(settings);
+    await new Promise((resolve) => setTimeout(resolve));
+    store.getState().answerSettingsQuestion("rearrange");
+    expect(await saving).toEqual({ status: "saved", name: "P" });
+    expect(store.getState()).toMatchObject({ canUndoRearrange: true, undoLayout: old, undoSystem: "pinwheel" });
+    expect(await store.getState().undoRearrange()).toBe(true);
+    expect(undone).toEqual([["P", old, "pinwheel"]]);
+    expect(store.getState()).toMatchObject({ canUndoRearrange: false, undoSystem: null });
   });
 });

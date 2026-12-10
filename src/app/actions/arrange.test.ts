@@ -39,16 +39,26 @@ async function addPhotos(count: number) {
   }
 }
 
+/** Puts the first `count` photos in the collage. */
+async function place(count: number) {
+  const { addToCollage } = await import("@/lib/arrange");
+  const ids = Array.from({ length: count }, (_, i) => `IMG_${i + 1}.jpg`);
+  await addToCollage(createStorage(root), "Trip", ids, 1);
+}
+
 describe("rearrangeProject (M31)", () => {
-  it("saves a layout for every photo and refreshes the page", async () => {
-    await addPhotos(6);
-    expect(await actions.rearrangeProject("Trip")).toEqual({ previous: null });
-    expect(Object.keys((await layoutFile()).frames)).toHaveLength(6);
+  it("rebuilds the layout of the photos in the collage only, and refreshes the page", async () => {
+    await addPhotos(8);
+    await place(6);
+    const before = await layoutFile();
+    expect(await actions.rearrangeProject("Trip")).toEqual({ previous: { system: before.system, frames: before.frames, data: before.data } });
+    expect(Object.keys((await layoutFile()).frames).sort()).toEqual(Object.keys(before.frames).sort());
     expect(refresh).toHaveBeenCalled();
   });
 
   it("each call uses a new seed: the layouts differ", async () => {
     await addPhotos(20);
+    await place(20);
     const seen = new Set<string>();
     for (let i = 0; i < 3; i++) {
       await actions.rearrangeProject("Trip");
@@ -57,14 +67,16 @@ describe("rearrangeProject (M31)", () => {
     expect(seen.size).toBeGreaterThan(1);
   });
 
-  it("without photos: nothing saved, no refresh", async () => {
+  it("an empty collage: nothing saved, no refresh", async () => {
+    await addPhotos(3);
     expect(await actions.rearrangeProject("Trip")).toBeNull();
+    expect((await layoutFile()).frames).toBeUndefined();
     expect(refresh).not.toHaveBeenCalled();
   });
 
   it("returns the layout it replaced, for undo (M45)", async () => {
     await addPhotos(6);
-    await actions.rearrangeProject("Trip");
+    await place(6);
     const first = await layoutFile();
     const result = await actions.rearrangeProject("Trip");
     expect(result?.previous).toEqual({ system: first.system, frames: first.frames, data: first.data });
@@ -78,7 +90,7 @@ describe("rearrangeProject (M31)", () => {
 describe("undoRearrangeProject (M45)", () => {
   it("saves the previous layout back and refreshes the page", async () => {
     await addPhotos(6);
-    await actions.rearrangeProject("Trip");
+    await place(6);
     const first = await layoutFile();
     const { previous } = (await actions.rearrangeProject("Trip"))!;
     refresh.mockClear();
@@ -88,13 +100,24 @@ describe("undoRearrangeProject (M45)", () => {
     expect(refresh).toHaveBeenCalled();
   });
 
-  it("a layout for other photos is refused: nothing saved, no refresh", async () => {
+  it("with a layout system: the Layout setting goes back too (M58)", async () => {
     await addPhotos(6);
-    const { previous } = (await actions.rearrangeProject("Trip"))!;
-    expect(previous).toBeNull();
+    await place(6);
+    const first = await layoutFile();
+    const settings = await createStorage(root).readSettings("Trip");
+    await createStorage(root).writeSettings("Trip", { ...settings, layoutSystem: "slicing" });
     await actions.rearrangeProject("Trip");
-    const { previous: layout } = (await actions.rearrangeProject("Trip"))!;
+    expect(await actions.undoRearrangeProject("Trip", { system: first.system, frames: first.frames, data: first.data }, "pinwheel")).toBe(true);
+    expect((await createStorage(root).readSettings("Trip")).layoutSystem).toBe("pinwheel");
+    await expect(actions.undoRearrangeProject("Trip", first, "grid" as never)).rejects.toThrow();
+  });
+
+  it("a layout for other photos is refused: nothing saved, no refresh", async () => {
     await addPhotos(7);
+    await place(6);
+    const { previous: layout } = (await actions.rearrangeProject("Trip"))!;
+    const { addToCollage } = await import("@/lib/arrange");
+    await addToCollage(createStorage(root), "Trip", ["IMG_7.jpg"], 1);
     refresh.mockClear();
     expect(await actions.undoRearrangeProject("Trip", layout!)).toBe(false);
     expect(refresh).not.toHaveBeenCalled();

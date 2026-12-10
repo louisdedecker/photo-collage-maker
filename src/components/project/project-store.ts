@@ -1,7 +1,9 @@
 /**
  * Client state of the project screen (Zustand), one store per open project: the photo import
- * (progress, last answer, duplicate questions, spec M15–M24), the offer to arrange and Rearrange
- * (M29–M31), the one-step undo of Rearrange (M45), the hovered photo and its removal (M27, M28),
+ * (progress, last answer, duplicate questions, spec M15–M24), the offer to arrange or add the new
+ * photos and Rearrange (M29–M31, M38), adding library photos to the collage and taking one out
+ * (M62–M64), the selection in the left pane (M65), the one-step undo of Rearrange (M45), the
+ * hovered photo and its deletion (M27, M28),
  * swapping two photos in the collage (M36), crop mode (M40, M41), settings changes and their ratio
  * question (M13, M14), the "Saved" status (M46) and the export (M50, M51). The layout itself
  * comes from the server (page props); the store only keeps the one from before the last Rearrange,
@@ -13,23 +15,30 @@ import type { PickedFile } from "@/lib/import/drop";
 import { storedName } from "@/lib/import/plan";
 import { uploadDrop } from "@/lib/import/upload";
 import { requestExport } from "@/lib/export/request";
-import type { Layout } from "@/lib/layout";
+import type { Layout, LayoutSystemId } from "@/lib/layout";
 import { rearrangeProject, undoRearrangeProject, type Rearranged } from "@/app/actions/arrange";
-import { cropPhoto, removePhoto, swapPhotos } from "@/app/actions/photos";
+import { addToCollage, cropPhoto, removeFromCollage, removePhoto, swapPhotos } from "@/app/actions/photos";
 import { saveSettings } from "@/app/actions/settings";
 import type { SettingsChange } from "@/lib/arrange";
 import type { Settings } from "@/lib/storage";
 import type { NameRule } from "@/lib/storage/names";
 import type { TileImage } from "./collage";
 import { cropOf } from "./crop-image";
+import { NO_SELECTION, select, type SelectMode } from "./selection";
 
 export type Upload = typeof uploadDrop;
 
-/** Builds and saves a new layout for every photo; null when there was nothing to arrange. */
+/** Builds and saves a new layout for the photos in the collage; null when the collage is empty. */
 export type Rearrange = (project: string) => Promise<Rearranged | null>;
 
-/** Saves `layout` back; false when the server refused it (it no longer fits the photos). */
-export type UndoRearrange = (project: string, layout: Layout) => Promise<boolean>;
+/** Saves `layout` back (and `layoutSystem`, M58); false when the server refused it (it no longer fits the collage). */
+export type UndoRearrange = (project: string, layout: Layout, layoutSystem?: LayoutSystemId) => Promise<boolean>;
+
+/** Adds library photos to the collage (M29, M38, M63–M65); false when none could be added. */
+export type AddToCollage = (project: string, photos: readonly string[]) => Promise<boolean>;
+
+/** Takes a photo out of the collage, files kept (M62); false when it wasn't in it. */
+export type RemoveFromCollage = (project: string, photo: string) => Promise<boolean>;
 
 /** Deletes a photo and takes it out of the layout (M28); throws when it fails. */
 export type RemovePhoto = (project: string, photo: string) => Promise<void>;
@@ -56,8 +65,11 @@ export type SettingsOutcome =
   | { status: "cancelled" }
   | { status: "failed" };
 
-/** The answer to the ratio question (M14). */
-export type RatioChoice = "rearrange" | "cancel";
+/** The answer to a settings question (M14, M58). */
+export type QuestionChoice = "rearrange" | "cancel";
+
+/** A settings change that asks [Rearrange] [Cancel] first: a new canvas shape (M14), or a new layout system (M58). */
+export type SettingsQuestion = { kind: "ratio" } | { kind: "system"; system: LayoutSystemId };
 
 /** The photo in crop mode and its box in its frame as shown; `active` false: crop mode ended, a save still running. */
 export type Cropping = { photo: string; image: TileImage; active: boolean };
@@ -67,6 +79,8 @@ export type ProjectStoreDeps = {
   rearrange: Rearrange;
   undo: UndoRearrange;
   remove: RemovePhoto;
+  add: AddToCollage;
+  takeOut: RemoveFromCollage;
   swap: SwapPhotos;
   crop: CropPhoto;
   settings: SaveSettings;
@@ -106,25 +120,51 @@ export type ProjectState = {
    */
   answerDuplicate: (choice: DuplicateChoice) => Promise<ImportResult | null>;
   /**
-   * Stored names of the photos imported since the last answer to the offer to arrange (M29). The
-   * dialog asks only when the project has no layout, once these are in the photo list.
+   * Stored names of the photos imported since the last answer to the offer (M29, M38). The dialog
+   * asks about those not in the collage, once they are in the photo list: "Arrange 40 photos
+   * automatically?" with an empty collage, "Add 3 photos to the collage?" otherwise.
    */
   arrangeOffer: string[] | null;
-  /** [Later] (M30), or the dialog closed: no more offer until the next import. */
+  /** [Later] (M30), or the dialog closed: no more offer until the next import; the photos stay in the library. */
   dismissArrangeOffer: () => void;
+  /** [Arrange] (M29) or [Add] (M38): the offered photos join the collage; true when saved. */
+  acceptArrangeOffer: () => Promise<boolean>;
   /** True while a Rearrange runs. */
   rearranging: boolean;
   rearrangeFailed: boolean;
-  /** Rearrange (M31) or [Arrange] (M29): a new layout for every photo, saved; true when one was saved. */
+  /** Rearrange (M31): a new layout for the photos in the collage, saved; true when one was saved. */
   rearrange: () => Promise<boolean>;
+  /** True while photos are being added to the collage. */
+  adding: boolean;
+  addFailed: boolean;
+  /**
+   * Library photos into the collage (M29, M38, M63–M65): a new layout when the collage is empty,
+   * else a local rebuild; saved. Ends the undo rearrange (M45). True when saved.
+   */
+  addToCollage: (photos: readonly string[]) => Promise<boolean>;
+  /** The photo being taken out of the collage, or null. */
+  takingOut: string | null;
+  takeOutFailed: boolean;
+  /** × on a photo in the collage (M62): out of the collage at once, files kept, saved. Ends the undo rearrange. */
+  removeFromCollage: (photo: string) => Promise<boolean>;
+  /** Selected thumbnails in the left pane, in the order selected (M65). */
+  selected: readonly string[];
+  /** The last thumbnail clicked: where a Shift-click range starts. */
+  selectionAnchor: string | null;
+  /** A click (`single`), Cmd-click (`toggle`) or Shift-click (`range`) on a thumbnail; `order`: the grid's photos. */
+  select: (photo: string, mode: SelectMode, order: readonly string[]) => void;
+  /** Escape, or a click on empty space in the pane. */
+  clearSelection: () => void;
   /** The layout from before the last Rearrange (M45), or null: nothing to undo. */
   undoLayout: Layout | null;
+  /** The Layout setting from before a Rearrange from the Layout dialog (M58), put back by the undo; else null. */
+  undoSystem: LayoutSystemId | null;
   /** [Undo rearrange] shows only while this is true. */
   canUndoRearrange: boolean;
   undoFailed: boolean;
   /** Restores and saves the layout from before the last Rearrange; one step, no redo. True when saved. */
   undoRearrange: () => Promise<boolean>;
-  /** Any other change to the project (swap, crop, import, removal, settings) ends the undo (M45). */
+  /** Any other change to the project (swap, crop, import, add, removal, settings) ends the undo (M45). */
   clearUndo: () => void;
   /** The photo whose thumbnail is hovered or focused: its frame is highlighted (M27). */
   hovered: string | null;
@@ -167,17 +207,18 @@ export type ProjectState = {
   /** The Settings section of the left pane is open. */
   settingsOpen: boolean;
   setSettingsOpen: (open: boolean) => void;
-  /** A settings change asks [Rearrange] [Cancel] (M14): the canvas shape changes and there is a layout. */
-  ratioQuestion: boolean;
+  /** A settings change asks [Rearrange] [Cancel]: the canvas shape (M14) or the layout system (M58) changes and there is a layout. */
+  settingsQuestion: SettingsQuestion | null;
   settingsFailed: boolean;
   /**
-   * A settings change from the Settings section, saved at once (M13, M46); a ratio change with a
-   * layout asks first (M14). Any saved change ends the undo rearrange (M45); a rearrange caused by
-   * a ratio change can't be undone either.
+   * A settings change from the Settings section, saved at once (M13, M46); a ratio or layout system
+   * change with a layout asks first (M14, M58). Any saved change ends the undo rearrange (M45); a
+   * rearrange caused by a ratio change can't be undone either; one caused by a layout system change
+   * can, and its undo puts the setting back too.
    */
   saveSettings: (settings: Settings) => Promise<SettingsOutcome>;
-  /** [Rearrange] or [Cancel] in the ratio question. */
-  answerRatio: (choice: RatioChoice) => void;
+  /** [Rearrange] or [Cancel] in the settings question. */
+  answerSettingsQuestion: (choice: QuestionChoice) => void;
   /** True while an export runs: [Export] shows a progress bar (M50). */
   exporting: boolean;
   /** The file this screen's last export wrote, for "Exported …" and [Download]; null while another runs. */
@@ -210,6 +251,8 @@ const DEFAULT_DEPS: ProjectStoreDeps = {
   rearrange: rearrangeProject,
   undo: undoRearrangeProject,
   remove: removePhoto,
+  add: addToCollage,
+  takeOut: removeFromCollage,
   swap: swapPhotos,
   crop: cropPhoto,
   settings: saveSettings,
@@ -234,7 +277,9 @@ export function clearHandoff(project: string): void {
   handoffs.delete(project);
 }
 
-const NO_UNDO = { undoLayout: null, canUndoRearrange: false } as const;
+const NO_UNDO = { undoLayout: null, undoSystem: null, canUndoRearrange: false } as const;
+
+const NO_SELECTION_STATE = { selected: NO_SELECTION.selected, selectionAnchor: NO_SELECTION.anchor };
 
 export function createProjectStore(project: string, overrides: Partial<ProjectStoreDeps> = {}) {
   const deps = { ...DEFAULT_DEPS, ...overrides };
@@ -263,27 +308,41 @@ export function createProjectStore(project: string, overrides: Partial<ProjectSt
       }
     }
 
-    /** The answer to the open ratio question, or null. */
-    let answerRatio: ((choice: RatioChoice) => void) | null = null;
+    /** The answer to the open settings question, or null. */
+    let answerSettingsQuestion: ((choice: QuestionChoice) => void) | null = null;
 
     /** Sends a settings change; the outcome, and the store's status after it. */
-    async function sendSettings(settings: Settings, rearrange: boolean, before = get().save): Promise<SettingsOutcome | "ratio"> {
+    async function sendSettings(
+      settings: Settings,
+      rearrange: boolean,
+      before = get().save,
+    ): Promise<SettingsOutcome | "ratio" | "system"> {
       set({ save: "saving", settingsFailed: false, ...(rearrange ? { rearranging: true, animateFrames: false } : {}) });
       try {
         const result = await deps.settings(get().project, settings, { rearrange });
         if (rearrange) set({ rearranging: false });
         if (result.status !== "saved") {
           set({ save: before });
-          return result.status === "ratio" ? "ratio" : result;
+          return result.status === "ratio" || result.status === "system" ? result.status : result;
         }
         const renamed = result.name !== get().project;
-        set({ project: result.name, save: "saved", ...NO_UNDO });
+        // A Rearrange from the Layout setting can be undone, setting included (M45, M58).
+        const undo = result.previous
+          ? { undoLayout: result.previous.layout, undoSystem: result.previous.layoutSystem, canUndoRearrange: true, undoFailed: false }
+          : NO_UNDO;
+        set({ project: result.name, save: "saved", ...undo });
         if (renamed) handoffs.set(result.name, { save: "saved", settingsOpen: get().settingsOpen });
         return { status: "saved", name: result.name };
       } catch {
         set({ save: before, settingsFailed: true, ...(rearrange ? { rearranging: false } : {}) });
         return { status: "failed" };
       }
+    }
+
+    /** Another change to the collage is running: no second one meanwhile. */
+    function busy(): boolean {
+      const { importing, rearranging, removing, swapping, adding, takingOut } = get();
+      return importing !== null || rearranging || removing !== null || swapping !== null || adding || takingOut !== null;
     }
 
     /** Crop saves, sent one after another so the last one wins. */
@@ -302,6 +361,12 @@ export function createProjectStore(project: string, overrides: Partial<ProjectSt
       arrangeOffer: null,
       rearranging: false,
       rearrangeFailed: false,
+      adding: false,
+      addFailed: false,
+      takingOut: null,
+      takeOutFailed: false,
+      selected: NO_SELECTION.selected,
+      selectionAnchor: NO_SELECTION.anchor,
       ...NO_UNDO,
       undoFailed: false,
       hovered: null,
@@ -314,7 +379,7 @@ export function createProjectStore(project: string, overrides: Partial<ProjectSt
       cropping: null,
       cropFailed: false,
       settingsOpen: false,
-      ratioQuestion: false,
+      settingsQuestion: null,
       settingsFailed: false,
       exporting: false,
       exported: null,
@@ -368,8 +433,56 @@ export function createProjectStore(project: string, overrides: Partial<ProjectSt
         set({ arrangeOffer: null });
       },
 
+      async acceptArrangeOffer() {
+        const offer = get().arrangeOffer;
+        if (!offer) return false;
+        set({ arrangeOffer: null });
+        return get().addToCollage(offer);
+      },
+
+      async addToCollage(photos) {
+        if (photos.length === 0 || busy()) return false;
+        const before = get().save;
+        set({ adding: true, addFailed: false, save: "saving", animateFrames: false });
+        try {
+          const added = await deps.add(get().project, photos);
+          set({ adding: false, ...(added ? { save: "saved", ...NO_UNDO, ...NO_SELECTION_STATE } : { save: before }) });
+          return added;
+        } catch {
+          set({ adding: false, addFailed: true, save: before });
+          return false;
+        }
+      },
+
+      async removeFromCollage(photo) {
+        if (busy()) return false;
+        const before = get().save;
+        set({ takingOut: photo, takeOutFailed: false, save: "saving", animateFrames: false });
+        try {
+          const removed = await deps.takeOut(get().project, photo);
+          set({
+            takingOut: null,
+            ...(removed ? { save: "saved", ...NO_UNDO } : { save: before }),
+            hovered: get().hovered === photo ? null : get().hovered,
+          });
+          return removed;
+        } catch {
+          set({ takingOut: null, takeOutFailed: true, save: before });
+          return false;
+        }
+      },
+
+      select(photo, mode, order) {
+        const next = select({ selected: get().selected, anchor: get().selectionAnchor }, photo, mode, order);
+        set({ selected: next.selected, selectionAnchor: next.anchor });
+      },
+
+      clearSelection() {
+        if (get().selected.length > 0 || get().selectionAnchor !== null) set(NO_SELECTION_STATE);
+      },
+
       async rearrange() {
-        if (get().rearranging) return false;
+        if (busy()) return false;
         const before = get().save;
         set({ rearranging: true, rearrangeFailed: false, arrangeOffer: null, save: "saving", animateFrames: false });
         try {
@@ -379,7 +492,14 @@ export function createProjectStore(project: string, overrides: Partial<ProjectSt
             return false;
           }
           const undoLayout = result.previous;
-          set({ rearranging: false, save: "saved", undoLayout, canUndoRearrange: undoLayout !== null, undoFailed: false });
+          set({
+            rearranging: false,
+            save: "saved",
+            undoLayout,
+            undoSystem: null,
+            canUndoRearrange: undoLayout !== null,
+            undoFailed: false,
+          });
           return true;
         } catch {
           set({ rearranging: false, rearrangeFailed: true, save: before });
@@ -388,13 +508,13 @@ export function createProjectStore(project: string, overrides: Partial<ProjectSt
       },
 
       async undoRearrange() {
-        const { undoLayout, canUndoRearrange, rearranging, importing } = get();
-        if (!undoLayout || !canUndoRearrange || rearranging || importing) return false;
+        const { undoLayout, undoSystem, canUndoRearrange } = get();
+        if (!undoLayout || !canUndoRearrange || busy()) return false;
         const before = get().save;
         // Hidden at once: a second click or Cmd+Z can't send it twice.
         set({ canUndoRearrange: false, undoFailed: false, save: "saving", animateFrames: false });
         try {
-          const restored = await deps.undo(get().project, undoLayout);
+          const restored = await (undoSystem ? deps.undo(get().project, undoLayout, undoSystem) : deps.undo(get().project, undoLayout));
           set({ ...NO_UNDO, save: restored ? "saved" : before });
           return restored;
         } catch {
@@ -421,8 +541,8 @@ export function createProjectStore(project: string, overrides: Partial<ProjectSt
       },
 
       async confirmRemove() {
-        const { toRemove: photo, removing, importing, rearranging } = get();
-        if (!photo || removing || importing || rearranging) return false;
+        const { toRemove: photo } = get();
+        if (!photo || busy()) return false;
         const before = get().save;
         set({ toRemove: null, removing: photo, removeFailed: false, save: "saving", animateFrames: false });
         try {
@@ -434,6 +554,8 @@ export function createProjectStore(project: string, overrides: Partial<ProjectSt
             ...NO_UNDO,
             arrangeOffer: offer && offer.length > 0 ? offer : null,
             hovered: get().hovered === photo ? null : get().hovered,
+            selected: get().selected.filter((p) => p !== photo),
+            selectionAnchor: get().selectionAnchor === photo ? null : get().selectionAnchor,
           });
           return true;
         } catch {
@@ -443,8 +565,7 @@ export function createProjectStore(project: string, overrides: Partial<ProjectSt
       },
 
       async swap(a, b) {
-        const { swapping, importing, rearranging, removing } = get();
-        if (a === b || swapping || importing || rearranging || removing) return false;
+        if (a === b || busy()) return false;
         const before = get().save;
         set({ swapping: [a, b], swapFailed: false, save: "saving", animateFrames: true });
         try {
@@ -458,8 +579,7 @@ export function createProjectStore(project: string, overrides: Partial<ProjectSt
       },
 
       startCrop(photo, image) {
-        const { swapping, importing, rearranging, removing, cropping } = get();
-        if (swapping || importing || rearranging || removing || cropping?.active) return false;
+        if (busy() || get().cropping?.active) return false;
         set({ cropping: { photo, image, active: true }, cropFailed: false, animateFrames: false });
         return true;
       },
@@ -505,15 +625,15 @@ export function createProjectStore(project: string, overrides: Partial<ProjectSt
       async saveSettings(settings) {
         const before = get().save;
         const first = await sendSettings(settings, false, before);
-        if (first !== "ratio") return first;
-        set({ ratioQuestion: true });
-        const choice = await new Promise<RatioChoice>((resolve) => {
-          answerRatio = resolve;
+        if (first !== "ratio" && first !== "system") return first;
+        set({ settingsQuestion: first === "ratio" ? { kind: "ratio" } : { kind: "system", system: settings.layoutSystem } });
+        const choice = await new Promise<QuestionChoice>((resolve) => {
+          answerSettingsQuestion = resolve;
         });
         if (choice === "cancel") return { status: "cancelled" };
         const second = await sendSettings(settings, true, before);
         // Asked again: the layout changed meanwhile; treat it as cancelled.
-        return second === "ratio" ? { status: "cancelled" } : second;
+        return second === "ratio" || second === "system" ? { status: "cancelled" } : second;
       },
 
       async exportCollage() {
@@ -529,11 +649,11 @@ export function createProjectStore(project: string, overrides: Partial<ProjectSt
         }
       },
 
-      answerRatio(choice) {
-        const answer = answerRatio;
-        answerRatio = null;
+      answerSettingsQuestion(choice) {
+        const answer = answerSettingsQuestion;
+        answerSettingsQuestion = null;
         // Rearrange: busy at once, before the request goes out.
-        set({ ratioQuestion: false, ...(choice === "rearrange" && answer ? { rearranging: true, save: "saving" } : {}) });
+        set({ settingsQuestion: null, ...(choice === "rearrange" && answer ? { rearranging: true, save: "saving" } : {}) });
         answer?.(choice);
       },
     };

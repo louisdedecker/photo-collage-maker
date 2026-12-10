@@ -43,13 +43,13 @@ beforeEach(async () => {
   for (let i = 1; i <= 4; i++) {
     await storage.savePhoto("Trip", { name: `IMG_${i}.jpg`, source: new Uint8Array([1]), thumbnail: new Uint8Array([1]), width: 4000, height: 3000 });
   }
-  const { rearrange } = await import("@/lib/arrange");
-  await rearrange(storage, "Trip", 1);
+  const { addToCollage } = await import("@/lib/arrange");
+  await addToCollage(storage, "Trip", ["IMG_1.jpg", "IMG_2.jpg", "IMG_3.jpg", "IMG_4.jpg"], 1);
 });
 
 const settingsFile = async (name = "Trip") => JSON.parse(await readFile(join(root, name, "settings.json"), "utf8"));
 
-describe("saveSettings (M13, M14, M14b)", () => {
+describe("saveSettings (M13, M14, M14b, M58)", () => {
   it("saves and refreshes the page", async () => {
     expect(await actions.saveSettings("Trip", settings({ dpi: 150 }))).toEqual({ status: "saved", name: "Trip", rearranged: false });
     expect((await settingsFile()).dpi).toBe(150);
@@ -65,6 +65,15 @@ describe("saveSettings (M13, M14, M14b)", () => {
       rearranged: true,
     });
     expect((await settingsFile()).width).toBe(50);
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it("a layout system change asks first; with rearrange: saved, rebuilt, the old layout and system returned for undo", async () => {
+    expect(await actions.saveSettings("Trip", settings({ layoutSystem: "slicing" }))).toEqual({ status: "system" });
+    expect(refresh).not.toHaveBeenCalled();
+    const result = await actions.saveSettings("Trip", settings({ layoutSystem: "slicing" }), { rearrange: true });
+    expect(result).toMatchObject({ status: "saved", rearranged: true, previous: { layoutSystem: "pinwheel" } });
+    expect((await settingsFile()).layoutSystem).toBe("slicing");
     expect(refresh).toHaveBeenCalled();
   });
 

@@ -33,7 +33,7 @@ test.beforeEach(async () => {
   await addProject("Trip"); // 64 × 48 cm, 300 dpi
 });
 
-test("export: progress, then the message and [Download]; the file is full size, 300 dpi, the same layout (M47–M52)", async ({
+test("export: progress, then [Export] again and a toast with [Download] that closes on its own; the file is full size, 300 dpi, the same layout (M47–M52)", async ({
   page,
 }) => {
   await page.goto("/projects/Trip");
@@ -48,21 +48,32 @@ test("export: progress, then the message and [Download]; the file is full size, 
   await expect(statusBar(page)).toHaveText("Saved");
   await expect(exportButton(page)).toBeEnabled();
 
-  // [Export] turns into a progress bar, then "Exported exported_….jpg" with [Download] (M50).
+  // [Export] turns into a progress bar, then back to [Export]; a toast "Exported exported_….jpg" with [Download] (M50).
   await exportButton(page).click();
   await expect(page.getByRole("progressbar", { name: "Exporting…" })).toBeVisible();
   await page.screenshot({ path: "test-results/export-progress.png" });
   const message = page.getByText(/^Exported exported_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}(_\d+)?\.jpg$/);
   await expect(message).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("progressbar")).toHaveCount(0);
+  await expect(exportButton(page)).toBeEnabled();
+  const toast = page.locator("[data-sonner-toast]");
+  await expect(toast).toHaveCount(1);
   const file = (await message.textContent())!.replace("Exported ", "");
+  await expect(toast).toContainText(`Exported ${file}`);
+  await expect(toast.getByRole("link", { name: "Download" })).toBeVisible();
+  await page.waitForTimeout(500); // the toast's entry animation, for the screenshot
+  await page.screenshot({ path: "test-results/export-toast.png" });
   expect(await readdir(join(projectPath("Trip"), "exports"))).toEqual([file]);
   // The status bar shows the last export's file name (M51).
   await expect(page.getByTestId("last-export")).toHaveText(`Last export: ${file}`);
   await page.screenshot({ path: "test-results/export-done.png" });
 
   // [Download] saves it through the browser.
-  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Download" }).click()]);
+  const [download] = await Promise.all([page.waitForEvent("download"), toast.getByRole("link", { name: "Download" }).click()]);
+  // The toast closes on its own after ~10 s (the timer pauses while the pointer is on it).
+  await page.mouse.move(0, 0);
+  await expect(toast).toHaveCount(0, { timeout: 15_000 });
+  await expect(page.getByTestId("last-export")).toHaveText(`Last export: ${file}`);
   expect(download.suggestedFilename()).toBe(file);
   const bytes = await readFile(await download.path());
   const image = sharp(bytes);

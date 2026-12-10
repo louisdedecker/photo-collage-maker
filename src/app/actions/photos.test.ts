@@ -33,11 +33,53 @@ beforeEach(async () => {
   }
 });
 
+const allPhotos = ["IMG_1.jpg", "IMG_2.jpg", "IMG_3.jpg", "IMG_4.jpg", "IMG_5.jpg", "IMG_6.jpg"];
+
+describe("addToCollage (M38, M63, M64)", () => {
+  it("adds the photos (a new layout for an empty collage, then a local rebuild) and refreshes the page", async () => {
+    const storage = createStorage(root);
+    expect(await actions.addToCollage("Trip", ["IMG_1.jpg", "IMG_2.jpg"])).toBe(true);
+    expect(Object.keys((await storage.readLayout("Trip"))!.frames).sort()).toEqual(["IMG_1.jpg", "IMG_2.jpg"]);
+    expect(await actions.addToCollage("Trip", ["IMG_5.jpg"])).toBe(true);
+    expect(Object.keys((await storage.readLayout("Trip"))!.frames).sort()).toEqual(["IMG_1.jpg", "IMG_2.jpg", "IMG_5.jpg"]);
+    expect(refresh).toHaveBeenCalledTimes(2);
+  });
+
+  it("nothing to add: false, no refresh", async () => {
+    await actions.addToCollage("Trip", ["IMG_1.jpg"]);
+    refresh.mockClear();
+    expect(await actions.addToCollage("Trip", ["IMG_1.jpg", "nope.jpg"])).toBe(false);
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("rejects input of the wrong type", async () => {
+    await expect(actions.addToCollage("Trip", "IMG_1.jpg" as unknown as string[])).rejects.toThrow();
+    await expect(actions.addToCollage("Trip", [1] as unknown as string[])).rejects.toThrow();
+  });
+});
+
+describe("removeFromCollage (M62)", () => {
+  it("takes the photo out of the collage, keeps its files, refreshes the page", async () => {
+    const storage = createStorage(root);
+    await actions.addToCollage("Trip", allPhotos);
+    refresh.mockClear();
+    expect(await actions.removeFromCollage("Trip", "IMG_3.jpg")).toBe(true);
+    expect(Object.keys((await storage.readLayout("Trip"))!.frames)).not.toContain("IMG_3.jpg");
+    expect(await readdir(join(root, "Trip", "sources"))).toContain("IMG_3.jpg");
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it("a photo not in the collage: false, no refresh", async () => {
+    expect(await actions.removeFromCollage("Trip", "IMG_3.jpg")).toBe(false);
+    expect(refresh).not.toHaveBeenCalled();
+  });
+});
+
 describe("removePhoto (M28)", () => {
   it("deletes the photo, takes it out of the layout and refreshes the page", async () => {
     const storage = createStorage(root);
-    const { rearrange } = await import("@/lib/arrange");
-    await rearrange(storage, "Trip", 1);
+    const { addToCollage } = await import("@/lib/arrange");
+    await addToCollage(storage, "Trip", allPhotos, 1);
     await actions.removePhoto("Trip", "IMG_3.jpg");
     expect(Object.keys((await storage.readLayout("Trip"))!.frames).sort()).toEqual(
       ["IMG_1.jpg", "IMG_2.jpg", "IMG_4.jpg", "IMG_5.jpg", "IMG_6.jpg"],
@@ -60,8 +102,8 @@ describe("removePhoto (M28)", () => {
 describe("swapPhotos (M36)", () => {
   it("swaps the two photos with a local rebuild, saves and refreshes the page", async () => {
     const storage = createStorage(root);
-    const { rearrange } = await import("@/lib/arrange");
-    const before = (await rearrange(storage, "Trip", 1))!;
+    const { addToCollage } = await import("@/lib/arrange");
+    const before = (await addToCollage(storage, "Trip", allPhotos, 1))!;
     expect(await actions.swapPhotos("Trip", "IMG_1.jpg", "IMG_6.jpg")).toBe(true);
     const after = (await storage.readLayout("Trip"))!;
     expect(after).not.toEqual(before);
@@ -87,8 +129,8 @@ describe("swapPhotos (M36)", () => {
 describe("cropPhoto (M40, M41)", () => {
   it("saves the crop position and refreshes the page", async () => {
     const storage = createStorage(root);
-    const { rearrange } = await import("@/lib/arrange");
-    await rearrange(storage, "Trip", 1);
+    const { addToCollage } = await import("@/lib/arrange");
+    await addToCollage(storage, "Trip", allPhotos, 1);
     expect(await actions.cropPhoto("Trip", "IMG_2.jpg", 0.1, 0.8)).toBe(true);
     expect((await storage.readLayout("Trip"))!.frames["IMG_2.jpg"]).toMatchObject({ cropX: 0.1, cropY: 0.8 });
     expect(refresh).toHaveBeenCalled();

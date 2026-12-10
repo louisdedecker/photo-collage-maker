@@ -190,6 +190,15 @@ describe("layout.json", () => {
     expect(await storage.readLayout("A")).toEqual(layout);
   });
 
+  it("writing null clears the layout (an empty collage) and keeps the photo list", async () => {
+    await storage.createProject(settings("A"));
+    await storage.savePhoto("A", { name: "IMG_1.jpg", source: new Uint8Array([1]), thumbnail: new Uint8Array([1]), width: 4, height: 3 });
+    await storage.writeLayout("A", layout);
+    await storage.writeLayout("A", null);
+    expect(await storage.readLayout("A")).toBeNull();
+    expect(await storage.readPhotos("A")).toEqual([{ id: "IMG_1.jpg", width: 4, height: 3 }]);
+  });
+
   it("rejects a layout.json that isn't JSON or doesn't match the shape", async () => {
     await storage.createProject(settings("A"));
     const file = join(root, "A", "layout.json");

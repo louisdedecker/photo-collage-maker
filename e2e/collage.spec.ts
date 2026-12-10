@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import sharp from "sharp";
 import { edgeToEdgeLines } from "../src/lib/layout/lines";
@@ -58,19 +58,34 @@ async function tileBoxes(page: Page) {
   );
 }
 
+/** Whether every frame on screen sits where `frames` puts it (the page has caught up with the file). */
+async function onScreen(page: Page, frames: Frames) {
+  const canvas = (await page.getByRole("figure", { name: "Collage" }).boundingBox())!;
+  const tiles = await tileBoxes(page);
+  return (
+    tiles.length === Object.keys(frames).length &&
+    tiles.every(
+      (t) =>
+        frames[t.id] !== undefined &&
+        Math.abs((t.x - canvas.x) / canvas.width - frames[t.id].x) < 0.002 &&
+        Math.abs((t.y - canvas.y) / canvas.height - frames[t.id].y) < 0.002,
+    )
+  );
+}
+
 test.beforeEach(async () => {
   await resetProjects();
   await addProject("Trip"); // 64 × 48 cm: a 4:3 canvas, Pinwheel and file-name order by default
 });
 
-test("import, Later, then Rearrange fills the canvas in rough file-name order (M29, M30, M31, M42, M46, M52, M60)", async ({
+test("import, Later, then [Add all photos] fills the canvas in rough file-name order; Rearrange rebuilds it (M29–M31, M42, M46, M52, M60, M63)", async ({
   page,
 }) => {
   await page.goto("/projects/Trip");
   await page.waitForLoadState("networkidle");
   await page.getByTestId("big-files-input").setInputFiles(await photos());
 
-  // The dialog asks; Later leaves an empty canvas at 4:3.
+  // The dialog asks; Later leaves an empty canvas at 4:3 with [Add all photos].
   const dialog = page.getByRole("alertdialog");
   await expect(dialog.getByText("Arrange 40 photos automatically?")).toBeVisible();
   await dialog.getByRole("button", { name: "Later" }).click();
@@ -82,13 +97,14 @@ test("import, Later, then Rearrange fills the canvas in rough file-name order (M
   expect(box.width / box.height).toBeCloseTo(4 / 3, 2);
   await expect(page.locator("[data-photo]")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Export" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Rearrange", exact: true })).toBeDisabled();
   const grid = page.getByRole("list", { name: "Imported photos" });
   await expect(grid.getByRole("listitem")).toHaveCount(40);
   await expect(grid.locator("li[data-placed]")).toHaveCount(0);
   await page.screenshot({ path: "test-results/collage-later.png" });
 
-  // Rearrange: the collage fills the canvas, every thumbnail greyed, Saved.
-  await page.getByRole("button", { name: "Rearrange", exact: true }).click();
+  // [Add all photos]: the collage fills the canvas, every thumbnail greyed, Saved.
+  await canvas.getByRole("button", { name: "Add all photos" }).click();
   await expect(page.locator("[data-photo]")).toHaveCount(40);
   await expect(statusBar(page)).toHaveText("Saved");
   await expect(grid.locator("li[data-placed]")).toHaveCount(40);
@@ -162,11 +178,16 @@ test("Undo rearrange puts the layout from before the last Rearrange back, once; 
   const rearrange = page.getByRole("button", { name: "Rearrange", exact: true });
   const undo = page.getByRole("button", { name: "Undo rearrange" });
 
-  // Rearrange twice.
-  await rearrange.click();
+  // Add all, then Rearrange twice.
+  await page.getByRole("button", { name: "Add all photos" }).click();
   await expect(page.locator("[data-photo]")).toHaveCount(12);
   await expect(rearrange).toBeEnabled();
+  const added = await layoutFile();
+  await rearrange.click();
+  await expect.poll(async () => JSON.stringify((await layoutFile()).frames)).not.toBe(JSON.stringify(added.frames));
+  await expect(rearrange).toBeEnabled();
   const first = await layoutFile();
+  await expect.poll(() => onScreen(page, first.frames)).toBe(true);
   const firstTiles = await tileBoxes(page);
   await rearrange.click();
   await expect.poll(async () => JSON.stringify((await layoutFile()).frames)).not.toBe(JSON.stringify(first.frames));
@@ -205,7 +226,7 @@ function unmovedShare(before: Frames, after: Frames) {
   return same.length / ids.length;
 }
 
-test("photos added to an arranged collage are placed by a local rebuild; an overwrite with a new shape keeps its place (M38, M23c, M60)", async ({
+test("photos dropped on an arranged collage: [Add] places them by a local rebuild; an overwrite with a new shape keeps its place (M38, M23c, M60)", async ({
   page,
 }) => {
   await page.goto("/projects/Trip");
@@ -218,8 +239,10 @@ test("photos added to an arranged collage are placed by a local rebuild; an over
   await expect(statusBar(page)).toHaveText("Saved");
   const arranged = (await layoutFile()).frames as Frames;
 
-  // Drop 3 more: no dialog, they appear in the collage, most frames stay, every thumbnail greyed.
+  // Drop 3 more: "Add 3 photos to the collage?"; [Add]: they appear in the collage, most frames stay, every thumbnail greyed.
   await page.getByTestId("files-input").setInputFiles(all.slice(40));
+  await expect(dialog.getByText("Add 3 photos to the collage?")).toBeVisible();
+  await dialog.getByRole("button", { name: "Add" }).click();
   await expect(page.locator("[data-photo]")).toHaveCount(43);
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
   const grid = page.getByRole("list", { name: "Imported photos" });
@@ -258,4 +281,199 @@ test("photos added to an arranged collage are placed by a local rebuild; an over
     .toBeLessThan(1);
   await expect(statusBar(page)).toHaveText("Saved");
   await page.screenshot({ path: "test-results/overwrite-in-layout.png" });
+});
+
+const placedIds = async () => Object.keys((await layoutFile()).frames ?? {}).sort();
+const thumb = (page: Page, id: string) => page.locator(`li[data-thumbnail="${id}"]`);
+const settingsFile = async () => JSON.parse(await readFile(join(projectPath("Trip"), "settings.json"), "utf8"));
+
+test("library and collage: Later, [Add all photos], Add / Later, double-click, Cmd-click and drag, × out of the collage, delete (M28–M31, M38, M45, M60, M62–M65)", async ({
+  page,
+}) => {
+  await page.goto("/projects/Trip");
+  await page.waitForLoadState("networkidle");
+  const all = await photos(13);
+  const ten = all.slice(0, 10).map((p) => p.name).sort();
+  const grid = page.getByRole("list", { name: "Imported photos" });
+  const dialog = page.getByRole("alertdialog");
+  const rearrange = page.getByRole("button", { name: "Rearrange", exact: true });
+
+  // Import 10, [Later]: an empty canvas with [Add all photos], Rearrange unavailable, thumbnails at full colour.
+  await page.getByTestId("big-files-input").setInputFiles(all.slice(0, 10));
+  await expect(dialog.getByText("Arrange 10 photos automatically?")).toBeVisible();
+  await dialog.getByRole("button", { name: "Later" }).click();
+  await expect(dialog).toBeHidden();
+  const addAll = page.getByRole("button", { name: "Add all photos" });
+  await expect(addAll).toBeVisible();
+  await expect(rearrange).toBeDisabled();
+  await expect(grid.getByRole("listitem")).toHaveCount(10);
+  await expect(grid.locator("li[data-placed]")).toHaveCount(0);
+  await page.screenshot({ path: "test-results/library-later.png" });
+
+  // [Add all photos]: all 10 in the collage, thumbnails greyed.
+  await addAll.click();
+  await expect(page.locator("[data-photo]")).toHaveCount(10);
+  await expect(grid.locator("li[data-placed]")).toHaveCount(10);
+  await expect(rearrange).toBeEnabled();
+  expect(await placedIds()).toEqual(ten);
+  const arranged = (await layoutFile()).frames as Frames;
+
+  // Drop 3 more: "Add 3 photos to the collage?"; [Later]: the collage doesn't change, the 3 at full colour.
+  await page.getByTestId("files-input").setInputFiles(all.slice(10));
+  await expect(dialog.getByText("Add 3 photos to the collage?")).toBeVisible();
+  await page.screenshot({ path: "test-results/library-add-dialog.png" });
+  await dialog.getByRole("button", { name: "Later" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(grid.getByRole("listitem")).toHaveCount(13);
+  await expect(grid.locator("li:not([data-placed])")).toHaveCount(3);
+  expect((await layoutFile()).frames).toEqual(arranged);
+
+  // [Rearrange]: still only the 10 photos (with 10 photos a new seed may land on the same layout).
+  await rearrange.click();
+  await expect(page.getByRole("button", { name: "Undo rearrange" })).toBeVisible();
+  expect(await placedIds()).toEqual(ten);
+  await expect(rearrange).toBeEnabled();
+  const rearranged = (await layoutFile()).frames as Frames;
+  await expect.poll(() => onScreen(page, rearranged)).toBe(true);
+  await page.screenshot({ path: "test-results/library-rearranged.png" });
+
+  // Double-click IMG_11: only that one joins (a local rebuild, the undo ends); a placed thumbnail does nothing.
+  await thumb(page, "IMG_1.jpg").getByRole("button", { name: "IMG_1.jpg", exact: true }).dblclick();
+  await thumb(page, "IMG_11.jpg").getByRole("button", { name: "IMG_11.jpg", exact: true }).dblclick();
+  await expect(page.locator("[data-photo]")).toHaveCount(11);
+  expect(await placedIds()).toEqual([...ten, "IMG_11.jpg"].sort());
+  // How many frames stay put depends on the server's seed: with 10 photos the rebuilt group often
+  // widens to the whole canvas (M37). "Most frames stay put" is in the unit tests (40 photos) and for the user's eye.
+  await expect(page.getByRole("button", { name: "Undo rearrange" })).toHaveCount(0);
+  await expect(thumb(page, "IMG_11.jpg")).toHaveAttribute("data-placed", "true");
+
+  // Click + Shift-click selects a range; Escape clears it. Then Cmd-click IMG_12 and IMG_13: both selected, outlined.
+  await thumb(page, "IMG_12.jpg").getByRole("button", { name: "IMG_12.jpg", exact: true }).click();
+  await thumb(page, "IMG_13.jpg").getByRole("button", { name: "IMG_13.jpg", exact: true }).click({ modifiers: ["Shift"] });
+  await expect(grid.locator("li[data-selected]")).toHaveCount(2);
+  await page.keyboard.press("Escape");
+  await expect(grid.locator("li[data-selected]")).toHaveCount(0);
+  await thumb(page, "IMG_12.jpg").getByRole("button", { name: "IMG_12.jpg", exact: true }).click({ modifiers: ["ControlOrMeta"] });
+  await thumb(page, "IMG_13.jpg").getByRole("button", { name: "IMG_13.jpg", exact: true }).click({ modifiers: ["ControlOrMeta"] });
+  await expect(grid.locator("li[data-selected]")).toHaveCount(2);
+  await page.screenshot({ path: "test-results/library-selected.png" });
+  // Drag one of them onto the work area: both join.
+  const from = (await thumb(page, "IMG_12.jpg").boundingBox())!;
+  const to = (await page.getByRole("figure", { name: "Collage" }).boundingBox())!;
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 15 });
+  await expect(page.getByTestId("work-area-scroller")).toHaveAttribute("data-drop-target", "true");
+  await page.screenshot({ path: "test-results/library-drag.png" });
+  await page.mouse.up();
+  await expect(page.locator("[data-photo]")).toHaveCount(13);
+  expect(await placedIds()).toEqual(all.map((p) => p.name).sort());
+  await expect(grid.locator("li[data-placed]")).toHaveCount(13);
+
+  // Hover a photo in the collage, click its ×: out of the collage, no question; thumbnail at full colour; file kept.
+  await page.locator('[data-photo="IMG_5.jpg"]').hover();
+  await page.screenshot({ path: "test-results/collage-remove-hover.png" });
+  await page.getByRole("button", { name: "Take IMG_5.jpg out of the collage" }).click();
+  await expect(page.locator("[data-photo]")).toHaveCount(12);
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  expect(await placedIds()).not.toContain("IMG_5.jpg");
+  // The gap is closed: the frames still fill the canvas.
+  const left = Object.values((await layoutFile()).frames as Frames).reduce((sum, f) => sum + f.w * f.h, 0);
+  expect(left).toBeCloseTo(1, 6);
+  await expect(thumb(page, "IMG_5.jpg")).not.toHaveAttribute("data-placed");
+  expect(await readdir(join(projectPath("Trip"), "sources"))).toContain("IMG_5.jpg");
+  expect(Object.keys((await layoutFile()).photos)).toContain("IMG_5.jpg");
+  await expect(statusBar(page)).toHaveText("Saved");
+
+  // Thumbnail × on a photo in the collage: confirmation, then gone from the library, the collage and the disk.
+  await thumb(page, "IMG_1.jpg").hover();
+  await page.getByRole("button", { name: "Delete IMG_1.jpg" }).click();
+  await expect(dialog.getByText("Delete IMG_1.jpg?")).toBeVisible();
+  await dialog.getByRole("button", { name: "Delete" }).click();
+  await expect(page.locator("[data-photo]")).toHaveCount(11);
+  await expect(grid.getByRole("listitem")).toHaveCount(12);
+  expect(await placedIds()).not.toContain("IMG_1.jpg");
+  expect(Object.keys((await layoutFile()).photos)).not.toContain("IMG_1.jpg");
+  expect(await readdir(join(projectPath("Trip"), "sources"))).not.toContain("IMG_1.jpg");
+
+  // The last photos out of the collage: an empty collage with [Add all photos] again.
+  for (const id of await placedIds()) {
+    await page.locator(`[data-photo="${id}"]`).hover();
+    await page.getByRole("button", { name: `Take ${id} out of the collage` }).click();
+    await expect(page.locator(`[data-photo="${id}"]`)).toHaveCount(0);
+  }
+  await expect(addAll).toBeVisible();
+  await expect(rearrange).toBeDisabled();
+  expect((await layoutFile()).frames).toBeUndefined();
+  await expect(grid.locator("li[data-placed]")).toHaveCount(0);
+});
+
+test("Layout setting with a layout asks: Cancel puts it back; Rearrange rebuilds with Slicing; Undo rearrange brings both back (M58, M45)", async ({
+  page,
+}) => {
+  await page.goto("/projects/Trip");
+  await page.waitForLoadState("networkidle");
+  await page.getByTestId("big-files-input").setInputFiles(await photos(12));
+  const dialog = page.getByRole("alertdialog");
+  await dialog.getByRole("button", { name: "Arrange" }).click();
+  await expect(page.locator("[data-photo]")).toHaveCount(12);
+  await expect(statusBar(page)).toHaveText("Saved");
+  const before = await layoutFile();
+  expect(before.system).toBe("pinwheel");
+
+  await page.getByRole("button", { name: "Settings" }).click();
+  const layout = page.getByLabel("Layout");
+
+  // [Cancel]: Pinwheel back, nothing changes.
+  await layout.click();
+  await page.getByRole("option", { name: "Slicing" }).click();
+  await expect(dialog.getByText("Rearrange with Slicing now?")).toBeVisible();
+  await page.screenshot({ path: "test-results/layout-dialog.png" });
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(layout).toContainText("Pinwheel");
+  expect((await settingsFile()).layoutSystem ?? "pinwheel").toBe("pinwheel");
+  expect((await layoutFile()).frames).toEqual(before.frames);
+
+  // [Rearrange]: a Slicing layout, the setting saved.
+  await layout.click();
+  await page.getByRole("option", { name: "Slicing" }).click();
+  await dialog.getByRole("button", { name: "Rearrange" }).click();
+  await expect.poll(async () => (await layoutFile()).system).toBe("slicing");
+  expect((await settingsFile()).layoutSystem).toBe("slicing");
+  await expect(layout).toContainText("Slicing");
+  expect(await placedIds()).toEqual(Object.keys(before.frames).sort());
+
+  // [Undo rearrange]: the old layout and Pinwheel back.
+  const undo = page.getByRole("button", { name: "Undo rearrange" });
+  await expect(undo).toBeVisible();
+  await undo.click();
+  await expect(undo).toHaveCount(0);
+  await expect.poll(async () => (await layoutFile()).frames).toEqual(before.frames);
+  expect((await layoutFile()).system).toBe("pinwheel");
+  expect((await settingsFile()).layoutSystem).toBe("pinwheel");
+  await expect(page.getByLabel("Layout")).toContainText("Pinwheel");
+});
+
+test("over-crop badge only above 15%, with its tooltip (M39)", async ({ page }) => {
+  await page.goto("/projects/Trip");
+  await page.waitForLoadState("networkidle");
+  const make = async (name: string, width: number, height: number) => ({
+    name,
+    mimeType: "image/jpeg",
+    buffer: await sharp({ create: { width, height, channels: 3, background: { r: 200, g: 100, b: 50 } } }).jpeg().toBuffer(),
+  });
+  // A 3:2 photo and a tall 1:6 panorama on a 4:3 canvas.
+  await page.getByTestId("big-files-input").setInputFiles([await make("IMG_1.jpg", 300, 200), await make("IMG_2.jpg", 100, 600)]);
+  await page.getByRole("alertdialog").getByRole("button", { name: "Arrange" }).click();
+  await expect(page.locator("[data-photo]")).toHaveCount(2);
+  const badge = page.locator('[data-photo="IMG_2.jpg"]').getByTestId("over-crop");
+  await expect(badge).toHaveText(/^Cropped \d+%$/);
+  const crop = (await badge.textContent())!.match(/\d+/)![0];
+  await expect(badge).toHaveAttribute(
+    "title",
+    `${crop}% of the photo is cut off to fit its frame. Rearrange or swap photos to reduce it.`,
+  );
+  expect(Number(crop)).toBeGreaterThan(15);
+  await page.screenshot({ path: "test-results/over-crop.png" });
 });

@@ -1,9 +1,9 @@
 /**
  * What the collage draws (M42): each placed photo's frame and where its thumbnail sits in it,
- * plus its crop share when it's over-cropped (M39) and its DPI when it's below the project DPI
+ * plus its crop share when it's cropped above 15% (M39) and its DPI when it's below the project DPI
  * (`lowResolution`, M44). Computed on the server, so the client doesn't bundle the layout engine.
  */
-import { OVER_CROP, cropPercent, frameRatio, imageBox, type Layout, type Photo } from "@/lib/layout";
+import { OVER_CROP_WARNING, cropPercent, frameRatio, imageBox, type Layout, type Photo } from "@/lib/layout";
 import type { Tile } from "./collage";
 
 export function collageTiles(
@@ -25,7 +25,7 @@ export function collageTiles(
       w,
       h,
       image: imageBox(photo, frame, ratio),
-      ...(crop > OVER_CROP ? { overCrop: crop } : {}),
+      ...(crop > OVER_CROP_WARNING ? { overCrop: crop } : {}),
       ...(lowDpi !== undefined ? { lowDpi } : {}),
     };
     return [tile];

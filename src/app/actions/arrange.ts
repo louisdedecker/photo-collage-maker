@@ -6,15 +6,15 @@
  */
 import { refresh } from "next/cache";
 import { rearrange, restoreLayout } from "@/lib/arrange";
-import type { Layout } from "@/lib/layout";
+import { LAYOUT_SYSTEM_IDS, type Layout, type LayoutSystemId } from "@/lib/layout";
 import { storage } from "@/lib/storage";
 
 /** A Rearrange that saved: the layout it replaced (null when there was none), kept for undo (M45). */
 export type Rearranged = { previous: Layout | null };
 
 /**
- * Rearrange (M31) and the [Arrange] answer of M29: a new layout for every photo with a new seed,
- * saved in `layout.json` (M46). Returns null when the project has no photos (nothing saved).
+ * Rearrange (M31): a new layout for the photos in the collage with a new seed, saved in
+ * `layout.json` (M46). Returns null while the collage is empty (nothing saved).
  */
 export async function rearrangeProject(name: string): Promise<Rearranged | null> {
   if (typeof name !== "string") throw new TypeError("name must be a string");
@@ -27,15 +27,17 @@ export async function rearrangeProject(name: string): Promise<Rearranged | null>
 }
 
 /**
- * [Undo rearrange] (M45): saves the layout from before the last Rearrange back. False (nothing
- * saved) when it no longer places exactly the project's photos.
+ * [Undo rearrange] (M45): saves the layout from before the last Rearrange back, and after a
+ * Rearrange from the Layout setting (M58) that `layoutSystem` too. False (nothing saved) when it no
+ * longer places exactly the photos in the collage.
  */
-export async function undoRearrangeProject(name: string, layout: Layout): Promise<boolean> {
+export async function undoRearrangeProject(name: string, layout: Layout, layoutSystem?: LayoutSystemId): Promise<boolean> {
   if (typeof name !== "string") throw new TypeError("name must be a string");
   if (typeof layout !== "object" || layout === null || typeof layout.frames !== "object" || layout.frames === null) {
     throw new TypeError("layout must be a layout");
   }
-  const restored = await restoreLayout(storage, name, layout);
+  if (layoutSystem !== undefined && !LAYOUT_SYSTEM_IDS.includes(layoutSystem)) throw new TypeError("unknown layout system");
+  const restored = await restoreLayout(storage, name, layout, layoutSystem);
   if (restored) refresh();
   return restored;
 }

@@ -165,15 +165,13 @@ export function createStorage(root: string) {
     return { system: file.system, frames: file.frames, data: file.data };
   }
 
-  /** Saves the layout; the photo list in `layout.json` is kept. */
-  async function writeLayout(name: string, layout: Layout): Promise<void> {
+  /** Saves the layout (null: no layout, an empty collage); the photo list in `layout.json` is kept. */
+  async function writeLayout(name: string, layout: Layout | null): Promise<void> {
     const dir = await existingProject(name);
     const { photos } = await readLayoutFile(dir);
     await writeJson(join(dir, LAYOUT_FILE), layoutFileSchema, {
       photos,
-      system: layout.system,
-      frames: layout.frames,
-      data: layout.data,
+      ...(layout && { system: layout.system, frames: layout.frames, data: layout.data }),
     });
   }
 

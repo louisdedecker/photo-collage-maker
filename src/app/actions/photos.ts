@@ -5,8 +5,37 @@
  * but every value from the client is checked.
  */
 import { refresh } from "next/cache";
-import { cropProjectPhoto, removeProjectPhoto, swapProjectPhotos } from "@/lib/arrange";
+import { addToCollage as addToProjectCollage, cropProjectPhoto, removeFromCollage as removeFromProjectCollage, removeProjectPhoto, swapProjectPhotos } from "@/lib/arrange";
 import { storage } from "@/lib/storage";
+
+const newSeed = () => Math.floor(Math.random() * 2 ** 31);
+
+/**
+ * Library photos into the collage (M29 [Arrange], M38 [Add], M63 [Add all photos], M64, M65): a
+ * new layout when the collage is empty, else a local rebuild (M37); saved. False (nothing saved)
+ * when none of them can be added (already in the collage, or unknown).
+ */
+export async function addToCollage(name: string, photos: readonly string[]): Promise<boolean> {
+  if (typeof name !== "string") throw new TypeError("name must be a string");
+  if (!Array.isArray(photos) || !photos.every((p) => typeof p === "string")) throw new TypeError("photos must be strings");
+  const layout = await addToProjectCollage(storage, name, photos, newSeed());
+  if (!layout) return false;
+  refresh();
+  return true;
+}
+
+/**
+ * × on a photo in the collage (M62): takes it out of the collage with a local rebuild, no
+ * confirmation; the photo and its files stay in the library. False (nothing saved) when it isn't
+ * in the collage.
+ */
+export async function removeFromCollage(name: string, photo: string): Promise<boolean> {
+  if (typeof name !== "string") throw new TypeError("name must be a string");
+  if (typeof photo !== "string") throw new TypeError("photo must be a string");
+  const removed = await removeFromProjectCollage(storage, name, photo, newSeed());
+  if (removed) refresh();
+  return removed;
+}
 
 /**
  * × on a thumbnail, confirmed (M28): deletes the photo's original and thumbnail and takes it out
@@ -15,8 +44,7 @@ import { storage } from "@/lib/storage";
 export async function removePhoto(name: string, photo: string): Promise<void> {
   if (typeof name !== "string") throw new TypeError("name must be a string");
   if (typeof photo !== "string") throw new TypeError("photo must be a string");
-  const seed = Math.floor(Math.random() * 2 ** 31);
-  await removeProjectPhoto(storage, name, photo, seed);
+  await removeProjectPhoto(storage, name, photo, newSeed());
   refresh();
 }
 
@@ -28,8 +56,7 @@ export async function removePhoto(name: string, photo: string): Promise<void> {
 export async function swapPhotos(name: string, a: string, b: string): Promise<boolean> {
   if (typeof name !== "string") throw new TypeError("name must be a string");
   if (typeof a !== "string" || typeof b !== "string") throw new TypeError("photos must be strings");
-  const seed = Math.floor(Math.random() * 2 ** 31);
-  const layout = await swapProjectPhotos(storage, name, a, b, seed);
+  const layout = await swapProjectPhotos(storage, name, a, b, newSeed());
   if (!layout) return false;
   refresh();
   return true;

@@ -14,26 +14,32 @@ import { Button } from "@/components/ui/button";
 import { useProjectStore } from "./project-store-provider";
 
 /**
- * A settings change alters the canvas ratio while there is a layout (M14): [Rearrange] keeps the
- * change and rebuilds the whole layout (not undoable); [Cancel] (or Escape) puts the old value back.
+ * A settings change that needs a new layout while there is one: the canvas ratio (M14) or the
+ * layout system (M58, "Rearrange with Slicing now?"). [Rearrange] keeps the change and rebuilds
+ * the whole layout (undoable only for the layout system, M45); [Cancel] (or Escape) puts the old
+ * value back.
  */
 export function RatioDialog() {
-  const t = useTranslations("Project");
-  const open = useProjectStore((s) => s.ratioQuestion);
-  const answer = useProjectStore((s) => s.answerRatio);
+  const t = useTranslations();
+  const question = useProjectStore((s) => s.settingsQuestion);
+  const answer = useProjectStore((s) => s.answerSettingsQuestion);
+  const open = question !== null;
+  const system = question?.kind === "system" ? t(`Settings.system.${question.system}`) : null;
 
   return (
     <AlertDialog open={open} onOpenChange={(next) => !next && answer("cancel")}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>{t("ratioTitle")}</AlertDialogTitle>
-          <AlertDialogDescription>{t("ratioDescription")}</AlertDialogDescription>
+          <AlertDialogTitle>{system ? t("Project.systemTitle", { system }) : t("Project.ratioTitle")}</AlertDialogTitle>
+          <AlertDialogDescription>
+            {system ? t("Project.systemDescription", { system }) : t("Project.ratioDescription")}
+          </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <Button variant="outline" onClick={() => answer("cancel")}>
-            {t("cancel")}
+            {t("Project.cancel")}
           </Button>
-          <AlertDialogAction onClick={() => answer("rearrange")}>{t("rearrange")}</AlertDialogAction>
+          <AlertDialogAction onClick={() => answer("rearrange")}>{t("Project.rearrange")}</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

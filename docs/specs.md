@@ -338,6 +338,10 @@ All data lives under `/projects/`:
 - No presets left: the picker still opens and shows "Save current size as preset…" and "Restore default presets" (M11b).
 - Exports never overwrite each other (time in the file name).
 - Undo rearrange: one step only; a rearrange triggered by a size / ratio change (M14) can't be undone, since the old layout doesn't fit the new canvas.
+- Empty collage: `layout.json` keeps the photo list and has no layout (no system, no frames); removing the last photo from the collage goes back to that (M62, M63, Task 28).
+- Offer after an import (M29, M38): it counts only the photos of the import that aren't in the collage; overwritten photos in the collage keep their place (M23c) and aren't asked about. With an empty collage, [Arrange] builds a layout with those photos only (Task 28).
+- Thumbnails in the left pane (M64, M65): a thumbnail in the collage can't be dragged; with the keyboard, Space picks a thumbnail up, an arrow key moves it onto the work area, Space drops it. A successful add clears the selection (Task 28).
+- Undo rearrange (M45, M58): restored only while the collage holds the same photos as the layout it brings back (Task 28).
 - Settings section (M13): a dropdown or preset is saved when picked; the name, the size pair (width and height together) and DPI when the field (or the pair) loses focus, or on Enter, so 64 × 48 → 32 × 24 is one same-ratio change. An empty or invalid size or DPI goes back to the saved value (Task 22).
 - Same ratio (M14, M14b): two sizes have the same ratio when their width ÷ height differ by at most 0.5%, so the rounding of a unit switch (whole px, 0.01 cm) never asks (Task 22).
 - Renaming in the Settings section moves the page to the new address; "Saved" and the open Settings section stay (Task 22).

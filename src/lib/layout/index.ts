@@ -18,5 +18,5 @@ export { addPhotos, removePhoto, replacePhoto, swapPhotos, type RebuildContext }
 export { DEFAULT_WEIGHTS, type ScoreWeights } from "./score";
 export { DEFAULT_ORDER, PHOTO_ORDERS, naturalCompare, sortByFileName, type PhotoOrder } from "./order";
 export { edgeToEdgeLines, type Line } from "./lines";
-export { clampCrop, cropPercent, cropPercents, frameRatio, imageBox, sourceRect, type ImageBox, type SourceRect } from "./crop";
+export { OVER_CROP_WARNING, clampCrop, cropPercent, cropPercents, frameRatio, imageBox, sourceRect, type ImageBox, type SourceRect } from "./crop";
 export { createRandom, type Random } from "./random";

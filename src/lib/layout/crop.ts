@@ -1,5 +1,11 @@
 import type { Frame, Photo } from "./types";
 
+/**
+ * A photo cropped above this share gets the over-crop badge "Cropped 18%" (M39). Separate from the
+ * layout's own ~10% target (`OVER_CROP`), which the search and the local rebuild aim for.
+ */
+export const OVER_CROP_WARNING = 0.15;
+
 /** The frame's real shape (width ÷ height) on a canvas of `canvasRatio`. */
 export function frameRatio(frame: Pick<Frame, "w" | "h">, canvasRatio: number): number {
   return (frame.w * canvasRatio) / frame.h;

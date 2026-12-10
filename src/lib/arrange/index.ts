@@ -1,36 +1,120 @@
 /**
- * Rearrange (M31): a new layout for every photo of a project, made by the project's layout system
- * with its order setting (M55, M59), saved in `layout.json`. Server only: reads and writes through storage.
+ * The collage on the server: Rearrange (M31), adding photos from the library (M29, M38, M63–M65),
+ * taking one out (M62), deleting one (M28), swap, crop, overwrite and settings changes. Each reads
+ * and writes through storage and saves `layout.json`. The library is every imported photo; the
+ * collage is the photos with a frame in the layout; an empty collage is no layout.
  * The layout is computed once and saved; the browser only draws its frames (docs/layout-algorithm.md §8).
  */
-import { addPhotos, clampCrop, getLayoutSystem, removePhoto, replacePhoto, swapPhotos, type Layout, type Photo } from "@/lib/layout";
+import {
+  addPhotos,
+  clampCrop,
+  getLayoutSystem,
+  removePhoto,
+  replacePhoto,
+  swapPhotos,
+  type Layout,
+  type LayoutSystemId,
+  type Photo,
+} from "@/lib/layout";
 import { sameRatio } from "@/lib/size";
 import { checkProjectName, type NameRule, type Settings, type Storage } from "@/lib/storage";
 
 /** Width ÷ height of the canvas; px or cm, the ratio is the same. */
 export const canvasRatio = (settings: Pick<Settings, "width" | "height">) => settings.width / settings.height;
 
-/** Builds and saves a new layout with `seed`; null (nothing saved) when the project has no photos. */
-export async function rearrange(storage: Storage, project: string, seed: number): Promise<Layout | null> {
-  const [settings, photos] = await Promise.all([storage.readSettings(project), storage.readPhotos(project)]);
-  if (photos.length === 0) return null;
-  const { layout } = getLayoutSystem(settings.layoutSystem).arrange(photos, canvasRatio(settings), seed, {
-    order: settings.order,
-  });
-  await storage.writeLayout(project, layout);
-  return layout;
+/** A whole new layout for `photos`, by the project's layout system with its order setting (M55, M59). */
+function build(settings: Settings, photos: readonly Photo[], seed: number): Layout {
+  return getLayoutSystem(settings.layoutSystem).arrange(photos, canvasRatio(settings), seed, { order: settings.order }).layout;
 }
 
 /**
- * Undo rearrange (M45): saves `layout` back, only when it places exactly the project's photos
- * (else false, nothing saved). The shape is checked by storage (`invalid` error).
+ * Rearrange (M31): a new layout for the photos in the collage (not the whole library), saved.
+ * Null (nothing saved) while the collage is empty.
  */
-export async function restoreLayout(storage: Storage, project: string, layout: Layout): Promise<boolean> {
-  const photos = await storage.readPhotos(project);
+export async function rearrange(storage: Storage, project: string, seed: number): Promise<Layout | null> {
+  const [settings, photos, layout] = await Promise.all([
+    storage.readSettings(project),
+    storage.readPhotos(project),
+    storage.readLayout(project),
+  ]);
+  const placed = layout ? photos.filter((p) => layout.frames[p.id]) : [];
+  if (placed.length === 0) return null;
+  const next = build(settings, placed, seed);
+  await storage.writeLayout(project, next);
+  return next;
+}
+
+/**
+ * Adds library photos to the collage, saved: [Arrange] / [Add] after an import (M29, M38),
+ * [Add all photos] (M63), a double-click or a drag from the left pane (M64, M65). With an empty
+ * collage they get a new layout, like Rearrange; otherwise they are placed where they fit best by a
+ * local rebuild (M37) and the rest of the collage mostly stays put. Photos already in the collage
+ * or not in the library are left out; null (nothing saved) when none is left.
+ */
+export async function addToCollage(
+  storage: Storage,
+  project: string,
+  ids: readonly string[],
+  seed: number,
+): Promise<Layout | null> {
+  const [settings, photos, layout] = await Promise.all([
+    storage.readSettings(project),
+    storage.readPhotos(project),
+    storage.readLayout(project),
+  ]);
+  const wanted = new Set(ids);
+  const added = photos.filter((p) => wanted.has(p.id) && !layout?.frames[p.id]);
+  if (added.length === 0) return null;
+  let next: Layout;
+  if (!layout) {
+    next = build(settings, added, seed);
+  } else {
+    const placed = photos.filter((p) => layout.frames[p.id]);
+    next = addPhotos(layout, added, { photos: [...placed, ...added], canvasRatio: canvasRatio(settings), seed }).layout;
+  }
+  await storage.writeLayout(project, next);
+  return next;
+}
+
+/**
+ * × on a photo in the collage (M62): takes it out of the collage with a local rebuild (M37); its
+ * files stay and it stays in the library. The last photo leaves an empty collage (no layout).
+ * False (nothing saved) when there is no layout or the photo isn't in it.
+ */
+export async function removeFromCollage(storage: Storage, project: string, photo: string, seed: number): Promise<boolean> {
+  const [settings, photos, layout] = await Promise.all([
+    storage.readSettings(project),
+    storage.readPhotos(project),
+    storage.readLayout(project),
+  ]);
+  if (!layout?.frames[photo]) return false;
+  const remaining = photos.filter((p) => p.id !== photo && layout.frames[p.id]);
+  const next =
+    remaining.length === 0
+      ? null
+      : removePhoto(layout, photo, { photos: remaining, canvasRatio: canvasRatio(settings), seed }).layout;
+  await storage.writeLayout(project, next);
+  return true;
+}
+
+/**
+ * Undo rearrange (M45): saves `layout` back, only when it places exactly the photos in the collage
+ * now (else false, nothing saved). `layoutSystem`: after a Rearrange from the Layout setting (M58),
+ * the setting is put back too. The shape is checked by storage (`invalid` error).
+ */
+export async function restoreLayout(
+  storage: Storage,
+  project: string,
+  layout: Layout,
+  layoutSystem?: LayoutSystemId,
+): Promise<boolean> {
+  const [settings, current] = await Promise.all([storage.readSettings(project), storage.readLayout(project)]);
+  if (!current) return false;
   const placed = Object.keys(layout.frames ?? {});
-  const ids = new Set(photos.map((p) => p.id));
-  if (placed.length !== ids.size || !placed.every((id) => ids.has(id))) return false;
+  const now = new Set(Object.keys(current.frames));
+  if (placed.length !== now.size || !placed.every((id) => now.has(id))) return false;
   await storage.writeLayout(project, layout);
+  if (layoutSystem && layoutSystem !== settings.layoutSystem) await storage.writeSettings(project, { ...settings, layoutSystem });
   return true;
 }
 
@@ -105,11 +189,11 @@ export async function cropProjectPhoto(
 }
 
 /**
- * After an import (M38, M23c): when the project has a layout, overwritten photos keep their place
- * (crop centred; a new shape rebuilds their group, pinned) and new photos are placed with a local
- * rebuild (M37), not a full rearrange; saved. `before`: the project's photos before the import;
- * `imported`: the stored names written (new and overwritten). Returns the layout, or null (nothing
- * saved) when there is none: the offer to arrange asks instead (M29).
+ * After an import (M23c): when the project has a layout, overwritten photos in the collage keep
+ * their place (crop centred; a new shape rebuilds their group, pinned); saved. New photos are not
+ * placed: they stay in the library until the user adds them (M29, M38). `before`: the project's
+ * photos before the import; `imported`: the stored names written (new and overwritten). Returns
+ * the layout, or null when there is none.
  */
 export async function placeImported(
   storage: Storage,
@@ -123,37 +207,38 @@ export async function placeImported(
     storage.readPhotos(project),
     storage.readLayout(project),
   ]);
-  if (!layout || imported.length === 0) return layout;
-  const ratio = canvasRatio(settings);
+  if (!layout) return null;
   const previous = new Map(before.map((p) => [p.id, p]));
+  const replaced = imported.filter((id) => previous.has(id) && layout.frames[id]);
+  if (replaced.length === 0) return layout;
   let next = layout;
-  imported.forEach((id, i) => {
-    const old = previous.get(id);
-    if (!old || !next.frames[id]) return;
+  replaced.forEach((id, i) => {
     const placed = photos.filter((p) => next.frames[p.id]);
-    next = replacePhoto(next, old, { photos: placed, canvasRatio: ratio, seed: seed + i }).layout;
+    next = replacePhoto(next, previous.get(id)!, { photos: placed, canvasRatio: canvasRatio(settings), seed: seed + i }).layout;
   });
-  const added = photos.filter((p) => !next.frames[p.id]);
-  if (added.length > 0) next = addPhotos(next, added, { photos, canvasRatio: ratio, seed: seed + imported.length }).layout;
   await storage.writeLayout(project, next);
   return next;
 }
 
 /**
  * A settings change from the project screen (M13): `saved` (under `name`, the project's name
- * after it), `bad-name` (a name rule, M3; nothing saved) or `ratio` (M14: the project has a
- * layout and the canvas shape changes; nothing saved until it comes again with `rearrange`).
+ * after it; `previous`: the layout and layout system a Rearrange from the Layout setting replaced,
+ * for undo, M45), `bad-name` (a name rule, M3; nothing saved), `ratio` (M14: the project has a
+ * layout and the canvas shape changes) or `system` (M58: the project has a layout and the layout
+ * system changes); nothing saved for those two until the change comes again with `rearrange`.
  */
 export type SettingsChange =
-  | { status: "saved"; name: string; rearranged: boolean }
+  | { status: "saved"; name: string; rearranged: boolean; previous?: { layout: Layout; layoutSystem: LayoutSystemId } }
   | { status: "bad-name"; rule: NameRule }
-  | { status: "ratio" };
+  | { status: "ratio" }
+  | { status: "system" };
 
 /**
  * Saves the project's settings (M13, M46). A new name renames the folder (name rules apply). A
- * same-ratio size change, a DPI, unit, layout system or order change keeps the layout (M14b, M58,
- * M59). A ratio change with a layout needs `rearrange`: then the whole layout is rebuilt with
- * `seed` on the new canvas (M14, M31). Values that don't fit `settings.json` are `invalid`.
+ * same-ratio size change, a DPI, unit or order change keeps the layout (M14b, M59), and so does
+ * any change without a layout. A ratio change (M14) or a layout system change (M58) with a layout
+ * needs `rearrange`: then the whole layout is rebuilt with `seed` (M31); only the layout system
+ * change can be undone. Values that don't fit `settings.json` are `invalid`.
  */
 export async function changeSettings(
   storage: Storage,
@@ -163,7 +248,9 @@ export async function changeSettings(
 ): Promise<SettingsChange> {
   const [current, layout] = await Promise.all([storage.readSettings(project), storage.readLayout(project)]);
   const reshaped = layout !== null && !sameRatio(current, settings);
+  const newSystem = layout !== null && current.layoutSystem !== settings.layoutSystem;
   if (reshaped && !options.rearrange) return { status: "ratio" };
+  if (newSystem && !options.rearrange) return { status: "system" };
 
   const name = settings.name.trim();
   const renamed = name !== project;
@@ -177,6 +264,10 @@ export async function changeSettings(
     const result = await storage.renameProject(project, name);
     if (!result.ok) return { status: "bad-name", rule: result.rule };
   }
-  if (reshaped) await rearrange(storage, name, options.seed);
-  return { status: "saved", name, rearranged: reshaped };
+  if (!layout || (!reshaped && !newSystem)) return { status: "saved", name, rearranged: false };
+  await rearrange(storage, name, options.seed);
+  // A layout on a canvas of another shape can't come back (M45); one of another system can.
+  return reshaped
+    ? { status: "saved", name, rearranged: true }
+    : { status: "saved", name, rearranged: true, previous: { layout, layoutSystem: current.layoutSystem } };
 }

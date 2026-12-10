@@ -11,13 +11,12 @@ type TopBarProps = {
   name: string;
   /** The export size for the summary "64×48 cm · 300 dpi" (S3). */
   size: Pick<Settings, "width" | "height" | "unit" | "dpi">;
-  hasPhotos: boolean;
-  /** Export is unavailable without a layout (M52). */
+  /** Rearrange and Export are unavailable while the collage is empty (M31, M52). */
   hasLayout: boolean;
 };
 
 /** Project top bar (spec §4 Project screen): back, name, size, [Undo rearrange], [Rearrange], [Export]. */
-export function TopBar({ name, size, hasPhotos, hasLayout }: TopBarProps) {
+export function TopBar({ name, size, hasLayout }: TopBarProps) {
   const t = useTranslations();
   const format = useFormatter();
 
@@ -39,7 +38,7 @@ export function TopBar({ name, size, hasPhotos, hasLayout }: TopBarProps) {
       </span>
       <div className="ml-auto flex items-center gap-2">
         <UndoRearrangeButton />
-        <RearrangeButton disabled={!hasPhotos} />
+        <RearrangeButton disabled={!hasLayout} />
         <ExportButton disabled={!hasLayout} />
       </div>
     </header>

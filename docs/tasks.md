@@ -364,33 +364,35 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 ### Task 28: Feedback round
 - Spec: M28–M31, M38, M39, M45, M50, M58, M60, M62–M65, §Settings form, §Screens/Project screen (from the review of 2026-12-10, `docs/notes.md`)
 - Library and collage:
-  - 🔲 Rearrange builds a layout for the photos in the collage only (photos with a frame), not the whole library; [Rearrange] unavailable while the collage is empty (M31)
-  - 🔲 Import into an empty collage: "Arrange 40 photos automatically?" [Arrange] arranges the photos of this import only (M29); [Later] leaves them in the library at full colour (M30)
-  - 🔲 Import into a collage with photos: no automatic placing; "Add 3 photos to the collage?" [Add] places them with the local rebuild (`addPhotos`), [Later] leaves them in the library (M38, M30)
-  - 🔲 Empty collage with photos in the library: empty canvas with [Add all photos] in its middle, builds a layout with every library photo (M63)
-  - 🔲 Hover a photo in the collage: × on it; click: out of the collage at once, no confirmation, gap closed by a local rebuild, files kept, thumbnail back to full colour; the last photo leaves an empty collage (M62, M60)
-  - 🔲 Thumbnail × deletes from the library with confirmation, as today; a photo not in the collage is deleted without a rebuild (M28)
-  - 🔲 Double-click a thumbnail not in the collage: adds only that photo with the local rebuild (best fit, not the drop point); with an empty collage it starts a new layout; nothing for a greyed thumbnail (M64)
-  - 🔲 Selection in the left pane: click selects one, Cmd-click toggles one, Shift-click selects a range, blue outline; Escape or a click on empty space clears it (M65)
-  - 🔲 Drag a thumbnail (dnd-kit) onto the work area: adds that photo, or every selected photo not yet in the collage when it is part of the selection (M64, M65)
-  - 🔲 Adding or removing a photo ends Undo rearrange (M45)
-  - 🔲 Unit tests for the arrange / add / remove-from-collage logic in `src/lib/arrange/` (rearrange only placed photos, add keeps the others in place, remove keeps the files)
+  - ✅ Rearrange builds a layout for the photos in the collage only (photos with a frame), not the whole library; [Rearrange] unavailable while the collage is empty (M31)
+  - ✅ Import into an empty collage: "Arrange 40 photos automatically?" [Arrange] arranges the photos of this import only (M29); [Later] leaves them in the library at full colour (M30)
+  - ✅ Import into a collage with photos: no automatic placing; "Add 3 photos to the collage?" [Add] places them with the local rebuild (`addPhotos`), [Later] leaves them in the library (M38, M30)
+  - ✅ Empty collage with photos in the library: empty canvas with [Add all photos] in its middle, builds a layout with every library photo (M63)
+  - ✅ Hover a photo in the collage: × on it; click: out of the collage at once, no confirmation, gap closed by a local rebuild, files kept, thumbnail back to full colour; the last photo leaves an empty collage (M62, M60)
+  - ✅ Thumbnail × deletes from the library with confirmation, as today; a photo not in the collage is deleted without a rebuild (M28)
+  - ✅ Double-click a thumbnail not in the collage: adds only that photo with the local rebuild (best fit, not the drop point); with an empty collage it starts a new layout; nothing for a greyed thumbnail (M64)
+  - ✅ Selection in the left pane: click selects one, Cmd-click toggles one, Shift-click selects a range, blue outline; Escape or a click on empty space clears it (M65)
+  - ✅ Drag a thumbnail (dnd-kit) onto the work area: adds that photo, or every selected photo not yet in the collage when it is part of the selection (M64, M65)
+  - ✅ Adding or removing a photo ends Undo rearrange (M45)
+  - ✅ Unit tests for the arrange / add / remove-from-collage logic in `src/lib/arrange/` (rearrange only placed photos, add keeps the others in place, remove keeps the files)
 - Settings:
-  - 🔲 Layout dropdown with a layout: "Rearrange with Slicing now?" [Rearrange] saves and rebuilds with the new system, [Cancel] puts the dropdown back; without a layout or in the new-project form: saved, no dialog (M58)
-  - 🔲 [Undo rearrange] after that Rearrange also puts the Layout setting back (M45)
+  - ✅ Layout dropdown with a layout: "Rearrange with Slicing now?" [Rearrange] saves and rebuilds with the new system, [Cancel] puts the dropdown back; without a layout or in the new-project form: saved, no dialog (M58)
+  - ✅ [Undo rearrange] after that Rearrange also puts the Layout setting back (M45)
 - Warnings and messages:
-  - 🔲 Over-crop badge above 15% (its own constant; `OVER_CROP` stays 10% for the layout engine), tooltip "18% of the photo is cut off to fit its frame. Rearrange or swap photos to reduce it." (M39)
-  - 🔲 Export: Sonner toast through shadcn/ui (`npx shadcn add sonner`), bottom-right, ~10 s, "Exported exported_….jpg" with [Download]; the top bar goes back to [Export]; status bar unchanged (M50, M51)
-- 🔲 E2E tests updated to the new flows: `e2e/collage.spec.ts` (Later, Rearrange, add and remove from the collage), `e2e/export.spec.ts` (toast), `e2e/swap.spec.ts` and `e2e/crop.spec.ts` where they rely on photos being placed by import
+  - ✅ Over-crop badge above 15% (its own constant; `OVER_CROP` stays 10% for the layout engine), tooltip "18% of the photo is cut off to fit its frame. Rearrange or swap photos to reduce it." (M39)
+  - ✅ Export: Sonner toast through shadcn/ui (`npx shadcn add sonner`), bottom-right, ~10 s, "Exported exported_….jpg" with [Download]; the top bar goes back to [Export]; status bar unchanged (M50, M51)
+- ✅ E2E tests updated to the new flows: `e2e/collage.spec.ts` (Later, Rearrange, add and remove from the collage), `e2e/export.spec.ts` (toast), `e2e/swap.spec.ts` and `e2e/crop.spec.ts` where they rely on photos being placed by import
 - **STOP**:
-  - 🔲 import 10 photos into a new project, [Later]: empty canvas with [Add all photos], [Rearrange] unavailable, thumbnails at full colour; click [Add all photos]: all 10 in the collage, thumbnails greyed
-  - 🔲 drop 3 more photos: "Add 3 photos to the collage?"; [Later]: the collage doesn't change, the 3 thumbnails at full colour; [Rearrange]: still only the 10 photos
-  - 🔲 double-click one of the 3 thumbnails: only that one joins the collage, most frames stay put; Cmd-click the other two, drag one of them onto the work area: both join
-  - 🔲 hover a photo in the collage, click its ×: it leaves the collage without a question, the gap closes, its thumbnail is back at full colour, its file is still in `sources/`
-  - 🔲 thumbnail × on a photo in the collage: confirmation, then it's gone from the library, the collage and the disk
-  - 🔲 switch Layout to Slicing: the dialog asks; [Cancel]: Pinwheel back, nothing changes; again with [Rearrange]: a Slicing layout; [Undo rearrange]: the old layout and Pinwheel back
-  - 🔲 a 3:2 photo in a 4:3-ish frame (about 11% crop) shows no badge; a panorama shows "Cropped N%" and the tooltip explains it
-  - 🔲 click [Export]: progress, then a toast with the file name and [Download] that closes on its own; the top bar shows [Export] again; the status bar shows the file
+  - ✅ (E2E: e2e/collage.spec.ts) import 10 photos into a new project, [Later]: empty canvas with [Add all photos], [Rearrange] unavailable, thumbnails at full colour; click [Add all photos]: all 10 in the collage, thumbnails greyed
+  - ✅ (E2E: e2e/collage.spec.ts) drop 3 more photos: "Add 3 photos to the collage?"; [Later]: the collage doesn't change, the 3 thumbnails at full colour; [Rearrange]: still only the 10 photos
+  - 🔲 double-click one of the 3 thumbnails: only that one joins the collage, most frames stay put; Cmd-click the other two, drag one of them onto the work area: both join (the E2E run checked that only the double-clicked photo joins and that the drag adds both selected photos; "most frames stay put" needs your eye: with 10 photos the rebuilt group often widens to the whole canvas, see the question below)
+  - ✅ (E2E: e2e/collage.spec.ts) hover a photo in the collage, click its ×: it leaves the collage without a question, the gap closes, its thumbnail is back at full colour, its file is still in `sources/`
+  - ✅ (E2E: e2e/collage.spec.ts) thumbnail × on a photo in the collage: confirmation, then it's gone from the library, the collage and the disk
+  - ✅ (E2E: e2e/collage.spec.ts) switch Layout to Slicing: the dialog asks; [Cancel]: Pinwheel back, nothing changes; again with [Rearrange]: a Slicing layout; [Undo rearrange]: the old layout and Pinwheel back
+  - 🔲 a 3:2 photo in a 4:3-ish frame (about 11% crop) shows no badge; a panorama shows "Cropped N%" and the tooltip explains it (the unit test in `tiles.test.ts` checks that an 11% crop gets no badge; the E2E run checks a 1:6 panorama's "Cropped N%" badge and its tooltip text; how the badge and tooltip look needs your eye)
+  - ✅ (E2E: e2e/export.spec.ts) click [Export]: progress, then a toast with the file name and [Download] that closes on its own; the top bar shows [Export] again; the status bar shows the file
+- ⚠️ **Questions**:
+  - 🔲 Adding one photo to a 10-photo collage (double-click, drag, [Add]) often moves every frame: the local rebuild widens its group step by step while a photo would be cropped above ~10% (M37), and in a small collage that is quickly the whole canvas. With 40 photos most frames stay put. Ok as is, or should adding allow more crop (e.g. up to the 15% badge limit) before widening, so fewer frames move?
 
 ### Task 29: Find and restore presets
 - Spec: M10, M11, M11b, §Settings form

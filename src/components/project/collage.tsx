@@ -16,7 +16,7 @@ import {
   type CollisionDetection,
   type DragEndEvent,
 } from "@dnd-kit/core";
-import { TriangleAlertIcon } from "lucide-react";
+import { TriangleAlertIcon, XIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { dragImage } from "./crop-image";
 import { useProjectStore } from "./project-store-provider";
@@ -29,7 +29,7 @@ export type TileImage = { left: number; top: number; width: number; height: numb
 
 /**
  * One photo of the collage: its frame as fractions of the canvas, and its thumbnail's box in it.
- * `overCrop`: the share of the photo cropped away, only when above ~10% (M39).
+ * `overCrop`: the share of the photo cropped away, only when above 15% (M39).
  * `lowDpi`: the photo's resolution at export, only when below the project DPI (M44).
  */
 export type Tile = {
@@ -66,6 +66,7 @@ const GLIDE = "transition-[left,top,width,height] duration-300 ease-out motion-r
  * Double-clicking a photo enters crop mode (M40): the whole photo shows, faded outside its frame,
  * and a drag moves it inside the frame, never leaving a gap; each drag is saved (M41, M46).
  * Enter or a click outside ends crop mode. No swaps meanwhile.
+ * Hovering a photo shows × on it: a click takes it out of the collage at once (M62).
  */
 export function Collage({ tiles, ratio }: { tiles: readonly Tile[]; ratio: number }) {
   const t = useTranslations("Project");
@@ -156,6 +157,8 @@ function CollageTile({ tile, glide, dragging, cropMode, locked }: CollageTilePro
   const moveCrop = useProjectStore((s) => s.moveCrop);
   const saveCrop = useProjectStore((s) => s.saveCrop);
   const endCrop = useProjectStore((s) => s.endCrop);
+  const removeFromCollage = useProjectStore((s) => s.removeFromCollage);
+  const takingOut = useProjectStore((s) => s.takingOut);
   const { id, x, y, w, h, image, overCrop, lowDpi } = tile;
   const drag = useDraggable({ id, disabled: locked, attributes: { roleDescription: t("photoRole") } });
   const target = useDroppable({ id });
@@ -240,11 +243,14 @@ function CollageTile({ tile, glide, dragging, cropMode, locked }: CollageTilePro
     <div
       ref={ref}
       data-photo={id}
+      // Named after the photo only, not its badges and × inside.
+      aria-label={id}
       data-highlighted={hovered === id || undefined}
       data-drop-target={dropTarget || undefined}
       data-crop-mode={cropMode || undefined}
+      aria-busy={takingOut === id || undefined}
       className={cn(
-        "absolute touch-none outline-none select-none focus-visible:z-10 focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset",
+        "group absolute touch-none outline-none select-none focus-visible:z-10 focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset",
         // In crop mode the whole photo shows, faded beyond the frame, above the other photos.
         cropMode ? "z-40 cursor-move overflow-visible" : "overflow-hidden",
         !cropMode && (lifted ? "z-20 cursor-grabbing opacity-80 shadow-lg" : locked ? "cursor-default" : "cursor-grab"),
@@ -293,7 +299,8 @@ function CollageTile({ tile, glide, dragging, cropMode, locked }: CollageTilePro
           {overCrop !== undefined && (
             <span
               data-testid="over-crop"
-              className="flex items-center gap-1 rounded-sm bg-warning px-1.5 py-0.5 text-xs font-medium text-warning-foreground tabular-nums shadow-sm"
+              title={t("overCropTooltip", { crop: overCrop })}
+              className="pointer-events-auto flex items-center gap-1 rounded-sm bg-warning px-1.5 py-0.5 text-xs font-medium text-warning-foreground tabular-nums shadow-sm"
             >
               <TriangleAlertIcon aria-hidden className="size-3.5" />
               {t("overCrop", { crop: overCrop })}
@@ -305,6 +312,22 @@ function CollageTile({ tile, glide, dragging, cropMode, locked }: CollageTilePro
         The hovered thumbnail's frame (M27) and the drop target (M36): a light veil and an inset blue
         outline. The target's is drawn above the dragged photo (z-30 over its z-20), clipped to the target.
       */}
+      {!cropMode && !locked && dragging === null && (
+        // × on the hovered photo (M62): out of the collage at once, no question; it stays in the library.
+        <button
+          type="button"
+          aria-label={t("removeFromCollage", { name: id })}
+          disabled={takingOut !== null}
+          // Its own click: no swap drag, no crop mode.
+          onPointerDown={(e) => e.stopPropagation()}
+          onKeyDown={(e) => e.stopPropagation()}
+          onDoubleClick={(e) => e.stopPropagation()}
+          onClick={() => void removeFromCollage(id)}
+          className="absolute top-1.5 right-1.5 z-30 flex size-6 items-center justify-center rounded-full bg-black/70 text-white opacity-0 outline-none transition-opacity group-hover:opacity-100 hover:bg-black/85 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none [@media(hover:none)]:opacity-100"
+        >
+          <XIcon aria-hidden className="size-4" />
+        </button>
+      )}
       {!cropMode && (hovered === id || dropTarget) && (
         <div
           aria-hidden

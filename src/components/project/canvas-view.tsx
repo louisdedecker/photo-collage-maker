@@ -2,18 +2,21 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { MaximizeIcon, MinusIcon, PlusIcon } from "lucide-react";
+import { ImagePlusIcon, MaximizeIcon, MinusIcon, PlusIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { FIT, canZoomIn, canZoomOut, zoomIn, zoomOut, zoomPercent } from "@/lib/zoom";
 import { Collage, type Tile } from "./collage";
+import { useWorkAreaDrop } from "./library-drag";
 import { useProjectStore } from "./project-store-provider";
 
 type CanvasViewProps = {
   /** Canvas width ÷ height, from the project size. */
   ratio: number;
-  /** The collage, or null while the project has no layout (empty canvas, M30). */
+  /** The collage, or null while the collage is empty (empty canvas with [Add all photos], M30, M63). */
   tiles: readonly Tile[] | null;
+  /** Every photo of the library, for [Add all photos] (M63). */
+  library: readonly string[];
 };
 
 /** The white margin around the collage, on every side (M42). */
@@ -26,15 +29,20 @@ type Centre = { x: number; y: number };
  * The collage canvas with its zoom (M42, M43): centred on white with a white margin and a very
  * soft shadow, fit to the work area at 100%; [−] / [+] step through the zoom levels and scroll
  * when the collage gets larger than the area, keeping the same point in the middle; [Fit] goes
- * back to 100%.
+ * back to 100%. With an empty collage: an empty canvas with [Add all photos] in its middle (M63).
+ * Thumbnails dragged from the left pane drop anywhere on the work area (M64), outlined in blue.
  */
-export function CanvasView({ ratio, tiles }: CanvasViewProps) {
+export function CanvasView({ ratio, tiles, library }: CanvasViewProps) {
   const t = useTranslations("Project");
   const [zoom, setZoom] = useState(FIT);
   const scroller = useRef<HTMLDivElement>(null);
   const centre = useRef<Centre | null>(null);
   // Crop mode (M40): the whole photo shows beyond the canvas edges too, up to the work area's edges.
   const cropping = useProjectStore((s) => s.cropping?.active === true);
+  const addToCollage = useProjectStore((s) => s.addToCollage);
+  const adding = useProjectStore((s) => s.adding);
+  const drop = useWorkAreaDrop();
+  const { setNodeRef: setDropRef } = drop;
 
   const changeZoom = (level: number) => {
     const el = scroller.current;
@@ -58,7 +66,18 @@ export function CanvasView({ ratio, tiles }: CanvasViewProps) {
 
   return (
     <>
-      <div ref={scroller} data-testid="work-area-scroller" className="size-full overflow-auto [container-type:size]">
+      <div
+        ref={(el) => {
+          scroller.current = el;
+          setDropRef(el);
+        }}
+        data-testid="work-area-scroller"
+        data-drop-target={drop.isOver || undefined}
+        className={cn(
+          "size-full overflow-auto [container-type:size]",
+          drop.isOver && "ring-3 ring-interaction ring-inset",
+        )}
+      >
         {/*
           At least the area's size, so a small collage stays centred; grows with a large one. Clips
           (without scrolling) a photo in crop mode that sticks out of the canvas.
@@ -83,7 +102,16 @@ export function CanvasView({ ratio, tiles }: CanvasViewProps) {
               width: `calc(min(100cqw - 2 * ${MARGIN}, ${ratio} * (100cqh - 2 * ${MARGIN})) * ${zoom})`,
             }}
           >
-            {tiles && <Collage tiles={tiles} ratio={ratio} />}
+            {tiles ? (
+              <Collage tiles={tiles} ratio={ratio} />
+            ) : (
+              <div className="absolute inset-0 flex items-center justify-center">
+                <Button disabled={adding || library.length === 0} aria-busy={adding || undefined} onClick={() => void addToCollage(library)}>
+                  <ImagePlusIcon aria-hidden />
+                  {t("addAll")}
+                </Button>
+              </div>
+            )}
           </div>
         </div>
       </div>

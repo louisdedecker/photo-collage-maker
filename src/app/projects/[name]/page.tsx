@@ -14,12 +14,13 @@ import { RatioDialog } from "@/components/project/ratio-dialog";
 import { lowResolution } from "@/lib/size/resolution";
 import { collageTiles } from "@/components/project/tiles";
 import { ProjectStoreProvider } from "@/components/project/project-store-provider";
+import { LibraryDrag } from "@/components/project/library-drag";
 import { SETTINGS_CHOICES } from "@/components/settings/choices";
 
 /**
  * Project screen (spec §4). Wired up from Task 12 on: import, photo grid and counter, duplicate
  * questions, Rearrange and the collage (Task 14), the Settings section (Task 22), the export
- * (Task 25).
+ * (Task 25), library and collage (Task 28).
  */
 export default function ProjectPage({ params }: PageProps<"/projects/[name]">) {
   return (
@@ -43,22 +44,29 @@ async function ProjectScreen({ params }: { params: PageProps<"/projects/[name]">
 
   return (
     <ProjectStoreProvider key={name} project={name}>
-      <TopBar name={name} size={project.settings} hasPhotos={photos.length > 0} hasLayout={layout !== null} />
-      <div className="flex min-h-0 flex-1">
-        <LeftPane
-          settings={{ ...project.settings, name }}
-          choices={SETTINGS_CHOICES}
-          presets={presets}
-          photos={photoNames}
-          placed={placed}
-          lowResolution={lowRes}
-          maxPhotos={config.maxPhotos}
-        />
-        <WorkArea empty={photos.length === 0} ratio={ratio} tiles={layout ? collageTiles(layout, photos, ratio, lowRes) : null} />
-      </div>
+      <TopBar name={name} size={project.settings} hasLayout={layout !== null} />
+      <LibraryDrag photos={photoNames} placed={placed}>
+        <div className="flex min-h-0 flex-1">
+          <LeftPane
+            settings={{ ...project.settings, name }}
+            choices={SETTINGS_CHOICES}
+            presets={presets}
+            photos={photoNames}
+            placed={placed}
+            lowResolution={lowRes}
+            maxPhotos={config.maxPhotos}
+          />
+          <WorkArea
+            empty={photos.length === 0}
+            ratio={ratio}
+            tiles={layout ? collageTiles(layout, photos, ratio, lowRes) : null}
+            library={photoNames}
+          />
+        </div>
+      </LibraryDrag>
       <StatusBar lastExport={project.lastExport} />
       <DuplicateDialog />
-      <ArrangeDialog photos={photoNames} hasLayout={layout !== null} />
+      <ArrangeDialog photos={photoNames} placed={placed} />
       <RemoveDialog />
       <RatioDialog />
     </ProjectStoreProvider>

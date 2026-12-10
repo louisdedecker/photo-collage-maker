@@ -1,8 +1,8 @@
 /**
  * Import route (spec M18–M24): `POST /api/projects/<name>/photos`, multipart form data with
  * `files` (one entry per dropped file; its file name may hold folders) and `overwrite`
- * (one entry per stored name the user chose to replace, M23). When the project has a layout, the
- * imported photos are then placed in it by a local rebuild, saved (M38, M23c).
+ * (one entry per stored name the user chose to replace, M23). Overwritten photos in the collage
+ * then keep their place (M23c); new photos stay in the library until the user adds them (M29, M38).
  * Answers with a stream of `ImportEvent`s, one JSON object per line: progress (M22), then the
  * `ImportResult` (or an error). An unknown project is a 404, a bad request a 400, before any stream.
  */

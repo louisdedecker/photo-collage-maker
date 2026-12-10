@@ -14,8 +14,9 @@ import {
 import { useProjectStore } from "./project-store-provider";
 
 /**
- * × on a thumbnail → "Remove IMG_1.jpg?" (M28): confirmed, the original and thumbnail are deleted
- * and the collage closes the gap with a local rebuild. Not undoable.
+ * × on a thumbnail → "Delete IMG_1.jpg?" (M28): confirmed, the photo leaves the library, its
+ * original and thumbnail are deleted, and if it was in the collage, the collage closes the gap
+ * with a local rebuild. Not undoable.
  */
 export function RemoveDialog() {
   const t = useTranslations("Project");

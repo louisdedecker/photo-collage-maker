@@ -5,7 +5,7 @@ import { WandSparklesIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useProjectStore } from "./project-store-provider";
 
-/** [Rearrange] (M31): a new layout for every photo; the page refreshes with it once saved. */
+/** [Rearrange] (M31): a new layout for the photos in the collage; the page refreshes with it once saved. */
 export function RearrangeButton({ disabled }: { disabled: boolean }) {
   const t = useTranslations("Project");
   const rearrange = useProjectStore((s) => s.rearrange);
