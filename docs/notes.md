@@ -1,0 +1,9 @@
+- Remover item from arranged commage
+- How do I add all the pictures? 
+  - After import if I refuse to add them And then I click rearrange, it takes all the pictures from the library ... i didn"t ask that !
+  - rearrange should be disable
+  - maybe put a button "add all pictures" In the centre, if no pictures have been added yet
+- Task 18: add photos to an arranged collage. >> don't add them automatically : ask 
+- warning icon crop explain ? appears pretty early in my opinion
+- switch to Slicing. > ask to not to rearrange but refresh it 
+- btw rearrange : its fairly random right ? 

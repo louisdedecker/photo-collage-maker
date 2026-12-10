@@ -155,7 +155,7 @@ See [tech_stack.md](tech_stack.md).
 └──────────────────────────────────────────────────────────────────────────┘
 ```
 - top bar: back to projects, project name, size and DPI summary, undo / redo, Rearrange, Export.
-- left pane (fixed width, ~280px):
+- left pane (fixed width, ~320px):
   - "Settings" collapsible section: name, size (px/cm), DPI, preset picker. Changing the size or ratio asks to rearrange.
   - photo counter (42 / 100).
   - drop zone (also clickable to open a file picker; accepts a whole folder).

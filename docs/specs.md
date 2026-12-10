@@ -218,7 +218,7 @@ Used in two places: "New project" (as a dialog) and the "Settings" section of th
 #### Content
 
 - **Top bar**: ← Projects, project name, size and DPI summary (S3), [Undo rearrange] (only right after a Rearrange), [Rearrange], [Export].
-- **Left pane** (fixed width, ~280 px):
+- **Left pane** (fixed width, ~320 px):
   - "Settings" collapsible section: the settings form (see above).
   - Photo counter "42 / 100" (M25).
   - Drop zone "Drop photos here" (M15).
