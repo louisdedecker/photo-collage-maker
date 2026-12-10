@@ -234,6 +234,7 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - **STOP**:
   - ✅ (E2E: e2e/collage.spec.ts) Rearrange twice, click [Undo rearrange]: the first layout is back, the button is gone
   - ✅ (E2E: e2e/collage.spec.ts) Rearrange, then reload: no [Undo rearrange]
+- ⏱️ Agent time: 3 min
 
 ### Task 17: Remove a photo
 - Spec: M27, M28, M37
