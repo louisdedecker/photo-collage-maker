@@ -58,6 +58,7 @@ Follow `CLAUDE.md` and the docs it links to. Load the skill for each kind of wor
    - **Anything else**: run the script from the scratchpad and throw it away; don't add it to `e2e/`.
    - **Flaky test** (e.g. dnd-kit drag, folder drop): if it can't be made stable quickly, simplify it or delete it, and check that part by hand instead. Say so in the report.
    - Playwright can't run: say so in the report, don't skip it silently.
+   - **Changed code after a check passed**: run that check again before ticking it ✅.
 3. Tick the done items 🔲 → ✅ in `docs/tasks.md`. Leave unfinished ones 🔲 and say why. Command-only steps and steps covered by E2E that passed are ✅ (step 2). **Leave the other STOP steps 🔲**: only the user's test ticks them (see "After the report").
 4. Update `docs/specs.md` if the task changed or answered something there (open question → ✅).
    - **Notes for later**: something a later task or the user must act on (e.g. a rule you added that a later screen has to show) → one line under this task in `docs/tasks.md`: `- ➡️ Task M: <what to do> (<spec id or section>)`, or `- ➡️ User: …`. Point to the spec, don't copy the rule. Only notes that ask for an action: plain information stays in the report and the commit message.

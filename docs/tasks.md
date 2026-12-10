@@ -243,6 +243,7 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - **STOP**:
   - ✅ (Playwright, not kept) hover a thumbnail: its frame lights up
   - ✅ (Playwright, not kept) click ×, confirm: the photo is gone from the grid, the collage closes the gap, most frames haven't moved, the files are gone from disk
+- ⏱️ Agent time: 7 min
 
 ### Task 18: Add photos to an existing layout
 - Spec: M38, M37, M23c
