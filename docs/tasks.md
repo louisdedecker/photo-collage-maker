@@ -50,13 +50,13 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 
 ### Task 4: Guided random search (Auto-arrange core)
 - Spec: M31, M32, M33, M34, M35, M39, [layout-algorithm.md](layout-algorithm.md) §3, §8
-- 🔲 Random initial tree for N photos, from a seed
-- 🔲 Moves: flip a branch, swap two photos, move a photo elsewhere
-- 🔲 Score: ratio fit (highest weight), equal areas (high), 4-way crossings (medium), long straight seams (medium); weights passed as options
-- 🔲 Simulated annealing loop; `arrange(photos, canvasRatio, seed, weights?)` returns a layout and each photo's crop %; photos over ~10% are flagged, the layout is returned anyway (M39)
-- 🔲 Tests: same photos + seed give the same layout; different seeds differ; frames fill the canvas; for 40 mixed photos on 4:3 the max crop is under 10% and the median under 3%; no 4-way crossing in typical results; 100 photos arrange in under 1 s; 2 photos with an extreme panorama still return a layout with the flag set
+- ✅ Random initial tree for N photos, from a seed
+- ✅ Moves: flip a branch, swap two photos, move a photo elsewhere
+- ✅ Score: ratio fit (highest weight), equal areas (high), 4-way crossings (medium), long straight seams (medium); weights passed as options
+- ✅ Simulated annealing loop; `arrange(photos, canvasRatio, seed, weights?)` returns a layout and each photo's crop %; photos over ~10% are flagged, the layout is returned anyway (M39)
+- ✅ Tests: same photos + seed give the same layout; different seeds differ; frames fill the canvas; for 40 mixed photos on 4:3 the max crop is under 10% and the median under 3%; no 4-way crossing in typical results; 100 photos arrange in under 1 s; 2 photos with an extreme panorama still return a layout with the flag set
 - **STOP**:
-  - 🔲 run `npm test`: the search tests pass, including the timing test
+  - ✅ run `npm test`: the search tests pass, including the timing test
 
 ### Task 5: Layout prototype page
 - Spec: M33, M34, M35, §7 open question (pinwheel), [layout-algorithm.md](layout-algorithm.md) §5, §8

@@ -78,6 +78,12 @@ Small changes ("moves"):
 
 The search accepts an occasional worse step early on, so it doesn't get stuck on the first decent layout ("simulated annealing").
 
+How it's tuned (Task 4, `src/lib/layout/arrange.ts`):
+- The random start is **balanced**: photos shuffled, the list cut near its middle, blocks glued side by side when wider than tall. A fully random start gave deep, lopsided trees the small moves couldn't repair (one photo got 50× another's area).
+- **3 independent runs**, the best one kept: a single run sometimes gets stuck on a poor layout.
+- The equal-areas score has an extra penalty for frames outside ~0.6×–1.6× their fair share, so one oversized photo isn't hidden by the average.
+- Measured on 20–100 mixed photos (4:3 canvas): cropping well under 1%, every frame between ~0.4× and ~2.6× its fair share, 100 photos in ~0.4 s.
+
 ### The score (lower = better)
 
 - **Ratio fit** (weight: highest): how far the tree's ratio is from the canvas ratio. Determines how much cropping is needed.

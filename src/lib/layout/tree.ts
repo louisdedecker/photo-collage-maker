@@ -20,3 +20,10 @@ export function treeRatio(tree: Tree, ratios: Ratios): number {
 }
 
 const sum = (values: number[]) => values.reduce((total, v) => total + v, 0);
+
+/** Photo ids in the tree, left to right / top to bottom. */
+export function leafIds(tree: Tree, into: string[] = []): string[] {
+  if (isLeaf(tree)) into.push(tree.photo);
+  else for (const child of tree.children) leafIds(child, into);
+  return into;
+}
