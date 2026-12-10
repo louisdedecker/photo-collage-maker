@@ -58,5 +58,34 @@
     "zoomLevel": "{percent}%",
     "fit": "Fit",
     "saved": "Saved"
+  },
+  "Prototype": {
+    "title": "Layout prototype",
+    "subtitle": "Dev only: coloured rectangles stand for photos.",
+    "photos": "Photos",
+    "canvasRatio": "Canvas ratio",
+    "seed": "Seed",
+    "rerun": "Re-run",
+    "weights": "Score weights",
+    "weight": {
+      "ratio": "Ratio fit",
+      "area": "Equal areas",
+      "crossings": "4-way crossings",
+      "seams": "Long seams"
+    },
+    "resetWeights": "Reset weights",
+    "showFirstCut": "Show first cut",
+    "maxCrop": "Max crop",
+    "medianCrop": "Median crop",
+    "overCropped": "Over 10%",
+    "time": "Arrange time",
+    "milliseconds": "{value, number, integer} ms",
+    "canvasLabel": "Collage of {count} photos",
+    "legend": {
+      "portrait": "Portrait",
+      "square": "Square",
+      "landscape": "Landscape",
+      "panorama": "Panorama"
+    }
   }
 }

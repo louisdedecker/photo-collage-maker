@@ -15,6 +15,7 @@ This file guides Claude Code when working in this repository.
 - ✅ Task 2: all screens with placeholder content (home `/`, empty state `/?empty`, project `/projects/[name]`).
 - ✅ Task 3: layout tree, ratios, frames, crop % and source rectangle, seeded RNG (`src/lib/layout/`).
 - ✅ Task 4: Auto-arrange core, `arrange(photos, canvasRatio, seed, weights?)` in `src/lib/layout/arrange.ts` (simulated annealing, score in `score.ts`, moves in `search.ts`).
+- ✅ Task 5: throwaway layout prototype at `/prototype` (dev only, 404 in production): `src/app/prototype/`. Rendered in the browser only (`use(browser())`): `arrange` gives different layouts in Node and the browser.
 - Next.js 16 has breaking changes: read `AGENTS.md` and the docs in `node_modules/next/dist/docs/` before using a framework API. `cacheComponents` is on.
 
 ## Commands

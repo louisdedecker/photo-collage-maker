@@ -185,4 +185,5 @@ The tree itself is saved, plus the computed frames as fractions of the canvas, s
 
 - The layout code is a **plain TypeScript module** with no UI and no file access: photos and canvas ratio in, tree and frames out. The browser (instant feedback) and the server (export) use the same code.
 - The random search uses a **seed**, so the same photos and seed always give the same layout. That makes it testable and lets "Auto-arrange" offer a different result each click.
+  - Only **within one JavaScript engine**: Node and the browser give slightly different `Math.exp` / `Math.log` / `**` results, and the search turns that into a different layout (found in Task 5). So a layout is computed once and **saved** (tree + frames in `layout.json`), never recomputed from its seed on the other side.
 - **Build it first, as a throwaway prototype:** a page that draws coloured rectangles for 40–100 random photo shapes, with sliders for the score weights. That shows whether the result looks organic before any real screen is built.

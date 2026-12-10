@@ -60,9 +60,9 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 
 ### Task 5: Layout prototype page
 - Spec: M33, M34, M35, §7 open question (pinwheel), [layout-algorithm.md](layout-algorithm.md) §5, §8
-- 🔲 Throwaway page `/prototype` (dev only): draws the layout as coloured rectangles for 40–100 random photo shapes (portrait, square, landscape, panorama)
-- 🔲 Controls: number of photos, canvas ratio, seed / [Re-run], sliders for the four score weights
-- 🔲 Shows max and median crop % and the arrange time
+- ✅ Throwaway page `/prototype` (dev only): draws the layout as coloured rectangles for 40–100 random photo shapes (portrait, square, landscape, panorama)
+- ✅ Controls: number of photos, canvas ratio, seed / [Re-run], sliders for the four score weights
+- ✅ Shows max and median crop % and the arrange time
 - **STOP**:
   - 🔲 open `/prototype`, re-run a few times with 40 and 100 photos: frames fill the canvas, no visible rows or columns, sizes look roughly equal
   - 🔲 check whether the first full-canvas cut is visible; decide the pinwheel open question (spec §7) and tell Claude, who updates the spec
