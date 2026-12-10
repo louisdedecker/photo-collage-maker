@@ -38,6 +38,7 @@ This file guides Claude Code when working in this repository.
 - ✅ Task 24: export on the server: `POST /api/projects/[name]/export` → `exportProject` (`src/lib/export/`) draws the frames from the originals with `renderCollage` (`src/lib/images/collage.ts`): full pixel size, JPG 95, sRGB, DPI; saved by `storage.saveExport` as `exports/exported_YYYY-MM-DD_HH-mm.jpg` (`_2`, … when the name is taken).
 - ✅ Task 25: export from the browser: `ExportButton` (progress bar, "Exported …", [Download]) calls `requestExport` (`src/lib/export/request.ts`, browser-safe) through the store's `exportCollage`; download route `GET /api/projects/[name]/exports/[file]`; status bar shows `storage.lastExport` (latest file in `exports/`); E2E in `e2e/export.spec.ts`.
 - ✅ Task 28: feedback round: library vs collage (an empty collage = no layout): `addToCollage` / `removeFromCollage` / Rearrange of the collage only in `src/lib/arrange/`, server actions `addToCollage` / `removeFromCollage` in `src/app/actions/photos.ts`; import asks "Arrange N…" / "Add N…" (`arrange-dialog.tsx`), [Add all photos] on the empty canvas, × on a collage photo, thumbnail selection (`selection.ts`) and drag onto the work area (`library-drag.tsx`, a dnd-kit context around the left pane and work area); Layout dropdown asks and is undoable (`settingsQuestion` in the store, `restoreLayout(…, layoutSystem)`); over-crop badge above `OVER_CROP_WARNING` (15%); export toast (Sonner `Toaster` in `src/app/layout.tsx`).
+- ✅ Task 30: photo size limit: `MAX_PHOTO_MB` in `src/lib/config.ts` (default 10, 1 MB = 1,000,000 bytes); `planImport` skips bigger files as `too-big` before reading them, not counted against `MAX_PHOTOS`; `ImportResult.tooBig` → "N files skipped (over 10 MB)." in the left pane.
 - Next.js 16 has breaking changes: read `AGENTS.md` and the docs in `node_modules/next/dist/docs/` before using a framework API. `cacheComponents` is on.
 
 ## Commands
@@ -51,7 +52,7 @@ This file guides Claude Code when working in this repository.
 
 ## Architecture
 
-- `src/lib/config.ts`: settings from `.env` (`PROJECTS_DIR`, `MAX_PHOTOS`), with defaults. Copy `.env.example` to `.env`.
+- `src/lib/config.ts`: settings from `.env` (`PROJECTS_DIR`, `MAX_PHOTOS`, `MAX_PHOTO_MB`), with defaults. Copy `.env.example` to `.env`.
 - `src/lib/storage/`: all file access, rooted at `PROJECTS_DIR`. Nothing else touches the disk. Pure parts that forms import directly: `names.ts` (project name rules), `presets.ts` (preset list operations, picker match). Server code imports `storage` from `@/lib/storage` (tests: `createStorage(tempDir)`); errors are `StorageError` (`not-found`, `invalid`, `bad-name`); create / rename return `{ ok: false, rule }` for a broken name rule. Client code needing the name rules imports `@/lib/storage/names` (no file access).
 - `src/lib/layout/`: pure layout engine, no UI, no file access. Outside the engine, import only from `@/lib/layout` (`index.ts`): pick a system with `getLayoutSystem(id)` from the registry, use frames and crop helpers; never read a layout's `data`.
   - shared: `types.ts`, `random.ts`, `crop.ts`, `order.ts` (natural sort, file ranks), `score.ts` + `lines.ts` (score on frames), `anneal.ts` (search loop), `packed.ts` (frames in flat arrays for the search), `system.ts` (the interface, `rebuildInSteps`), `pins.ts` (moves that keep pinned photos in place), `rebuild.ts` (swap / add / remove / replace, dispatched on `layout.system`)
@@ -61,7 +62,7 @@ This file guides Claude Code when working in this repository.
 - `src/lib/zoom/`: work-area zoom levels (fit = 100%, [−] / [+] steps); pure.
 - `src/lib/size/`: export size (px / cm, DPI): export pixels, unit conversion and the same-ratio check (`sameRatio`, M14b); pure, used by the settings form and `src/lib/arrange`.
 - `src/lib/images/`: sharp / heic-convert, bytes in, bytes out: `preparePhoto` (HEIC → JPG q95, thumbnail ~800 px with EXIF orientation applied, real size after orientation); export later.
-- `src/lib/import/`: `importPhotos(storage, project, files, { maxPhotos, overwrite })`: plans the drop on names (`plan.ts`, pure: skip, `-2` renames, duplicates, limit), prepares each photo, stores it with `storage.savePhoto`. Photos are listed with `storage.readPhotos` (sizes in `layout.json` under `photos`).
+- `src/lib/import/`: `importPhotos(storage, project, files, { maxPhotos, maxPhotoMb, overwrite })`: plans the drop on names and sizes (`plan.ts`, pure: skip, too big, `-2` renames, duplicates, limit), prepares each photo, stores it with `storage.savePhoto`. Photos are listed with `storage.readPhotos` (sizes in `layout.json` under `photos`).
 - `src/app/api/projects/[name]/photos/route.ts`: the import route (multipart `files`, `overwrite`), answers with an `ImportResult`.
 - `src/i18n/request.ts` + `messages/en.json`: every UI text goes through next-intl.
 - `src/components/ui/`: shadcn/ui components. shadcn now ships **Base UI** primitives (not Radix): use the `render` prop instead of `asChild`. For links styled as buttons use `<Link className={buttonVariants(...)}>` (Base UI's Button forces `role="button"`).

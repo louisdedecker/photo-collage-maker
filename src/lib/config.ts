@@ -7,11 +7,14 @@ export type AppConfig = {
   projectsDir: string;
   /** Max number of photos per project. */
   maxPhotos: number;
+  /** Max size of one imported photo file, in MB (1 MB = 1,000,000 bytes); bigger files are skipped (M18b). */
+  maxPhotoMb: number;
 };
 
 const DEFAULTS: AppConfig = {
   projectsDir: "./projects",
   maxPhotos: 100,
+  maxPhotoMb: 10,
 };
 
 function positiveInteger(value: string | undefined): number | undefined {
@@ -24,6 +27,7 @@ export function readConfig(env: Record<string, string | undefined>): AppConfig {
   return {
     projectsDir: env.PROJECTS_DIR?.trim() || DEFAULTS.projectsDir,
     maxPhotos: positiveInteger(env.MAX_PHOTOS) ?? DEFAULTS.maxPhotos,
+    maxPhotoMb: positiveInteger(env.MAX_PHOTO_MB) ?? DEFAULTS.maxPhotoMb,
   };
 }
 

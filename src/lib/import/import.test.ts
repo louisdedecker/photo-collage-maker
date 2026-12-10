@@ -46,8 +46,12 @@ afterEach(async () => {
 });
 
 const file = (name: string, data: Uint8Array): DroppedFile => ({ name, data });
-const run = (files: DroppedFile[], options: { maxPhotos?: number; overwrite?: string[] } = {}) =>
-  importPhotos(storage, project, files, { maxPhotos: options.maxPhotos ?? 100, overwrite: options.overwrite });
+const run = (files: DroppedFile[], options: { maxPhotos?: number; maxPhotoMb?: number; overwrite?: string[] } = {}) =>
+  importPhotos(storage, project, files, {
+    maxPhotos: options.maxPhotos ?? 100,
+    maxPhotoMb: options.maxPhotoMb,
+    overwrite: options.overwrite,
+  });
 
 const projectFile = (...parts: string[]) => join(root, project, ...parts);
 const listFolder = async (folder: string) => (await readdir(projectFile(folder))).sort();
@@ -170,6 +174,63 @@ describe("importPhotos", () => {
     const result = await run([file("IMG_1.jpg", fixtures.webp), file("IMG_2.jpg", fixtures.webp)], { maxPhotos: 2 });
     expect(result).toMatchObject({ ok: true, imported: ["IMG_2.jpg"], duplicates: [{ name: "IMG_1.jpg" }] });
     expect(await run([file("IMG_3.jpg", fixtures.webp)], { maxPhotos: 2 })).toMatchObject({ ok: false, fit: 0, photos: 1 });
+  });
+
+  it("skips a file over the size limit before reading it, counted apart from unsupported files (M18b)", async () => {
+    // 1 MB = 1,000,000 bytes, as Finder shows sizes; the content doesn't matter, it's never read.
+    const big = new Uint8Array(1_000_001);
+    const result = await run([file("big.jpg", big), file("IMG_1.jpg", fixtures.webp), file("notes.txt", fixtures.txt)], {
+      maxPhotoMb: 1,
+    });
+    expect(result).toEqual({
+      ok: true,
+      imported: ["IMG_1.jpg"],
+      duplicates: [],
+      skipped: 1,
+      tooBig: { files: 1, limitMb: 1 },
+    });
+    expect(await listFolder("sources")).toEqual(["IMG_1.jpg"]);
+  });
+
+  it("imports a photo exactly at the size limit; one byte over is skipped (M18b)", async () => {
+    const limitMb = fixtures.webp.length / 1_000_000;
+    expect(await run([file("at.webp", fixtures.webp)], { maxPhotoMb: limitMb })).toEqual({
+      ok: true,
+      imported: ["at.webp"],
+      duplicates: [],
+      skipped: 0,
+    });
+    const over = (fixtures.webp.length - 1) / 1_000_000;
+    expect(await run([file("over.webp", fixtures.webp)], { maxPhotoMb: over })).toMatchObject({
+      imported: [],
+      tooBig: { files: 1 },
+    });
+  });
+
+  it("doesn't count files over the size limit against the photo limit (M18b, M24)", async () => {
+    const big = new Uint8Array(1_000_001);
+    const result = await run([file("big1.jpg", big), file("big2.jpg", big), file("IMG_1.jpg", fixtures.webp)], {
+      maxPhotos: 1,
+      maxPhotoMb: 1,
+    });
+    expect(result).toMatchObject({ ok: true, imported: ["IMG_1.jpg"], tooBig: { files: 2, limitMb: 1 } });
+  });
+
+  it("says how many files were too big when it refuses a drop over the photo limit (M18b, M24)", async () => {
+    const big = new Uint8Array(1_000_001);
+    const result = await run([file("big.jpg", big), file("IMG_1.jpg", fixtures.webp), file("IMG_2.jpg", fixtures.webp)], {
+      maxPhotos: 1,
+      maxPhotoMb: 1,
+    });
+    expect(result).toEqual({
+      ok: false,
+      reason: "limit",
+      limit: 1,
+      fit: 1,
+      photos: 2,
+      skipped: 0,
+      tooBig: { files: 1, limitMb: 1 },
+    });
   });
 
   it("reports progress over the photos it writes: 0 / n first, then one step per photo (M22)", async () => {

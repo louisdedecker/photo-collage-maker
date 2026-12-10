@@ -1,5 +1,5 @@
 /**
- * Which file of a drop goes where, decided on names alone, before any image is read (spec M18, M23, M23b, M24).
+ * Which file of a drop goes where, decided on names and sizes alone, before any image is read (spec M18, M18b, M23, M23b, M24).
  * Pure: no file access.
  */
 
@@ -36,30 +36,41 @@ function numbered(name: string, n: number): string {
   return `${name.slice(0, dot)}-${n}${name.slice(dot)}`;
 }
 
+/** Bytes in one MB of the photo size limit: 1,000,000, as Finder shows file sizes (M18b). */
+export const BYTES_PER_MB = 1_000_000;
+
+/** A dropped file as the plan sees it: its name (folders allowed) and its size in bytes. */
+export type DropEntry = { name: string; size: number };
+
 export type PlannedFile =
   | { index: number; action: "skip" }
+  | { index: number; action: "too-big" }
   | { index: number; action: "write"; name: string; kind: PhotoKind }
   | { index: number; action: "duplicate"; name: string };
 
 export type ImportPlan =
   | { ok: true; files: PlannedFile[] }
-  | { ok: false; limit: number; fit: number; photos: number; skipped: number };
+  | { ok: false; limit: number; fit: number; photos: number; skipped: number; tooBig: number };
 
 /**
  * Plans a drop:
  * - unsupported files are skipped (M18);
+ * - photos bigger than `maxPhotoMb` are skipped too, as `too-big` (M18b); they don't count against `maxPhotos`;
  * - the later of two files with the same stored name is renamed `-2`, `-3`, … to a name free in the drop and the project (M23b);
  * - a name already in the project is a duplicate, not written, unless it's in `overwrite`; then it's written under the existing name (M23);
  * - when the new photos don't all fit under `maxPhotos`, the whole drop is refused (M24). Duplicates and overwrites aren't new photos.
  */
 export function planImport(
-  paths: readonly string[],
+  entries: readonly DropEntry[],
   existing: readonly string[],
-  options: { maxPhotos: number; overwrite?: readonly string[] },
+  options: { maxPhotos: number; maxPhotoMb?: number; overwrite?: readonly string[] },
 ): ImportPlan {
   const inProject = new Map(existing.map((name) => [key(name), name]));
   const overwrite = new Set((options.overwrite ?? []).map(key));
-  const named = paths.map((path) => storedName(path));
+  const maxBytes = options.maxPhotoMb === undefined ? Infinity : options.maxPhotoMb * BYTES_PER_MB;
+  const tooBig = entries.map((entry) => storedName(entry.name) !== null && entry.size > maxBytes);
+  // A file over the size limit plays no part in the names: it's never stored.
+  const named = entries.map((entry, index) => (tooBig[index] ? null : storedName(entry.name)));
 
   // A file keeps its own name when it's the first with that name in the drop; the others are renamed.
   const firsts = new Set<number>();
@@ -73,6 +84,7 @@ export function planImport(
   });
 
   const files = named.map((stored, index): PlannedFile => {
+    if (tooBig[index]) return { index, action: "too-big" };
     if (!stored) return { index, action: "skip" };
     if (!firsts.has(index)) {
       let n = 2;
@@ -91,7 +103,8 @@ export function planImport(
   const fit = Math.max(0, options.maxPhotos - existing.length);
   if (newPhotos > fit) {
     const skipped = files.filter((f) => f.action === "skip").length;
-    return { ok: false, limit: options.maxPhotos, fit, photos: newPhotos, skipped };
+    const big = files.filter((f) => f.action === "too-big").length;
+    return { ok: false, limit: options.maxPhotos, fit, photos: newPhotos, skipped, tooBig: big };
   }
   return { ok: true, files };
 }

@@ -409,9 +409,9 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 
 ### Task 30: Photo size limit
 - Spec: M18b, §2 Limits in configuration
-- 🔲 The app reads `MAX_PHOTO_MB` from `.env` in `src/lib/config.ts` (default 10 when missing or invalid), like `MAX_PHOTOS`; `.env.example` documents it
-- 🔲 Import skips files over the limit before preparing them (`src/lib/import/plan.ts`), counted apart from unsupported files; not counted against `MAX_PHOTOS`
-- 🔲 On import, a photo over the limit shows an error message in the left pane: "2 files skipped (over 10 MB).", through next-intl, next to the unsupported-file message; the limit in the message comes from `MAX_PHOTO_MB`
-- 🔲 Unit tests: config default and override, a file over the limit skipped, one at the limit imported
+- ✅ The app reads `MAX_PHOTO_MB` from `.env` in `src/lib/config.ts` (default 10 when missing or invalid), like `MAX_PHOTOS`; `.env.example` documents it
+- ✅ Import skips files over the limit before preparing them (`src/lib/import/plan.ts`), counted apart from unsupported files; not counted against `MAX_PHOTOS`
+- ✅ On import, a photo over the limit shows an error message in the left pane: "2 files skipped (over 10 MB).", through next-intl, next to the unsupported-file message; the limit in the message comes from `MAX_PHOTO_MB`
+- ✅ Unit tests: config default and override, a file over the limit skipped, one at the limit imported
 - **STOP**:
-  - 🔲 set `MAX_PHOTO_MB=1` in `.env`, restart, drop a 3 MB photo and a small one: the small one is imported, "1 file skipped (over 1 MB)." shows
+  - ✅ (Playwright, not kept; `MAX_PHOTO_MB=1` given in the dev server's environment, which Next.js reads like `.env`) set `MAX_PHOTO_MB=1` in `.env`, restart, drop a 3 MB photo and a small one: the small one is imported, "1 file skipped (over 1 MB)." shows

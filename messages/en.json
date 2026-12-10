@@ -95,6 +95,7 @@
     "importing": "Importing {done} / {total}…",
     "importProgress": "Import progress",
     "skipped": "{count, plural, one {# file skipped} other {# files skipped}} (not a supported photo).",
+    "tooBig": "{count, plural, one {# file skipped} other {# files skipped}} (over {limit} MB).",
     "limit": "{fit, plural, =0 {No more photos fit} one {Only # more photo fits} other {Only # more photos fit}} (limit {limit}). This drop has {photos}.",
     "importFailed": "The import failed. Try again.",
     "saving": "Saving…",
