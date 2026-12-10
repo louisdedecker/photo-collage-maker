@@ -240,7 +240,7 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
   - ✅ (Playwright, not kept) hover a thumbnail: its frame lights up
   - ✅ (Playwright, not kept) click ×, confirm: the photo is gone from the grid, the collage closes the gap, most frames haven't moved, the files are gone from disk
 - ⚠️ **Questions**:
-  - 🔲 Removing a photo sometimes rebuilds the whole collage (all 19 frames in a 20-photo collage; 9 of 40 in a bigger one). This is the Task 6 rule: the rebuilt area grows while a photo would be cropped above ~10%. Is that ok, or should the rebuild stay more local?
+  - ✅ Removing a photo sometimes rebuilds the whole collage (all 19 frames in a 20-photo collage; 9 of 40 in a bigger one). This is the Task 6 rule: the rebuilt area grows while a photo would be cropped above ~10%. Is that ok, or should the rebuild stay more local? → ok as is: less cropping matters more than keeping the rest in place
 - ⏱️ Agent time: 7 min
 
 ### Task 18: Add photos to an existing layout
@@ -261,8 +261,8 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - **STOP**:
   - 🔲 drag a portrait photo onto a landscape one: blue outline on hover, on drop the two swap with an animation, the far side of the collage doesn't move
 - ⚠️ **Questions**:
-  - 🔲 A swapped photo doesn't always land on the other's old place: with 40 mixed photos, about 1 swap in 12 leaves a photo's new frame not touching the other photo's old frame (8 of 87 Pinwheel, 6 of 87 Slicing). The engine keeps the photo at the same place in the tree's leaf order, and a widened group can flip cuts around it (docs/layout-algorithm.md §6). Is that ok, or should a swap keep each photo on (or overlapping) the other's old frame, even if that means more cropping or a wider rebuild?
-  - 🔲 Swaps in a small Pinwheel collage often rebuild the whole canvas: with 20 photos, 11 of 60 swaps moved every frame (40 photos: 1 of 60; Slicing with 20: 1 of 60). The same rule as the Task 17 question (the group widens while a photo would be cropped above ~10%). Is that ok, or should a swap stay more local?
+  - ✅ A swapped photo doesn't always land on the other's old place: with 40 mixed photos, about 1 swap in 12 leaves a photo's new frame not touching the other photo's old frame (8 of 87 Pinwheel, 6 of 87 Slicing). The engine keeps the photo at the same place in the tree's leaf order, and a widened group can flip cuts around it (docs/layout-algorithm.md §6). Is that ok, or should a swap keep each photo on (or overlapping) the other's old frame, even if that means more cropping or a wider rebuild? → ok as is
+  - ✅ Swaps in a small Pinwheel collage often rebuild the whole canvas: with 20 photos, 11 of 60 swaps moved every frame (40 photos: 1 of 60; Slicing with 20: 1 of 60). The same rule as the Task 17 question (the group widens while a photo would be cropped above ~10%). Is that ok, or should a swap stay more local? → ok as is
 - ⏱️ Agent time: 8 min
 
 ### Task 20: Over-crop warning
@@ -282,7 +282,7 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - **STOP**:
   - ✅ (E2E: e2e/crop.spec.ts) double-click a photo, drag it: it can't leave a gap; press Enter: saved; reload: the crop is kept
 - ⚠️ **Questions**:
-  - 🔲 Crop mode works with the mouse only (double-click, then drag), like the spec says (M40); a keyboard user can swap photos (Space / arrow keys) but not crop. Is that ok, or should a focused photo also enter crop mode from the keyboard and move with the arrow keys?
+  - ✅ Crop mode works with the mouse only (double-click, then drag), like the spec says (M40); a keyboard user can swap photos (Space / arrow keys) but not crop. Is that ok, or should a focused photo also enter crop mode from the keyboard and move with the arrow keys? → mouse only, as in the spec
 - ⏱️ Agent time: 8 min
 
 ## Feature: Project settings
@@ -309,9 +309,9 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - ✅ ⚠ on the photo in the collage and in the source pane when below the project DPI, tooltip "Only 180 dpi at this size"
 - ✅ Recomputed after any settings, swap, crop or layout change
 - **STOP**:
-  - 🔲 import a small photo (e.g. 640 × 480) into a 64 × 48 cm 300 dpi project, arrange: ⚠ on it in both places with its dpi; change the size to 16 × 12 cm: the warning goes away (the Playwright run, not kept, with 640 × 480 + nine 4000 × 3000 photos: ⚠ in both places, tooltip "Only 51 dpi at this size"; at 16 × 12 cm its frame was half the canvas wide, so it still showed "Only 203 dpi"; at 8 × 6 cm the warning went away. How the ⚠ and its tooltip look needs your eye)
+  - 🔲 import a small photo (e.g. 640 × 480) into a 64 × 48 cm 300 dpi project, arrange: ⚠ on it in both places with its dpi; change the size to 8 × 6 cm: the warning goes away (the Playwright run, not kept, with 640 × 480 + nine 4000 × 3000 photos: ⚠ in both places, tooltip "Only 51 dpi at this size"; at 16 × 12 cm its frame was half the canvas wide, so it still showed "Only 203 dpi"; at 8 × 6 cm the warning went away. How the ⚠ and its tooltip look needs your eye)
 - ⚠️ **Questions**:
-  - 🔲 A 640 px wide photo reaches 300 dpi only in a frame up to 5.4 cm wide, so at 16 × 12 cm the warning goes away only when its frame is at most a third of the canvas wide. Change the STOP step to a smaller size (e.g. 8 × 6 cm), or keep it and test with enough photos?
+  - ✅ A 640 px wide photo reaches 300 dpi only in a frame up to 5.4 cm wide, so at 16 × 12 cm the warning goes away only when its frame is at most a third of the canvas wide. Change the STOP step to a smaller size (e.g. 8 × 6 cm), or keep it and test with enough photos? → use 8 × 6 cm in the STOP step
 - ⏱️ Agent time: 3 min
 
 ## Feature: Export
