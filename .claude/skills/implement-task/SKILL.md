@@ -44,6 +44,7 @@ Follow `CLAUDE.md` and the docs it links to. Load the skill for each kind of wor
 - Check existing components and modules before writing new ones; extract on the second use.
 - **Mostly unit tests** (Vitest). Put logic in plain modules or hooks, not in components, so it can be unit tested. End-to-end tests only for the main flows (see Finishing, step 2).
 - **Setup task** (no code yet): install only what the task lists, use the versions it names, and add an `.env.example` for any setting.
+- **Tick items as you go**: an item is done when its code is written and its unit tests pass (logic), or it works when you run it (UI). Then tick it 🔲 → ✅ in `docs/tasks.md` right away, so the file shows progress while you work. Not when you start it, never before it works. STOP steps are not ticked here: only in Finishing, step 2.
 
 ## Finishing the task
 
@@ -59,7 +60,7 @@ Follow `CLAUDE.md` and the docs it links to. Load the skill for each kind of wor
    - **Flaky test** (e.g. dnd-kit drag, folder drop): if it can't be made stable quickly, simplify it or delete it, and check that part by hand instead. Say so in the report.
    - Playwright can't run: say so in the report, don't skip it silently.
    - **Changed code after a check passed**: run that check again before ticking it ✅.
-3. Tick the done items 🔲 → ✅ in `docs/tasks.md`. Leave unfinished ones 🔲 and say why. Command-only steps and steps covered by E2E that passed are ✅ (step 2). **Leave the other STOP steps 🔲**: only the user's test ticks them (see "After the report").
+3. Check the item ticks in `docs/tasks.md` (ticked while building): every ✅ item still works after the checks of steps 1 and 2; one that a check broke goes back to 🔲 until it's fixed. Leave unfinished ones 🔲 and say why. Command-only steps and steps covered by E2E that passed are ✅ (step 2). **Leave the other STOP steps 🔲**: only the user's test ticks them (see "After the report").
 4. Update `docs/specs.md` if the task changed or answered something there (open question → ✅).
    - **Work for a later task** (e.g. a rule you added that a later screen has to show) → add a 🔲 item to that task's list in `docs/tasks.md`, after its other items: `- 🔲 <what to do> (<spec id or section>, from Task N)`. Point to the spec, don't copy the rule.
    - **Question for the user** (something only the user can decide, that doesn't block this task) → under this task's STOP, in a `⚠️ **Questions**` list, one 🔲 line per question:
@@ -89,8 +90,8 @@ The task is done only when every STOP step is ✅. ⚠️ questions are asked he
 - **⚠️ questions**: ask each one (`AskUserQuestion`). Write the answer on its line: `- ✅ <question> → <answer>`. An answer that asks for work → a 🔲 item in the right task (or a fix now, as in step 3 below).
 - Otherwise ask only about the steps still 🔲:
 
-1. Ask the user whether the STOP steps are ok (`AskUserQuestion`: "All ok" / "Some are not ok" / "Not tested yet"). For "Some are not ok", ask which steps fail.
-2. **Ok** → tick those steps ✅ in `docs/tasks.md`.
+1. Ask about **one step at a time**: one `AskUserQuestion` per STOP step, with the step's text ("Ok" / "Not ok" / "Not tested yet"), and wait for the answer before the next step. ⚠️ questions also one per call, after the steps.
+2. **Ok** → tick that step ✅ in `docs/tasks.md`.
 3. **Not ok** → ask what they see, fix it (`superpowers:systematic-debugging` if the cause isn't obvious), rerun the checks, commit `Task N: fix <what>`, then ask again about the steps that aren't ✅ yet.
 4. Repeat until every step is ✅, or the user says to stop for now (the rest stays 🔲, and the next `/implement-task` asks about them first).
 5. All steps ✅: commit `docs/tasks.md` as `Task N: STOP checked`. Then stop; don't start the next task.
@@ -123,6 +124,9 @@ Open: <anything skipped, WIP or the blocking question, or none>
 | Thought | Do instead |
 |---|---|
 | "I'll start the next task, it's small" | Stop at the STOP. The user tests first. |
+| "I'll tick all the items at the end" | Tick each one as soon as it works, so `docs/tasks.md` shows progress. |
+| "I'm starting this item, I'll tick it now" | Tick only once it works (tests pass or it runs). |
+| "I'll ask about all the STOP steps in one question" | One step per question, one after the other. |
 | "Tests can come after" | Logic is test first. |
 | "This rule in CLAUDE.md / the spec doesn't apply here" | It does. Ask if it really blocks you. |
 | "I'll add this small extra while I'm here" | Not in the task: note it under Later in the spec. |

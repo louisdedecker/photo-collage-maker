@@ -71,14 +71,14 @@ Only when the user chose it (see "Before the first task"). Changes to the table 
 - `NEEDS_USER` → no pause: add the task's STOP steps and ⚠️ questions to a list, say one line ("Task 8 done, 4 STOP steps and 1 question kept for the end. Starting Task 9."), go on.
 - Last task of a feature section → no pause.
 - `WIP` and `BLOCKED` → still pause: a failed check or an open question can't wait.
-- Scope reached, or no 🔲 task left → run the STOP check (step 4) for every collected task, oldest first, one `AskUserQuestion` per task. Fixes and `Task N: STOP checked` commits as in step 4. A fix for an early task may touch later tasks' code: the fix subagent reruns all checks.
+- Scope reached, or no 🔲 task left → run the STOP check (step 4) for every collected task, oldest first, one step at a time as in step 4. Fixes and `Task N: STOP checked` commits as in step 4. A fix for an early task may touch later tasks' code: the fix subagent reruns all checks.
 
 ### 4. STOP check (in this session)
 
 The subagent can't ask the user anything, so this session does `implement-task`'s "After the report" with the user:
 
 1. Show the steps left for the user, copied from the report.
-2. Ask whether they're ok (`AskUserQuestion`: "All ok" / "Some are not ok" / "Not tested yet"). Ask the task's ⚠️ questions in the same call, one question each. Write each answer on its line in `docs/tasks.md` (`- ✅ <question> → <answer>`); an answer that asks for work → a 🔲 item in the right task (or a fix subagent, as in 4).
+2. Ask about **one step at a time**: one `AskUserQuestion` per STOP step, with the step's text ("Ok" / "Not ok" / "Not tested yet"), and wait for the answer before the next. Then the task's ⚠️ questions, also one per call. Write each answer on its line in `docs/tasks.md` (`- ✅ <question> → <answer>`); an answer that asks for work → a 🔲 item in the right task (or a fix subagent, as in 4).
 3. **Ok** → tick those steps ✅ in `docs/tasks.md`, commit `Task N: STOP checked`, go on with the next task (if in scope).
 4. **Not ok** → ask what they see, then start a **fix subagent**: "Task N: the user reports <what they see> on STOP step <step>. Fix it following `implement-task` (`superpowers:systematic-debugging` if the cause isn't obvious), rerun the checks, commit `Task N: fix <what>`, report as in 'Running as a subagent'." Then ask again.
 5. **Not tested yet** → stop here. The next run asks about them first.
