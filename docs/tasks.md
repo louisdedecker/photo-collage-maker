@@ -195,6 +195,7 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
   - ✅ (E2E: e2e/import.spec.ts) after an import: the grid shows every thumbnail, the counter matches
   - ✅ (E2E: e2e/import.spec.ts) drop the same photo again: the dialog asks; [Ignore] keeps the old one, [Overwrite] replaces it
   - ✅ (E2E: e2e/import.spec.ts) drop `IMG_1.heic` when `IMG_1.jpg` exists: the dialog asks
+- ⏱️ Agent time: 5 min
 
 ## Feature: Collage in the work area
 
