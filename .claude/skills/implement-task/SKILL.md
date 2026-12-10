@@ -48,13 +48,14 @@ Follow `CLAUDE.md` and the docs it links to. Load the skill for each kind of wor
 
 1. Run and read the output of the project's checks (unit tests, type check, lint, build), as named in `CLAUDE.md`, the tech stack doc or `package.json`. For a setup task, these checks are part of what you set up.
 2. Run whatever part of the STOP you can run yourself (scripts, `curl`, the app with the `run` skill). Name the parts only the user can check.
+   - **Command-only STOP step** (a command and its expected result, e.g. "run `npm test`: storage tests pass"): run it yourself and read the output. It passes → tick it ✅ yourself. The user doesn't need to repeat it.
    - **A task that changes the UI is checked with Playwright before the report**, not only with unit tests: write the STOP's steps as a Playwright script, run it, take screenshots and look at them.
    - **Main flow** (home, import, swap, crop, export): keep the script as a test in `e2e/`, so `npm run e2e` catches regressions later.
    - **Run only this task's E2E test** (`npx playwright test e2e/<file>`), not the whole suite. The full `npm run e2e` runs once, at the last task of a feature section.
    - **Anything else**: run the script from the scratchpad and throw it away; don't add it to `e2e/`.
    - **Flaky test** (e.g. dnd-kit drag, folder drop): if it can't be made stable quickly, simplify it or delete it, and check that part by hand instead. Say so in the report.
    - Playwright can't run: say so in the report, don't skip it silently.
-3. Tick the done items 🔲 → ✅ in `docs/tasks.md`. Leave unfinished ones 🔲 and say why. **Leave the STOP steps 🔲**: only the user's test ticks them (see "After the report").
+3. Tick the done items 🔲 → ✅ in `docs/tasks.md`. Leave unfinished ones 🔲 and say why. **Leave the other STOP steps 🔲**: only the user's test ticks them (see "After the report"). Command-only steps you ran and passed are ✅ (step 2).
 4. Update `docs/specs.md` if the task changed or answered something there (open question → ✅).
 5. Update `CLAUDE.md` if the task changed something it describes (status, commands, architecture).
 6. **Commit automatically, without asking**: one commit for the task, on the current branch, message `Task N: <what it does>`. Stage only the files this task touched (`git add <paths>`, not `git add -A`). No secrets, no `.env.local`, no user data. Don't push.
@@ -62,12 +63,16 @@ Follow `CLAUDE.md` and the docs it links to. Load the skill for each kind of wor
 7. Report, then **stop**:
    - what was built
    - checks run, with their result
-   - the STOP steps for the user to test, copied from `docs/tasks.md`
+   - the STOP steps you ran yourself, with their output (e.g. "`npm test`: 14 storage tests pass")
+   - the STOP steps left for the user to test, copied from `docs/tasks.md`; none left → say "STOP checked, nothing for you to test"
    - anything skipped or open
 
 ## After the report: STOP check with the user
 
-The task is done only when the user has tested every STOP step.
+The task is done only when every STOP step is ✅.
+
+- **Every STOP step was command-only and passed**: they're already ✅ in the task commit. Skip this section: say the task is done, then stop.
+- Otherwise ask only about the steps still 🔲:
 
 1. Ask the user whether the STOP steps are ok (`AskUserQuestion`: "All ok" / "Some are not ok" / "Not tested yet"). For "Some are not ok", ask which steps fail.
 2. **Ok** → tick those steps ✅ in `docs/tasks.md`.
