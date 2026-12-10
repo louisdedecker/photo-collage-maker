@@ -1,19 +1,23 @@
 /**
  * Import route (spec M18–M24): `POST /api/projects/<name>/photos`, multipart form data with
  * `files` (one entry per dropped file; its file name may hold folders) and `overwrite`
- * (one entry per stored name the user chose to replace, M23).
+ * (one entry per stored name the user chose to replace, M23). When the project has a layout, the
+ * imported photos are then placed in it by a local rebuild, saved (M38, M23c).
  * Answers with a stream of `ImportEvent`s, one JSON object per line: progress (M22), then the
  * `ImportResult` (or an error). An unknown project is a 404, a bad request a 400, before any stream.
  */
+import { placeImported } from "@/lib/arrange";
 import { config } from "@/lib/config";
+import type { Photo } from "@/lib/layout";
 import { importPhotos, type DroppedFile } from "@/lib/import";
 import { encodeEvent, IMPORT_EVENTS_TYPE, type ImportEvent } from "@/lib/import/events";
 import { storage, StorageError } from "@/lib/storage";
 
 export async function POST(request: Request, ctx: RouteContext<"/api/projects/[name]/photos">) {
   const { name } = await ctx.params;
+  let before: Photo[];
   try {
-    await storage.readPhotos(name);
+    before = await storage.readPhotos(name);
   } catch (error) {
     if (error instanceof StorageError && error.kind === "not-found") {
       return Response.json({ error: error.message }, { status: 404 });
@@ -44,6 +48,9 @@ export async function POST(request: Request, ctx: RouteContext<"/api/projects/[n
           overwrite,
           onProgress: (done, total) => send({ type: "progress", done, total }),
         });
+        if (result.ok && result.imported.length > 0) {
+          await placeImported(storage, name, before, result.imported, Math.floor(Math.random() * 2 ** 31));
+        }
         send({ type: "result", result });
       } catch (error) {
         console.error("Import failed", error);

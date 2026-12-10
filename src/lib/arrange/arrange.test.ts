@@ -3,8 +3,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { Frame, Layout } from "@/lib/layout";
 import { createStorage, type Settings, type Storage } from "@/lib/storage";
-import { rearrange, removeProjectPhoto, restoreLayout } from ".";
+import { placeImported, rearrange, removeProjectPhoto, restoreLayout } from ".";
 
 let root: string;
 let storage: Storage;
@@ -143,6 +144,79 @@ describe("removeProjectPhoto (M28, M37)", () => {
     await project(3);
     const layout = await rearrange(storage, "Trip", 1);
     await expect(removeProjectPhoto(storage, "Trip", "IMG_9.jpg", 1)).rejects.toMatchObject({ kind: "not-found" });
+    expect(await storage.readLayout("Trip")).toEqual(layout);
+  });
+});
+
+describe("placeImported (M38, M23c)", () => {
+  const save = (name: string, width: number, height: number) =>
+    storage.savePhoto("Trip", { name, source: bytes, thumbnail: bytes, width, height });
+  const unmovedShare = (before: Layout, after: Layout) => {
+    const ids = Object.keys(before.frames).filter((id) => after.frames[id]);
+    const same = (a: Frame, b: Frame) => a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
+    return ids.filter((id) => same(before.frames[id], after.frames[id])).length / ids.length;
+  };
+  const filledArea = (layout: Layout) => Object.values(layout.frames).reduce((sum, f) => sum + f.w * f.h, 0);
+
+  it("new photos are placed with a local rebuild and saved: most frames don't move", async () => {
+    await project(40);
+    const before = (await rearrange(storage, "Trip", 1))!;
+    const photos = await storage.readPhotos("Trip");
+    await save("NEW_1.jpg", 4000, 3000);
+    await save("NEW_2.jpg", 3000, 4000);
+    await save("NEW_3.jpg", 2000, 2000);
+    const placed = (await placeImported(storage, "Trip", photos, ["NEW_1.jpg", "NEW_2.jpg", "NEW_3.jpg"], 5))!;
+    expect(await storage.readLayout("Trip")).toEqual(placed);
+    expect(Object.keys(placed.frames).sort()).toEqual((await storage.readPhotos("Trip")).map((p) => p.id).sort());
+    expect(filledArea(placed)).toBeCloseTo(1, 6);
+    expect(unmovedShare(before, placed)).toBeGreaterThan(0.5);
+    for (const id of ["NEW_1.jpg", "NEW_2.jpg", "NEW_3.jpg"]) expect(placed.frames[id]).toMatchObject({ cropX: 0.5, cropY: 0.5 });
+  });
+
+  it("an overwritten photo with new proportions keeps its place, gets a frame of its new shape and a centred crop", async () => {
+    await project(40);
+    const arranged = (await rearrange(storage, "Trip", 1))!;
+    // IMG_1 is landscape; its crop was moved by hand.
+    const moved = { ...arranged, frames: { ...arranged.frames, "IMG_1.jpg": { ...arranged.frames["IMG_1.jpg"], cropX: 0.2 } } };
+    await storage.writeLayout("Trip", moved);
+    const photos = await storage.readPhotos("Trip");
+    await save("IMG_1.jpg", 3000, 4000);
+    const placed = (await placeImported(storage, "Trip", photos, ["IMG_1.jpg"], 5))!;
+    const f = placed.frames["IMG_1.jpg"];
+    const old = arranged.frames["IMG_1.jpg"];
+    expect(Math.min(f.x + f.w, old.x + old.w) - Math.max(f.x, old.x)).toBeGreaterThan(0);
+    expect(Math.min(f.y + f.h, old.y + old.h) - Math.max(f.y, old.y)).toBeGreaterThan(0);
+    expect((f.w * (64 / 48)) / f.h).toBeLessThan(1);
+    expect(f).toMatchObject({ cropX: 0.5, cropY: 0.5 });
+    expect(filledArea(placed)).toBeCloseTo(1, 6);
+    expect(unmovedShare(arranged, placed)).toBeGreaterThan(0.5);
+    expect(await storage.readLayout("Trip")).toEqual(placed);
+  });
+
+  it("an overwritten photo with the same proportions keeps its frame; only its crop goes back to centred", async () => {
+    await project(12);
+    const arranged = (await rearrange(storage, "Trip", 1))!;
+    const moved = { ...arranged, frames: { ...arranged.frames, "IMG_1.jpg": { ...arranged.frames["IMG_1.jpg"], cropY: 0.9 } } };
+    await storage.writeLayout("Trip", moved);
+    const photos = await storage.readPhotos("Trip");
+    await save("IMG_1.jpg", 8000, 6000);
+    const placed = (await placeImported(storage, "Trip", photos, ["IMG_1.jpg"], 5))!;
+    expect(placed).toEqual(arranged);
+    expect(await storage.readLayout("Trip")).toEqual(arranged);
+  });
+
+  it("without a layout: nothing is placed or saved (the offer to arrange asks, M29)", async () => {
+    await project(3);
+    const photos = await storage.readPhotos("Trip");
+    await save("NEW_1.jpg", 4000, 3000);
+    expect(await placeImported(storage, "Trip", photos, ["NEW_1.jpg"], 1)).toBeNull();
+    expect(await storage.readLayout("Trip")).toBeNull();
+  });
+
+  it("nothing imported: the layout stays as it is", async () => {
+    await project(5);
+    const layout = (await rearrange(storage, "Trip", 1))!;
+    expect(await placeImported(storage, "Trip", await storage.readPhotos("Trip"), [], 1)).toEqual(layout);
     expect(await storage.readLayout("Trip")).toEqual(layout);
   });
 });

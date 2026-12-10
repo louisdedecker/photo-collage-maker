@@ -3,7 +3,7 @@
  * with its order setting (M55, M59), saved in `layout.json`. Server only: reads and writes through storage.
  * The layout is computed once and saved; the browser only draws its frames (docs/layout-algorithm.md §8).
  */
-import { getLayoutSystem, removePhoto, type Layout } from "@/lib/layout";
+import { addPhotos, getLayoutSystem, removePhoto, replacePhoto, type Layout, type Photo } from "@/lib/layout";
 import type { Settings, Storage } from "@/lib/storage";
 
 /** Width ÷ height of the canvas; px or cm, the ratio is the same. */
@@ -53,4 +53,39 @@ export async function removeProjectPhoto(storage: Storage, project: string, phot
         : removePhoto(layout, photo, { photos: remaining, canvasRatio: canvasRatio(settings), seed }).layout;
   }
   await storage.deletePhoto(project, photo, next);
+}
+
+/**
+ * After an import (M38, M23c): when the project has a layout, overwritten photos keep their place
+ * (crop centred; a new shape rebuilds their group, pinned) and new photos are placed with a local
+ * rebuild (M37), not a full rearrange; saved. `before`: the project's photos before the import;
+ * `imported`: the stored names written (new and overwritten). Returns the layout, or null (nothing
+ * saved) when there is none: the offer to arrange asks instead (M29).
+ */
+export async function placeImported(
+  storage: Storage,
+  project: string,
+  before: readonly Photo[],
+  imported: readonly string[],
+  seed: number,
+): Promise<Layout | null> {
+  const [settings, photos, layout] = await Promise.all([
+    storage.readSettings(project),
+    storage.readPhotos(project),
+    storage.readLayout(project),
+  ]);
+  if (!layout || imported.length === 0) return layout;
+  const ratio = canvasRatio(settings);
+  const previous = new Map(before.map((p) => [p.id, p]));
+  let next = layout;
+  imported.forEach((id, i) => {
+    const old = previous.get(id);
+    if (!old || !next.frames[id]) return;
+    const placed = photos.filter((p) => next.frames[p.id]);
+    next = replacePhoto(next, old, { photos: placed, canvasRatio: ratio, seed: seed + i }).layout;
+  });
+  const added = photos.filter((p) => !next.frames[p.id]);
+  if (added.length > 0) next = addPhotos(next, added, { photos, canvasRatio: ratio, seed: seed + imported.length }).layout;
+  await storage.writeLayout(project, next);
+  return next;
 }

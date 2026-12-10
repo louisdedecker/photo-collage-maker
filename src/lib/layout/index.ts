@@ -14,7 +14,7 @@ export {
   type RebuildOptions,
   type RebuildResult,
 } from "./system";
-export { addPhotos, removePhoto, swapPhotos, type RebuildContext } from "./rebuild";
+export { addPhotos, removePhoto, replacePhoto, swapPhotos, type RebuildContext } from "./rebuild";
 export { DEFAULT_WEIGHTS, type ScoreWeights } from "./score";
 export { DEFAULT_ORDER, PHOTO_ORDERS, naturalCompare, sortByFileName, type PhotoOrder } from "./order";
 export { edgeToEdgeLines, type Line } from "./lines";

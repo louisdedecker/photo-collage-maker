@@ -47,7 +47,14 @@ export type ArrangeResult = {
 export type LayoutChange =
   | { kind: "swap"; a: string; b: string }
   | { kind: "add"; photos: readonly Photo[] }
-  | { kind: "remove"; id: string };
+  | { kind: "remove"; id: string }
+  /** A photo overwritten with a new file (M23c): `previous` is its id and size before; its new size is in `photos`. */
+  | { kind: "replace"; previous: Photo };
+
+/** Ratios closer than this (relative) count as the same proportions: an overwrite keeps the frame (M23c). */
+export const SAME_RATIO = 0.005;
+
+const sameRatio = (a: number, b: number) => Math.abs(a / b - 1) <= SAME_RATIO;
 
 export type RebuildOptions = {
   /** A group whose photos are cropped above this widens to a bigger one (default OVER_CROP; −1 forces widening up to the whole canvas). */
@@ -94,8 +101,9 @@ export type RebuildStep = (
 ) => { layout: Layout; rebuilt: Iterable<string> };
 
 /**
- * A local rebuild, one step at a time: a swap and a remove are one step; an add
- * places its photos one after another. Each step goes to the system that made
+ * A local rebuild, one step at a time: a swap, a remove and a replace are one step; an add
+ * places its photos one after another. A replaced photo's crop goes back to centred; with the
+ * same proportions as before, nothing else changes (M23c). Each step goes to the system that made
  * the layout at that point (`steps`), since a pinwheel can fall back to slicing
  * when it rebuilds the whole canvas. Crops and the score are for the final layout.
  */
@@ -109,15 +117,20 @@ export function rebuildInSteps(
   options: RebuildOptions = {},
 ): RebuildResult {
   const overCrop = options.overCrop ?? OVER_CROP;
-  const singles: SingleChange[] =
-    change.kind === "add"
-      ? change.photos.map((p) => ({ kind: "add", id: p.id }))
-      : change.kind === "swap" && change.a === change.b
-        ? []
-        : [change];
+  let current = layout;
+  let singles: SingleChange[];
+  if (change.kind === "add") singles = change.photos.map((p) => ({ kind: "add", id: p.id }));
+  else if (change.kind === "swap") singles = change.a === change.b ? [] : [change];
+  else if (change.kind === "remove") singles = [change];
+  else {
+    const { id, width, height } = change.previous;
+    const photo = photos.find((p) => p.id === id);
+    if (!photo || !layout.frames[id]) throw new Error(`Photo not in the layout: ${id}`);
+    current = { ...layout, frames: { ...layout.frames, [id]: { ...layout.frames[id], cropX: 0.5, cropY: 0.5 } } };
+    singles = sameRatio(photo.width / photo.height, width / height) ? [] : [{ kind: "replace", id }];
+  }
   const pending = new Set(change.kind === "add" ? change.photos.map((p) => p.id) : []);
   const rebuilt = new Set<string>();
-  let current = layout;
   singles.forEach((single, i) => {
     const step = steps[current.system];
     if (!step) throw new Error(`Cannot rebuild a ${current.system} layout here`);

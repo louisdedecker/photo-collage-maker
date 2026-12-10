@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import type { PinwheelData } from "./pinwheel";
-import { addPhotos, removePhoto, swapPhotos } from "./rebuild";
+import { addPhotos, removePhoto, replacePhoto, swapPhotos } from "./rebuild";
 import { getLayoutSystem, LAYOUT_SYSTEM_IDS } from "./registry";
 import type { SlicingData } from "./slicing";
 import { leafIds, pathOf, type Tree } from "./slicing/tree";
@@ -197,6 +197,61 @@ describe.each(LAYOUT_SYSTEM_IDS)("local rebuild, %s", (id) => {
     });
   });
 
+  describe("replace (an overwritten photo, M23c)", () => {
+    // IMG_2 is 4:3; its crop was moved by hand before the overwrite.
+    const target = "IMG_2.jpg";
+    const before = photos.find((p) => p.id === target)!;
+    const moved: Layout = { ...layout, frames: { ...layout.frames, [target]: { ...layout.frames[target], cropX: 0.1, cropY: 0.9 } } };
+
+    describe("same proportions", () => {
+      const bigger = photos.map((p) => (p.id === target ? { ...p, width: 8000, height: 6000 } : p));
+      const result = replacePhoto(moved, before, { ...ctx, photos: bigger });
+
+      it("no frame changes, the crop goes back to centred", () => {
+        expect(result.rebuilt).toEqual([]);
+        expect(result.layout.frames[target]).toEqual({ ...layout.frames[target], cropX: 0.5, cropY: 0.5 });
+        for (const p of photos) if (p.id !== target) expect(result.layout.frames[p.id]).toEqual(layout.frames[p.id]);
+        expect(result.layout.data).toEqual(layout.data);
+      });
+    });
+
+    describe("new proportions: landscape → portrait", () => {
+      const portrait = photos.map((p) => (p.id === target ? { ...p, width: 3000, height: 4000 } : p));
+      const result = replacePhoto(moved, before, { ...ctx, photos: portrait });
+      const f = result.layout.frames[target];
+
+      it("is rebuilt by the system that made the layout", () => {
+        expect(result.layout.system).toBe(id);
+      });
+
+      it("the photo keeps its place, its frame overlaps the old one and is now portrait-shaped", () => {
+        expect(placeOf(result.layout, target)).toBe(placeOf(layout, target));
+        expect(overlap(f, layout.frames[target])).toBeGreaterThan(0);
+        expect((f.w * CANVAS) / f.h).toBeLessThan(1);
+      });
+
+      it("only its group is rebuilt; the other frames are unchanged", () => {
+        expect(result.rebuilt).toContain(target);
+        expect(result.rebuilt.length).toBeLessThan(photos.length / 2);
+        for (const p of photos) if (!result.rebuilt.includes(p.id)) expect(result.layout.frames[p.id]).toEqual(layout.frames[p.id]);
+      });
+
+      it("its crop is centred, the canvas filled, cropping low", () => {
+        expect(f).toMatchObject({ cropX: 0.5, cropY: 0.5 });
+        expectFilled(result.layout.frames, portrait);
+        expect(Math.max(...Object.values(result.crops))).toBeLessThan(0.1);
+      });
+
+      it("forced widening up to the whole canvas: it stays in its leaf (pinwheel: its block)", () => {
+        const forced = system.rebuild(moved, { kind: "replace", previous: before }, portrait, CANVAS, 3, { overCrop: -1 });
+        expectFilled(forced.layout.frames, portrait);
+        expect(forced.layout.frames[target]).toMatchObject({ cropX: 0.5, cropY: 0.5 });
+        if (forced.layout.system === "pinwheel") expect(blockOf(forced.layout, target)).toBe(blockOf(layout, target));
+        else expect(placeOf(forced.layout, target)).toBe(placeOf(layout, target));
+      });
+    });
+  });
+
   it("a swap on 100 photos takes well under a second", () => {
     const hundred = mixedPhotos(100);
     const big = arranged(id, hundred);
@@ -228,6 +283,16 @@ describe("pinwheel local rebuild", () => {
     const { layout: after } = addPhotos(layout, added, { photos: [...photos, ...added], canvasRatio: CANVAS, seed: 1 });
     const { blocks } = after.data as PinwheelData;
     expect(blocks.flatMap((b) => leafIds(b)).sort()).toEqual([...photos, ...added].map((p) => p.id).sort());
+  });
+
+  it("an added photo whose best spot can't fit tries the next ones before rebuilding the whole canvas", () => {
+    // A case that rebuilt the whole canvas when only the best spot was tried.
+    const shapes = [[400, 300], [300, 400], [400, 400], [600, 300]];
+    const all = Array.from({ length: 43 }, (_, i) => ({ id: `IMG_${i + 1}.jpg`, width: shapes[i % 4][0], height: shapes[i % 4][1] }));
+    const base = getLayoutSystem("pinwheel").arrange(all.slice(0, 40), CANVAS, 303).layout;
+    const result = addPhotos(base, all.slice(40), { photos: all, canvasRatio: CANVAS, seed: 3 });
+    expectFilled(result.layout.frames, all);
+    expect(result.rebuilt.length).toBeLessThan(all.length / 2);
   });
 
   it("a layout is rebuilt by the system that made it: a slicing fallback stays slicing", () => {

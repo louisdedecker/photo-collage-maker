@@ -197,3 +197,65 @@ test("Undo rearrange puts the layout from before the last Rearrange back, once; 
   await expect(rearrange).toBeVisible();
   await expect(undo).toHaveCount(0);
 });
+
+/** Share of the frames in `before` that are still exactly where they were in `after`. */
+function unmovedShare(before: Frames, after: Frames) {
+  const ids = Object.keys(before).filter((id) => after[id]);
+  const same = ids.filter((id) => ["x", "y", "w", "h"].every((k) => before[id][k as "x"] === after[id][k as "x"]));
+  return same.length / ids.length;
+}
+
+test("photos added to an arranged collage are placed by a local rebuild; an overwrite with a new shape keeps its place (M38, M23c, M60)", async ({
+  page,
+}) => {
+  await page.goto("/projects/Trip");
+  await page.waitForLoadState("networkidle");
+  const all = await photos(43);
+  await page.getByTestId("big-files-input").setInputFiles(all.slice(0, 40));
+  const dialog = page.getByRole("alertdialog");
+  await dialog.getByRole("button", { name: "Arrange" }).click();
+  await expect(page.locator("[data-photo]")).toHaveCount(40);
+  await expect(statusBar(page)).toHaveText("Saved");
+  const arranged = (await layoutFile()).frames as Frames;
+
+  // Drop 3 more: no dialog, they appear in the collage, most frames stay, every thumbnail greyed.
+  await page.getByTestId("files-input").setInputFiles(all.slice(40));
+  await expect(page.locator("[data-photo]")).toHaveCount(43);
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  const grid = page.getByRole("list", { name: "Imported photos" });
+  await expect(grid.locator("li[data-placed]")).toHaveCount(43);
+  await expect(statusBar(page)).toHaveText("Saved");
+  const added = (await layoutFile()).frames as Frames;
+  expect(Object.keys(added)).toHaveLength(43);
+  // Not a whole-canvas rebuild. Each added photo widens its own group, so the share varies with the
+  // server's random seed (typically ~0.7, rarely just under half); "most" is left for the user's eye.
+  expect(unmovedShare(arranged, added)).toBeGreaterThan(0.3);
+  await page.screenshot({ path: "test-results/add-to-layout.png" });
+
+  // Overwrite IMG_1 (landscape 400 × 300) with a portrait photo of the same name.
+  const portrait = await sharp({ create: { width: 300, height: 400, channels: 3, background: { r: 250, g: 30, b: 30 } } })
+    .jpeg()
+    .toBuffer();
+  await page.getByTestId("files-input").setInputFiles({ name: "IMG_1.jpg", mimeType: "image/jpeg", buffer: portrait });
+  await expect(dialog.getByText("IMG_1.jpg already exists.")).toBeVisible();
+  await dialog.getByRole("button", { name: "Overwrite" }).click();
+  await expect.poll(async () => JSON.stringify((await layoutFile()).frames["IMG_1.jpg"])).not.toBe(JSON.stringify(added["IMG_1.jpg"]));
+  const replaced = (await layoutFile()).frames as Frames;
+  const f = replaced["IMG_1.jpg"];
+  const old = added["IMG_1.jpg"];
+  // Same place: the new frame overlaps the old one; portrait-shaped on the 4:3 canvas; crop centred.
+  expect(Math.min(f.x + f.w, old.x + old.w) - Math.max(f.x, old.x)).toBeGreaterThan(0);
+  expect(Math.min(f.y + f.h, old.y + old.h) - Math.max(f.y, old.y)).toBeGreaterThan(0);
+  expect((f.w * 4) / 3 / f.h).toBeLessThan(1);
+  expect(f).toMatchObject({ cropX: 0.5, cropY: 0.5 });
+  expect(unmovedShare(added, replaced)).toBeGreaterThan(0.5);
+  await expect(page.locator("[data-photo]")).toHaveCount(43);
+  await expect
+    .poll(async () => {
+      const r = (await page.locator('[data-photo="IMG_1.jpg"]').boundingBox())!;
+      return r.width / r.height;
+    })
+    .toBeLessThan(1);
+  await expect(statusBar(page)).toHaveText("Saved");
+  await page.screenshot({ path: "test-results/overwrite-in-layout.png" });
+});

@@ -154,7 +154,7 @@ How the pinwheel layout works:
 - Measured (4:3, prototype photo mix, 50 seeds): fallback 0 of 50 for 40 and 100 photos, max crop under 0.5%, no edge-to-edge line. 100 photos in ~0.8 s, the slicing run for the fallback included (slicing alone ~0.45 s).
 - The pinwheel layout needs at least 5 photos (one per block); fewer photos always use the fallback.
 
-## 6. Local rebuild (swap, add, remove)
+## 6. Local rebuild (swap, add, remove, replace)
 
 Each branch of the tree is a rectangle on the canvas. To rebuild locally, the app takes the **smallest branch** that contains the affected photo, keeps that rectangle fixed, and runs the same search inside it only.
 
@@ -193,7 +193,9 @@ How it's built (Task 6, `src/lib/layout/slicing/local.ts`, `pins.ts`, `rebuild.t
 - Widening: a group with a photo cropped above 10% is dropped and its parent branch searched instead, from the state before that try. At a region's root: slicing keeps the result (over-crop flagged); pinwheel rebuilds the whole canvas (swap: pinned search from the swapped blocks; add / remove: like Rearrange with the Free order, slicing fallback included).
 - **"In its leaf" = the same place in the tree's leaf order** (left to right / top to bottom; pinwheel: same block, same place in it). A move is refused if it changes a pinned photo's place. A first try kept the pinned photo's *path* from the root instead: in a small group almost every branch lies on a pinned path, the search froze and a swap always widened (a 3:2 ↔ 2:3 swap went to the whole canvas).
 - Add: the new photo is glued next to the leaf whose frame, split in two (side by side or stacked, before or after), gives the best score; that pair is the group. Several photos: one after another.
+  - When that group widens up to its region's root and is still over-cropped, the next best leaves are tried (up to 4) before giving up (Task 18). Without it, adding 3 photos to a 40-photo pinwheel rebuilt the whole canvas 4 times in 30; with it, 0 in 30 (about 70% of the frames unmoved, lowest 42%).
 - Crop positions are kept per photo (a swapped photo keeps its own); a new photo starts centred.
+- Replace (an overwritten photo, spec M23c, Task 18): its crop goes back to centred. Same proportions (within 0.5%): nothing else changes. New proportions: the same tree, its parent branch searched again with the photo **pinned** like a swapped one, widening as usual.
 - Measured (4:3, 40 and 100 mixed photos, 30 random swaps each): usually 4–15 frames rebuilt, under ~130 ms; the 40-photo pinwheel went to the whole canvas 3 times in 30; once in 30 a swapped photo's new frame didn't overlap the other's old frame (a widened group flipped a cut). A group is accepted at up to 10% crop, so a local rebuild can crop more than Rearrange (max ~9–10% vs under 1%).
 
 Each layout system brings its own rebuild (§9): the layout is always rebuilt by the system that made it.
@@ -248,7 +250,7 @@ Each way of laying out the photos is a **layout system** behind one interface. T
 The interface, in words:
 - `id`: the system's name, saved in `settings.json` (which system Rearrange uses) and in `layout.json` (which system made the layout).
 - `arrange(photos, canvasRatio, seed, options)` → a layout (Rearrange). `options` holds the score weights and the order setting (`filename` or `free`).
-- `rebuild(layout, change, photos, canvasRatio, seed)` → a layout, where `change` is a swap, an add or a remove (local rebuild, §6).
+- `rebuild(layout, change, photos, canvasRatio, seed)` → a layout, where `change` is a swap, an add, a remove or a replace (local rebuild, §6).
 - A layout = `{ system, frames, data }`; `data` is the system's own and nobody else reads it.
 
 Shared by every system, not repeated:

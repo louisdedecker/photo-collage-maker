@@ -1,5 +1,5 @@
 /**
- * Swap, add and remove (spec M36–M38, M28; docs/layout-algorithm.md §6): a local
+ * Swap, add, remove and replace (spec M36–M38, M28, M23c; docs/layout-algorithm.md §6): a local
  * rebuild by the system that made the layout (`layout.system`), not the project's
  * current setting (M55).
  */
@@ -29,3 +29,11 @@ export const addPhotos = (layout: Layout, photos: readonly Photo[], context: Reb
 /** Takes the photo out and fills its space from its neighbours. Throws for a layout's last photo. */
 export const removePhoto = (layout: Layout, id: string, context: RebuildContext): RebuildResult =>
   rebuild(layout, { kind: "remove", id }, context);
+
+/**
+ * An overwritten photo (M23c): `previous` is the photo before (id and old size), `context.photos`
+ * holds its new size. It keeps its place and its crop goes back to centred; with new proportions
+ * its group is rebuilt around it, pinned, widening if needed (M37); same proportions: frame unchanged.
+ */
+export const replacePhoto = (layout: Layout, previous: Photo, context: RebuildContext): RebuildResult =>
+  rebuild(layout, { kind: "replace", previous }, context);
