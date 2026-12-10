@@ -177,6 +177,14 @@ If a photo would be cropped more than ~10% inside its branch, the app moves one 
 
 In a pinwheel layout, the rebuild works the same way inside the block's own slicing layout. Widening stops at the whole block; the next step up is the whole canvas (a new pinwheel, its blocks re-solved). A photo added to a pinwheel goes into the block where it fits best.
 
+**Pinned photos (swap).** A swap first exchanges the two photos' leaves in the tree, so each takes the other's place. Both are then **pinned** for that rebuild:
+- The search may still flip cuts, resize frames and move or swap the other photos of the group, but never a move that takes a pinned photo out of its leaf (no "swap two photos" or "move a photo elsewhere" involving it; in a pinwheel, no move to another block).
+- The search starts from the tree as it is after the swap, not from a random start, so the pinned photos start (and stay) in place.
+- Pins hold at every widening step, the whole canvas included (in a pinwheel, the pinned photo stays in its block). Cut flips higher up can still move the photo's area a little (e.g. a left half becoming a top half): "in place" means its leaf in the tree.
+- If a pinned photo would still be cropped above ~10%, it keeps its place and gets the over-crop warning (spec M39); its place wins over its crop.
+- Pins live only during that rebuild: they aren't saved, and a later Rearrange ignores them.
+- Add and remove have no pins: an added photo goes where it fits best.
+
 The local rebuild doesn't use the file-order part of the score: a swap is the user's choice of order, and an added photo goes where it fits best.
 
 Each layout system brings its own rebuild (§9): the layout is always rebuilt by the system that made it.

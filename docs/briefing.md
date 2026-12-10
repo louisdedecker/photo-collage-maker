@@ -77,6 +77,7 @@ See [tech_stack.md](tech_stack.md).
     - ✅ order: by default a soft preference for file-name order (natural sort, IMG_2 before IMG_10): photos tend to run from the top-left to the bottom-right, but the app breaks that order where it clearly improves fit or cropping. The "Free" order setting drops the preference. Import order doesn't matter.
     - ✅ Rearrange button (was "Auto-arrange"): the only action that rebuilds the whole layout. Otherwise the layout stays stable and only changes through the user's actions.
     - swap (drag a photo onto another): priority is keeping each photo's own proportions.
+      - ✅ each photo stays where it was dropped (pinned): it takes the other photo's place, and the rebuild never moves it elsewhere. Its frame may change shape and size, its neighbours may shift.
       - the app rebuilds only the small group of frames around each swapped photo (the photo + its few nearest neighbours), flipping cut directions if needed (e.g. a landscape frame becomes a portrait frame).
       - if the result still crops a photo too much (above a threshold, ~10%), the rebuild widens to a bigger group, step by step, up to the whole layout as a last resort.
       - the rest of the collage doesn't move.
