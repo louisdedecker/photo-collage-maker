@@ -18,6 +18,7 @@ One task at a time: wait for a subagent to finish before starting the next one. 
 ## Before the first task
 
 - **Scope**: what the user asked for ("tasks 6 to 9", "the rest of this feature", "until something needs me"). Nothing said → run until the first pause (see "Decide after each task").
+- **STOPs at the end** (only when the user asks for it, e.g. "STOPs at the end", "don't pause for stops"): hand-test STOP steps don't pause the run, they're collected for the end (see "STOPs at the end mode"). Not asked → pause at each STOP as below.
 - **Clean start**: `git status` shows no uncommitted changes. Something there (e.g. another session working) → say so and ask before starting.
 - **Previous task**: its STOP steps still 🔲 → ask the user about them first, as in `implement-task` ("Before writing code"), in this session.
 - List the tasks you plan to run as todos.
@@ -30,7 +31,9 @@ Start one subagent (`Agent` tool, general-purpose) with this prompt, filled in:
 
 > Implement **Task N** from `docs/tasks.md`, following the project skill `implement-task` (`.claude/skills/implement-task/SKILL.md`). You run as a subagent of `implement-tasks`: follow its section "Running as a subagent". Finish with the report in the format that section gives.
 
-Give it nothing else from this session: the skill and the docs are its brief.
+Give it nothing else from this session: the skill and the docs are its brief. One exception, in "STOPs at the end" mode only, add:
+
+> The user chose to test all STOP steps at the end of this run. STOP steps of earlier tasks that are still 🔲 are not a reason to block: note them under "Open" and go on.
 
 ### 2. Check the report, don't just trust it
 
@@ -50,6 +53,15 @@ Something doesn't match → treat it as a pause and tell the user what's off.
 | `STATUS: BLOCKED` (open question, unclear spec, previous step not ok) | **Pause**: ask the user the subagent's question. With the answer, start a new subagent for the same task, and put the answer in its prompt. |
 | Last task of a feature section | **Pause** even if everything passed: the user looks at the whole feature. |
 | Scope reached, or no 🔲 task left | **Stop**: final report. |
+
+### STOPs at the end mode
+
+Only when the user asked for it (see "Before the first task"). Changes to the table above:
+
+- `NEEDS_USER` → no pause: add the task's STOP steps to a list, say one line ("Task 8 done, 4 STOP steps kept for the end. Starting Task 9."), go on.
+- Last task of a feature section → no pause.
+- `WIP` and `BLOCKED` → still pause: a failed check or an open question can't wait.
+- Scope reached, or no 🔲 task left → run the STOP check (step 4) for every collected task, oldest first, one `AskUserQuestion` per task. Fixes and `Task N: STOP checked` commits as in step 4. A fix for an early task may touch later tasks' code: the fix subagent reruns all checks.
 
 ### 4. STOP check (in this session)
 
@@ -79,4 +91,5 @@ The subagent can't ask the user anything, so this session does `implement-task`'
 | "The subagent has a question, I'll guess the answer" | Ask the user. |
 | "The user didn't answer the STOP question, I'll go on" | Pause until they answer or say to stop. |
 | "I'll pass my notes and context to the subagent" | Only the prompt above (plus the user's answer or bug report). The skill is its brief. |
-| "Feature section done, everything passed, keep going" | Pause: the user looks at the feature first. |
+| "Feature section done, everything passed, keep going" | Pause: the user looks at the feature first (unless the user asked for STOPs at the end). |
+| "Collecting STOPs saves time, I'll do it by default" | Only when the user asked for it in this run. |
