@@ -11,12 +11,14 @@ type TopBarProps = {
   name: string;
   /** The export size for the summary "64×48 cm · 300 dpi" (S3). */
   size: Pick<Settings, "width" | "height" | "unit" | "dpi">;
+  /** Photos in the collage, ending the summary "· 12 photos used" (S4). */
+  photosUsed: number;
   /** Rearrange and Export are unavailable while the collage is empty (M31, M52). */
   hasLayout: boolean;
 };
 
 /** Project top bar (spec §4 Project screen): back, name, size, [Undo rearrange], [Rearrange], [Export]. */
-export function TopBar({ name, size, hasLayout }: TopBarProps) {
+export function TopBar({ name, size, photosUsed, hasLayout }: TopBarProps) {
   const t = useTranslations();
   const format = useFormatter();
 
@@ -27,13 +29,14 @@ export function TopBar({ name, size, hasLayout }: TopBarProps) {
         {t("Project.backToProjects")}
       </Link>
       <h1 className="min-w-0 truncate text-base font-semibold">{name}</h1>
-      {/* Numbers in mono so they line up (S2); updated by the page refresh after each settings save. */}
+      {/* Numbers in mono so they line up (S2); updated by the page refresh after each settings or collage change. */}
       <span data-testid="size-summary" className="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
         {t("Project.sizeSummary", {
           width: format.number(size.width),
           height: format.number(size.height),
           unit: t(`Settings.units.${size.unit}`),
           dpi: format.number(size.dpi),
+          photos: photosUsed,
         })}
       </span>
       <div className="ml-auto flex items-center gap-2">

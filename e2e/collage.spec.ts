@@ -164,6 +164,7 @@ test("Arrange in the dialog builds the layout right away (M29)", async ({ page }
   await expect(page.locator("[data-photo]")).toHaveCount(6);
   await expect(statusBar(page)).toHaveText("Saved");
   expect(Object.keys((await layoutFile()).frames)).toHaveLength(6);
+  await expect(page.getByTestId("size-summary")).toHaveText("64×48 cm · 300 dpi · 6 photos used");
 });
 
 test("Undo rearrange puts the layout from before the last Rearrange back, once; gone after a reload (M45)", async ({
@@ -201,6 +202,7 @@ test("Undo rearrange puts the layout from before the last Rearrange back, once; 
   await expect.poll(async () => (await layoutFile()).frames).toEqual(first.frames);
   await expect.poll(() => tileBoxes(page)).toEqual(firstTiles);
   await expect(statusBar(page)).toHaveText("Saved");
+  await expect(page.getByTestId("size-summary")).toHaveText("64×48 cm · 300 dpi · 12 photos used");
   await page.screenshot({ path: "test-results/undo-after.png" });
 
   // Cmd+Z / Ctrl+Z does the same.
@@ -286,6 +288,9 @@ test("photos dropped on an arranged collage: [Add] places them by a local rebuil
 const placedIds = async () => Object.keys((await layoutFile()).frames ?? {}).sort();
 const thumb = (page: Page, id: string) => page.locator(`li[data-thumbnail="${id}"]`);
 const settingsFile = async () => JSON.parse(await readFile(join(projectPath("Trip"), "settings.json"), "utf8"));
+/** The top bar summary ends with the photos in the collage (S4). */
+const photosUsed = (page: Page, text: string) =>
+  expect(page.getByTestId("size-summary")).toHaveText(`64×48 cm · 300 dpi · ${text}`);
 
 test("library and collage: Later, [Add all photos], Add / Later, double-click, Cmd-click and drag, × out of the collage, delete (M28–M31, M38, M45, M60, M62–M65)", async ({
   page,
@@ -308,6 +313,7 @@ test("library and collage: Later, [Add all photos], Add / Later, double-click, C
   await expect(rearrange).toBeDisabled();
   await expect(grid.getByRole("listitem")).toHaveCount(10);
   await expect(grid.locator("li[data-placed]")).toHaveCount(0);
+  await photosUsed(page, "0 photos used");
   await page.screenshot({ path: "test-results/library-later.png" });
 
   // [Add all photos]: all 10 in the collage, thumbnails greyed.
@@ -316,6 +322,18 @@ test("library and collage: Later, [Add all photos], Add / Later, double-click, C
   await expect(grid.locator("li[data-placed]")).toHaveCount(10);
   await expect(rearrange).toBeEnabled();
   expect(await placedIds()).toEqual(ten);
+  await photosUsed(page, "10 photos used");
+
+  // × on a photo in the collage: 9 photos used; double-click its thumbnail: 10 again (S4).
+  await page.locator('[data-photo="IMG_10.jpg"]').hover();
+  await page.getByRole("button", { name: "Take IMG_10.jpg out of the collage" }).click();
+  await expect(page.locator("[data-photo]")).toHaveCount(9);
+  await photosUsed(page, "9 photos used");
+  await page.screenshot({ path: "test-results/photos-used-9.png" });
+  await thumb(page, "IMG_10.jpg").getByRole("button", { name: "IMG_10.jpg", exact: true }).dblclick();
+  await expect(page.locator("[data-photo]")).toHaveCount(10);
+  await photosUsed(page, "10 photos used");
+  await expect(statusBar(page)).toHaveText("Saved");
   const arranged = (await layoutFile()).frames as Frames;
 
   // Drop 3 more: "Add 3 photos to the collage?"; [Later]: the collage doesn't change, the 3 at full colour.
@@ -327,6 +345,7 @@ test("library and collage: Later, [Add all photos], Add / Later, double-click, C
   await expect(grid.getByRole("listitem")).toHaveCount(13);
   await expect(grid.locator("li:not([data-placed])")).toHaveCount(3);
   expect((await layoutFile()).frames).toEqual(arranged);
+  await photosUsed(page, "10 photos used");
 
   // [Rearrange]: still only the 10 photos (with 10 photos a new seed may land on the same layout).
   await rearrange.click();
@@ -346,6 +365,7 @@ test("library and collage: Later, [Add all photos], Add / Later, double-click, C
   // widens to the whole canvas (M37). "Most frames stay put" is in the unit tests (40 photos) and for the user's eye.
   await expect(page.getByRole("button", { name: "Undo rearrange" })).toHaveCount(0);
   await expect(thumb(page, "IMG_11.jpg")).toHaveAttribute("data-placed", "true");
+  await photosUsed(page, "11 photos used");
 
   // Click + Shift-click selects a range; Escape clears it. Then Cmd-click IMG_12 and IMG_13: both selected, outlined.
   await thumb(page, "IMG_12.jpg").getByRole("button", { name: "IMG_12.jpg", exact: true }).click();
@@ -369,6 +389,7 @@ test("library and collage: Later, [Add all photos], Add / Later, double-click, C
   await expect(page.locator("[data-photo]")).toHaveCount(13);
   expect(await placedIds()).toEqual(all.map((p) => p.name).sort());
   await expect(grid.locator("li[data-placed]")).toHaveCount(13);
+  await photosUsed(page, "13 photos used");
 
   // Hover a photo in the collage, click its ×: out of the collage, no question; thumbnail at full colour; file kept.
   await page.locator('[data-photo="IMG_5.jpg"]').hover();
@@ -395,6 +416,7 @@ test("library and collage: Later, [Add all photos], Add / Later, double-click, C
   expect(await placedIds()).not.toContain("IMG_1.jpg");
   expect(Object.keys((await layoutFile()).photos)).not.toContain("IMG_1.jpg");
   expect(await readdir(join(projectPath("Trip"), "sources"))).not.toContain("IMG_1.jpg");
+  await photosUsed(page, "11 photos used");
 
   // The last photos out of the collage: an empty collage with [Add all photos] again.
   for (const id of await placedIds()) {
@@ -406,6 +428,7 @@ test("library and collage: Later, [Add all photos], Add / Later, double-click, C
   await expect(rearrange).toBeDisabled();
   expect((await layoutFile()).frames).toBeUndefined();
   await expect(grid.locator("li[data-placed]")).toHaveCount(0);
+  await photosUsed(page, "0 photos used");
 });
 
 test("Layout setting with a layout asks: Cancel puts it back; Rearrange rebuilds with Slicing; Undo rearrange brings both back (M58, M45)", async ({

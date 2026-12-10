@@ -69,7 +69,7 @@
   },
   "Project": {
     "backToProjects": "Projects",
-    "sizeSummary": "{width}×{height} {unit} · {dpi} dpi",
+    "sizeSummary": "{width}×{height} {unit} · {dpi} dpi · {photos, plural, one {# photo used} other {# photos used}}",
     "undoRearrange": "Undo rearrange",
     "rearrange": "Rearrange",
     "export": "Export",

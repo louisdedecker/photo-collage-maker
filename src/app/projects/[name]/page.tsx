@@ -44,7 +44,7 @@ async function ProjectScreen({ params }: { params: PageProps<"/projects/[name]">
 
   return (
     <ProjectStoreProvider key={name} project={name}>
-      <TopBar name={name} size={project.settings} hasLayout={layout !== null} />
+      <TopBar name={name} size={project.settings} photosUsed={placed.length} hasLayout={layout !== null} />
       <LibraryDrag photos={photoNames} placed={placed}>
         <div className="flex min-h-0 flex-1">
           <LeftPane
