@@ -66,8 +66,8 @@ Source: [briefing.md](briefing.md), plus the answers given during step 2 (marked
 | M31 | Auto-arrange | The Auto-arrange button builds a new layout for all photos, choosing order and frames. Import order doesn't matter. Each click may give a different result. It is the only action that rebuilds the whole layout. |
 | M32 | Layout fills canvas | The layout fills the canvas exactly, edge to edge, with no gap between frames and no empty space. |
 | M33 | Layout proportions | Each frame is close to its photo's proportions; the cropping needed is normally under 3% and aims to stay under ~10% per photo. |
-| M34 | Layout equal areas | Photos get roughly the same area. |
-| M35 | Layout organic | No regular rows or columns: the layout avoids points where four frames meet and long straight lines across several frames. |
+| M34 | Layout equal areas | Photos get roughly the same area: each between ⅓ and 3× its fair share of the canvas. *(answer)* |
+| M35 | Layout organic | No regular rows or columns: the layout avoids points where four frames meet and long straight lines across several frames. Two cuts meeting within 0.5% of the canvas height count as a four-way point. *(answer)* |
 | M36 | Swap | Dragging a photo onto another highlights the target (blue outline); dropping swaps the two photos. Only the small group of frames around each swapped photo is rebuilt (cut directions may flip); the rest of the collage doesn't move. Frames animate to their new positions. |
 | M37 | Local rebuild | After a swap, add or remove, if a photo in the rebuilt group would be cropped above ~10%, the rebuild widens step by step to a bigger group, up to the whole layout as a last resort. |
 | M38 | Add to existing layout | Photos imported while a layout exists are placed by a local rebuild (M37), not by a full re-arrange. |
