@@ -32,7 +32,12 @@ export function NewProjectButton({ defaultValues, choices, presets }: NewProject
 
   async function create(settings: Settings) {
     const result = await createProject(settings);
-    if (result.ok) router.push(`/projects/${encodeURIComponent(result.name)}`);
+    if (result.ok) {
+      // The home page stays mounted (hidden) after the navigation: close the dialog so it's
+      // closed when the user comes back with [Projects].
+      setOpen(false);
+      router.push(`/projects/${encodeURIComponent(result.name)}`);
+    }
     return result;
   }
 

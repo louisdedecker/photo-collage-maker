@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { useFormatter, useTranslations } from "next-intl";
 import { ArrowLeftIcon } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
@@ -24,6 +25,7 @@ export function TopBar({ name, size, photosUsed, hasLayout }: TopBarProps) {
 
   return (
     <header className="flex items-center gap-3 border-b px-3 py-2">
+      <Image src="/logo.png" alt="" width={24} height={24} priority className="shrink-0 rounded-md" />
       <Link href="/" className={buttonVariants({ variant: "ghost", size: "sm" })}>
         <ArrowLeftIcon aria-hidden />
         {t("Project.backToProjects")}

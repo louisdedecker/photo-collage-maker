@@ -125,6 +125,21 @@ test("New project: name rules, then Create makes the folder and opens the projec
   });
 });
 
+test("New project: back to the home screen with [Projects], the dialog is closed", async ({ page }) => {
+  await addProject("Summer");
+  await page.goto("/");
+  await page.getByRole("button", { name: "New project" }).click();
+  const dialog = page.getByRole("dialog", { name: "New project" });
+  await dialog.getByLabel("Name").fill("Test");
+  await dialog.getByRole("button", { name: "Create" }).click();
+  await expect(page).toHaveURL(/\/projects\/Test$/);
+
+  await page.getByRole("link", { name: "Projects" }).filter({ visible: true }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole("button", { name: "New project" }).filter({ visible: true })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "New project" })).toHaveCount(0);
+});
+
 test("New project: switching the unit converts the size; Cancel creates nothing (M7)", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "New project" }).first().click();

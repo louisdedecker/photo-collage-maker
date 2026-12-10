@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Image from "next/image";
 import { connection } from "next/server";
 import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
@@ -19,7 +20,10 @@ export default function HomePage() {
   return (
     <div className="flex flex-1 flex-col">
       <header className="flex items-center justify-between border-b px-4 py-2.5">
-        <h1 className="text-base font-semibold">{t("App.title")}</h1>
+        <div className="flex items-center gap-2">
+          <Image src="/logo.png" alt="" width={28} height={28} priority className="rounded-md" />
+          <h1 className="text-base font-semibold">{t("App.title")}</h1>
+        </div>
         {newProject}
       </header>
       <main className="flex flex-1 flex-col">
