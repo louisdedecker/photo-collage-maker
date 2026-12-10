@@ -219,6 +219,7 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - ✅ [−] / zoom level / [+] / [Fit] at the bottom right
 - **STOP**:
   - ✅ (Playwright, not kept) zoom in and out, see the level change; click [Fit]: the whole collage fits again; resize the window: it stays centred
+- ⏱️ Agent time: 5 min
 
 ### Task 16: Undo rearrange
 - Spec: M45
