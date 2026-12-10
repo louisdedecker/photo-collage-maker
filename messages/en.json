@@ -64,6 +64,10 @@
     "subtitle": "Dev only: coloured rectangles stand for photos.",
     "photos": "Photos",
     "canvasRatio": "Canvas ratio",
+    "customRatio": "Custom",
+    "width": "Width",
+    "height": "Height",
+    "unit": "Unit",
     "seed": "Seed",
     "rerun": "Re-run",
     "weights": "Score weights",
@@ -85,7 +89,9 @@
       "portrait": "Portrait",
       "square": "Square",
       "landscape": "Landscape",
-      "panorama": "Panorama"
-    }
+      "panoramaPortrait": "Panorama portrait",
+      "panoramaLandscape": "Panorama landscape"
+    },
+    "photoTypes": "Photo types"
   }
 }

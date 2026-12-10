@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Layout } from "@/lib/layout";
-import { cropSummary, firstCuts, samplePhotos, SHAPES, shapeKind } from "./sample";
+import { cropSummary, firstCuts, samplePhotos, SHAPE_KINDS, SHAPES, shapeKind } from "./sample";
 
 describe("samplePhotos", () => {
   it("makes the requested number of photos with unique ids", () => {
@@ -14,9 +14,19 @@ describe("samplePhotos", () => {
     expect(samplePhotos(40, 7)).not.toEqual(samplePhotos(40, 8));
   });
 
-  it("mixes portrait, square, landscape and panorama shapes", () => {
+  it("mixes every shape by default, panoramic portraits and landscapes included", () => {
     const ratios = new Set(samplePhotos(100, 3).map((p) => p.width / p.height));
     for (const shape of SHAPES) expect(ratios).toContain(shape.width / shape.height);
+    expect(SHAPE_KINDS).toEqual(["portrait", "square", "landscape", "panoramaPortrait", "panoramaLandscape"]);
+  });
+
+  it("only uses the chosen kinds of shapes", () => {
+    const kinds = new Set(samplePhotos(100, 3, ["portrait", "panoramaPortrait"]).map((p) => shapeKind(p.width / p.height)));
+    expect(kinds).toEqual(new Set(["portrait", "panoramaPortrait"]));
+  });
+
+  it("makes no photos when no kind is chosen", () => {
+    expect(samplePhotos(40, 1, [])).toEqual([]);
   });
 });
 
@@ -66,8 +76,6 @@ describe("firstCuts", () => {
 
 describe("shapeKind", () => {
   it("names each sample shape", () => {
-    expect(SHAPES.map((s) => shapeKind(s.width / s.height))).toEqual([
-      "portrait", "portrait", "square", "landscape", "landscape", "panorama",
-    ]);
+    for (const shape of SHAPES) expect(shapeKind(shape.width / shape.height)).toBe(shape.kind);
   });
 });

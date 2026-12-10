@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useDeferredValue, useId, useMemo, useState } from "react";
+import { Fragment, use, useDeferredValue, useId, useMemo, useState } from "react";
 import { browser } from "react-dom";
 import { useFormatter, useTranslations } from "next-intl";
 import { RefreshCwIcon } from "lucide-react";
@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { arrange } from "@/lib/layout/arrange";
 import { DEFAULT_WEIGHTS, type ScoreWeights } from "@/lib/layout/score";
-import { cropSummary, firstCuts, samplePhotos, shapeKind, type ShapeKind } from "./sample";
+import { cropSummary, firstCuts, samplePhotos, SHAPE_KINDS, shapeKind, type ShapeKind } from "./sample";
 
 const RATIOS = [
   { label: "4:3", value: 4 / 3 },
@@ -19,17 +19,37 @@ const RATIOS = [
   { label: "2:3", value: 2 / 3 },
   { label: "16:9", value: 16 / 9 },
 ];
+/** Index of the "Custom" option in the ratio select, right after the presets. */
+const CUSTOM = RATIOS.length;
+const UNITS = ["cm", "px"] as const;
+type Unit = (typeof UNITS)[number];
 const WEIGHT_KEYS = ["ratio", "area", "crossings", "seams"] as const;
-const SHAPE_HUES: Record<ShapeKind, number> = { portrait: 210, square: 150, landscape: 30, panorama: 330 };
+const SHAPE_HUES: Record<ShapeKind, number> = {
+  portrait: 210,
+  square: 150,
+  landscape: 30,
+  panoramaPortrait: 270,
+  panoramaLandscape: 330,
+};
 const MIN_PHOTOS = 2;
 const MAX_PHOTOS = 100;
 
-type Settings = { count: number; ratioIndex: number; seed: number; weights: ScoreWeights };
+type CustomSize = { width: number; height: number; unit: Unit };
+type Settings = {
+  count: number;
+  /** The kinds of photo shapes to simulate; never empty. */
+  kinds: readonly ShapeKind[];
+  ratioIndex: number;
+  custom: CustomSize;
+  seed: number;
+  weights: ScoreWeights;
+};
 
 /** Runs `arrange` on random photo shapes and draws the frames as coloured rectangles. */
-function runArrange({ count, ratioIndex, seed, weights }: Settings) {
-  const photos = samplePhotos(count, seed);
-  const canvasRatio = RATIOS[ratioIndex].value;
+function runArrange({ count, kinds, ratioIndex, custom, seed, weights }: Settings) {
+  const photos = samplePhotos(count, seed, kinds);
+  // The unit doesn't matter for the ratio: 64 × 48 cm and 640 × 480 px are both 4:3.
+  const canvasRatio = ratioIndex === CUSTOM ? custom.width / custom.height : RATIOS[ratioIndex].value;
   const start = performance.now();
   const result = arrange(photos, canvasRatio, seed, weights);
   const time = performance.now() - start;
@@ -45,7 +65,9 @@ export function LayoutPrototype() {
   const id = useId();
   const [settings, setSettings] = useState<Settings>({
     count: 40,
+    kinds: SHAPE_KINDS,
     ratioIndex: 0,
+    custom: { width: 64, height: 48, unit: "cm" },
     seed: 1,
     weights: DEFAULT_WEIGHTS,
   });
@@ -57,6 +79,13 @@ export function LayoutPrototype() {
   const stale = deferred !== settings;
 
   const update = (patch: Partial<Settings>) => setSettings((s) => ({ ...s, ...patch }));
+  const setCustom = (patch: Partial<CustomSize>) =>
+    setSettings((s) => ({ ...s, custom: { ...s.custom, ...patch } }));
+  const toggleKind = (kind: ShapeKind, on: boolean) =>
+    setSettings((s) => ({
+      ...s,
+      kinds: SHAPE_KINDS.filter((k) => (k === kind ? on : s.kinds.includes(k))),
+    }));
   const setWeight = (key: keyof ScoreWeights, value: number) =>
     setSettings((s) => ({ ...s, weights: { ...s.weights, [key]: value } }));
   const percent = (value: number) =>
@@ -104,7 +133,51 @@ export function LayoutPrototype() {
                 {r.label}
               </option>
             ))}
+            <option value={CUSTOM}>{t("customRatio")}</option>
           </select>
+
+          {settings.ratioIndex === CUSTOM ? (
+            <div className="col-span-2 flex items-center gap-1.5">
+                {(["width", "height"] as const).map((side, i) => (
+                  <Fragment key={side}>
+                    {i === 1 ? (
+                      <span aria-hidden className="text-muted-foreground">
+                        ×
+                      </span>
+                    ) : null}
+                    <Input
+                      type="number"
+                      name={side}
+                      aria-label={t(side)}
+                      autoComplete="off"
+                      min={0}
+                      step="any"
+                      // Uncontrolled, like the photo count: keep what is typed, use it once it's > 0.
+                      defaultValue={settings.custom[side]}
+                      onChange={(e) => {
+                        const n = Number(e.target.value);
+                        if (n > 0 && Number.isFinite(n)) setCustom({ [side]: n });
+                      }}
+                      className="min-w-0 flex-1 font-mono"
+                      data-testid={`custom-${side}`}
+                    />
+                  </Fragment>
+                ))}
+                <select
+                  name="unit"
+                  aria-label={t("unit")}
+                  value={settings.custom.unit}
+                  onChange={(e) => setCustom({ unit: e.target.value as Unit })}
+                  className="h-8 shrink-0 rounded-lg border border-input bg-background px-1 font-mono text-foreground"
+                >
+                  {UNITS.map((u) => (
+                    <option key={u} value={u}>
+                      {u}
+                    </option>
+                  ))}
+                </select>
+            </div>
+          ) : null}
 
           <Label htmlFor={`${id}-seed`}>{t("seed")}</Label>
           <div className="flex gap-1.5">
@@ -123,6 +196,33 @@ export function LayoutPrototype() {
             </Button>
           </div>
         </div>
+
+        <fieldset className="grid gap-1.5">
+          <legend className="mb-2 font-medium">{t("photoTypes")}</legend>
+          {SHAPE_KINDS.map((kind) => {
+            const checked = settings.kinds.includes(kind);
+            return (
+              <label key={kind} className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  name="kinds"
+                  value={kind}
+                  checked={checked}
+                  // At least one kind stays on: no photos would give an empty collage.
+                  disabled={checked && settings.kinds.length === 1}
+                  onChange={(e) => toggleKind(kind, e.target.checked)}
+                  className="accent-primary"
+                />
+                <span
+                  aria-hidden
+                  className="size-3 rounded-sm"
+                  style={{ background: `hsl(${SHAPE_HUES[kind]} 55% 65%)` }}
+                />
+                {t(`legend.${kind}`)}
+              </label>
+            );
+          })}
+        </fieldset>
 
         <fieldset className="grid gap-2">
           <legend className="mb-2 font-medium">{t("weights")}</legend>
@@ -184,15 +284,6 @@ export function LayoutPrototype() {
             {t("milliseconds", { value: run.time })}
           </dd>
         </dl>
-
-        <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
-          {(Object.keys(SHAPE_HUES) as ShapeKind[]).map((kind) => (
-            <li key={kind} className="flex items-center gap-1.5">
-              <span aria-hidden className="size-3 rounded-sm" style={{ background: `hsl(${SHAPE_HUES[kind]} 55% 65%)` }} />
-              {t(`legend.${kind}`)}
-            </li>
-          ))}
-        </ul>
       </aside>
 
       <main className="flex min-w-0 flex-1 items-center justify-center bg-white p-10">

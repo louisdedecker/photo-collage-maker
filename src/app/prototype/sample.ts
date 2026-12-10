@@ -2,28 +2,32 @@
 import { createRandom, isLeaf, type Layout, type Photo } from "@/lib/layout";
 import { leafIds } from "@/lib/layout/tree";
 
-/** The photo shapes the prototype mixes: portrait, square, landscape, panorama. */
-export const SHAPES = [
-  { width: 4000, height: 6000 }, // portrait 2:3
-  { width: 3000, height: 4000 }, // portrait 3:4
-  { width: 4000, height: 4000 }, // square
-  { width: 4000, height: 3000 }, // landscape 4:3
-  { width: 6000, height: 4000 }, // landscape 3:2
-  { width: 9000, height: 3000 }, // panorama 3:1
-] as const;
+export const SHAPE_KINDS = ["portrait", "square", "landscape", "panoramaPortrait", "panoramaLandscape"] as const;
+export type ShapeKind = (typeof SHAPE_KINDS)[number];
 
-/** Panoramas are rarer than the other shapes, as in a real photo set. */
-const SHAPE_WEIGHTS = [3, 3, 2, 3, 4, 1];
+/** The photo shapes the prototype mixes. `weight`: panoramas are rarer, as in a real photo set. */
+export const SHAPES: readonly { kind: ShapeKind; width: number; height: number; weight: number }[] = [
+  { kind: "portrait", width: 4000, height: 6000, weight: 3 }, // 2:3
+  { kind: "portrait", width: 3000, height: 4000, weight: 3 }, // 3:4
+  { kind: "square", width: 4000, height: 4000, weight: 2 },
+  { kind: "landscape", width: 4000, height: 3000, weight: 3 }, // 4:3
+  { kind: "landscape", width: 6000, height: 4000, weight: 4 }, // 3:2
+  { kind: "panoramaPortrait", width: 3000, height: 9000, weight: 1 }, // 1:3
+  { kind: "panoramaLandscape", width: 9000, height: 3000, weight: 1 }, // 3:1
+];
 
-/** `count` photos with random shapes, always the same for the same seed. */
-export function samplePhotos(count: number, seed: number): Photo[] {
+/** `count` photos with random shapes of the chosen kinds, always the same for the same seed. */
+export function samplePhotos(count: number, seed: number, kinds: readonly ShapeKind[] = SHAPE_KINDS): Photo[] {
+  const shapes = SHAPES.filter((s) => kinds.includes(s.kind));
+  if (shapes.length === 0) return [];
   const rng = createRandom(seed);
-  const total = SHAPE_WEIGHTS.reduce((a, b) => a + b, 0);
+  const total = shapes.reduce((sum, s) => sum + s.weight, 0);
   return Array.from({ length: count }, (_, i) => {
     let pick = rng.next() * total;
-    let shape = 0;
-    while (pick >= SHAPE_WEIGHTS[shape]) pick -= SHAPE_WEIGHTS[shape++];
-    return { id: `photo-${i + 1}`, ...SHAPES[shape] };
+    let index = 0;
+    while (pick >= shapes[index].weight) pick -= shapes[index++].weight;
+    const { width, height } = shapes[index];
+    return { id: `photo-${i + 1}`, width, height };
   });
 }
 
@@ -56,11 +60,10 @@ export function firstCuts({ tree, frames }: Layout): Line[] {
   });
 }
 
-export type ShapeKind = "portrait" | "square" | "landscape" | "panorama";
-
 /** Which kind of shape a photo ratio (width ÷ height) is. */
 export function shapeKind(ratio: number): ShapeKind {
+  if (ratio <= 0.5) return "panoramaPortrait";
   if (ratio < 0.95) return "portrait";
   if (ratio <= 1.05) return "square";
-  return ratio < 2 ? "landscape" : "panorama";
+  return ratio < 2 ? "landscape" : "panoramaLandscape";
 }
