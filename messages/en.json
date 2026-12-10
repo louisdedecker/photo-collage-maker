@@ -89,9 +89,10 @@
       "portrait": "Portrait",
       "square": "Square",
       "landscape": "Landscape",
-      "panoramaPortrait": "Panorama portrait",
-      "panoramaLandscape": "Panorama landscape"
+      "panoramaPortrait": "Pano portrait",
+      "panoramaLandscape": "Pano landscape"
     },
-    "photoTypes": "Photo types"
+    "photoTypes": "Photo types",
+    "typeAmount": "How often: {type}"
   }
 }

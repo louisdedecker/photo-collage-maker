@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Layout } from "@/lib/layout";
-import { cropSummary, firstCuts, samplePhotos, SHAPE_KINDS, SHAPES, shapeKind } from "./sample";
+import { cropSummary, DEFAULT_MIX, firstCuts, mixShares, samplePhotos, SHAPE_KINDS, SHAPES, shapeKind } from "./sample";
 
 describe("samplePhotos", () => {
   it("makes the requested number of photos with unique ids", () => {
@@ -20,13 +20,33 @@ describe("samplePhotos", () => {
     expect(SHAPE_KINDS).toEqual(["portrait", "square", "landscape", "panoramaPortrait", "panoramaLandscape"]);
   });
 
-  it("only uses the chosen kinds of shapes", () => {
-    const kinds = new Set(samplePhotos(100, 3, ["portrait", "panoramaPortrait"]).map((p) => shapeKind(p.width / p.height)));
+  it("only uses the kinds in the mix with a weight above 0", () => {
+    const photos = samplePhotos(100, 3, { portrait: 1, square: 0, panoramaPortrait: 1 });
+    const kinds = new Set(photos.map((p) => shapeKind(p.width / p.height)));
     expect(kinds).toEqual(new Set(["portrait", "panoramaPortrait"]));
   });
 
-  it("makes no photos when no kind is chosen", () => {
-    expect(samplePhotos(40, 1, [])).toEqual([]);
+  it("gives each kind a share of the photos in line with its weight", () => {
+    const photos = samplePhotos(1000, 5, { portrait: 9, square: 1 });
+    const portraits = photos.filter((p) => shapeKind(p.width / p.height) === "portrait").length;
+    expect(portraits).toBeGreaterThan(850);
+    expect(portraits).toBeLessThan(950);
+  });
+
+  it("makes no photos when the mix is empty", () => {
+    expect(samplePhotos(40, 1, {})).toEqual([]);
+  });
+});
+
+describe("mixShares", () => {
+  it("gives each kind its share of the total weight", () => {
+    expect(mixShares({ portrait: 3, landscape: 1 })).toEqual({ portrait: 0.75, landscape: 0.25 });
+  });
+
+  it("has every kind in the default mix, panoramas the rarest", () => {
+    const shares = mixShares(DEFAULT_MIX);
+    expect(Object.keys(shares).sort()).toEqual([...SHAPE_KINDS].sort());
+    expect(shares.panoramaPortrait).toBeLessThan(shares.square!);
   });
 });
 

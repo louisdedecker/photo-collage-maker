@@ -9,7 +9,17 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { arrange } from "@/lib/layout/arrange";
 import { DEFAULT_WEIGHTS, type ScoreWeights } from "@/lib/layout/score";
-import { cropSummary, firstCuts, samplePhotos, SHAPE_KINDS, shapeKind, type ShapeKind } from "./sample";
+import {
+  cropSummary,
+  DEFAULT_MIX,
+  firstCuts,
+  mixShares,
+  samplePhotos,
+  SHAPE_KINDS,
+  shapeKind,
+  type ShapeKind,
+  type ShapeMix,
+} from "./sample";
 
 const RATIOS = [
   { label: "4:3", value: 4 / 3 },
@@ -37,8 +47,10 @@ const MAX_PHOTOS = 100;
 type CustomSize = { width: number; height: number; unit: Unit };
 type Settings = {
   count: number;
-  /** The kinds of photo shapes to simulate; never empty. */
+  /** The kinds of photo shapes to simulate (ticked); never empty. */
   kinds: readonly ShapeKind[];
+  /** How often each kind comes up (slider, 1–10), kept while a kind is unticked. */
+  mix: Record<ShapeKind, number>;
   ratioIndex: number;
   custom: CustomSize;
   seed: number;
@@ -46,8 +58,12 @@ type Settings = {
 };
 
 /** Runs `arrange` on random photo shapes and draws the frames as coloured rectangles. */
-function runArrange({ count, kinds, ratioIndex, custom, seed, weights }: Settings) {
-  const photos = samplePhotos(count, seed, kinds);
+/** The mix of the ticked kinds only. */
+const activeMix = ({ kinds, mix }: Pick<Settings, "kinds" | "mix">): ShapeMix =>
+  Object.fromEntries(kinds.map((kind) => [kind, mix[kind]]));
+
+function runArrange({ count, kinds, mix, ratioIndex, custom, seed, weights }: Settings) {
+  const photos = samplePhotos(count, seed, activeMix({ kinds, mix }));
   // The unit doesn't matter for the ratio: 64 × 48 cm and 640 × 480 px are both 4:3.
   const canvasRatio = ratioIndex === CUSTOM ? custom.width / custom.height : RATIOS[ratioIndex].value;
   const start = performance.now();
@@ -65,7 +81,9 @@ export function LayoutPrototype() {
   const id = useId();
   const [settings, setSettings] = useState<Settings>({
     count: 40,
-    kinds: SHAPE_KINDS,
+    // Panoramas are off by default: tick them to see how they fit.
+    kinds: ["portrait", "square", "landscape"],
+    mix: DEFAULT_MIX,
     ratioIndex: 0,
     custom: { width: 64, height: 48, unit: "cm" },
     seed: 1,
@@ -86,17 +104,20 @@ export function LayoutPrototype() {
       ...s,
       kinds: SHAPE_KINDS.filter((k) => (k === kind ? on : s.kinds.includes(k))),
     }));
+  const setMix = (kind: ShapeKind, value: number) =>
+    setSettings((s) => ({ ...s, mix: { ...s.mix, [kind]: value } }));
   const setWeight = (key: keyof ScoreWeights, value: number) =>
     setSettings((s) => ({ ...s, weights: { ...s.weights, [key]: value } }));
   const percent = (value: number) =>
     format.number(value, { style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   const { canvasRatio, photos, result } = run;
+  const shares = mixShares(activeMix(settings));
   const overCropped = new Set(result.overCropped);
 
   return (
     <div className="flex flex-1 flex-col lg:flex-row">
-      <aside className="flex w-full shrink-0 flex-col gap-4 border-b p-4 text-sm lg:w-72 lg:border-r lg:border-b-0">
+      <aside className="flex w-full shrink-0 flex-col gap-4 border-b p-4 text-sm lg:w-80 lg:border-r lg:border-b-0">
         <div>
           <h1 className="text-base font-semibold">{t("title")}</h1>
           <p className="text-muted-foreground">{t("subtitle")}</p>
@@ -201,25 +222,43 @@ export function LayoutPrototype() {
           <legend className="mb-2 font-medium">{t("photoTypes")}</legend>
           {SHAPE_KINDS.map((kind) => {
             const checked = settings.kinds.includes(kind);
+            const share = shares[kind];
             return (
-              <label key={kind} className="flex items-center gap-2">
+              <div key={kind} className="grid grid-cols-[10rem_minmax(0,1fr)_2.5rem] items-center gap-2">
+                <label className="flex min-w-0 items-center gap-2">
+                  <input
+                    type="checkbox"
+                    name="kinds"
+                    value={kind}
+                    checked={checked}
+                    // At least one kind stays on: no photos would give an empty collage.
+                    disabled={checked && settings.kinds.length === 1}
+                    onChange={(e) => toggleKind(kind, e.target.checked)}
+                    className="accent-primary"
+                  />
+                  <span
+                    aria-hidden
+                    className="size-3 shrink-0 rounded-sm"
+                    style={{ background: `hsl(${SHAPE_HUES[kind]} 55% 65%)` }}
+                  />
+                  <span className="truncate">{t(`legend.${kind}`)}</span>
+                </label>
                 <input
-                  type="checkbox"
-                  name="kinds"
-                  value={kind}
-                  checked={checked}
-                  // At least one kind stays on: no photos would give an empty collage.
-                  disabled={checked && settings.kinds.length === 1}
-                  onChange={(e) => toggleKind(kind, e.target.checked)}
-                  className="accent-primary"
+                  type="range"
+                  name={`mix-${kind}`}
+                  aria-label={t("typeAmount", { type: t(`legend.${kind}`) })}
+                  min={1}
+                  max={10}
+                  step={1}
+                  value={settings.mix[kind]}
+                  disabled={!checked}
+                  onChange={(e) => setMix(kind, Number(e.target.value))}
+                  className="accent-primary disabled:opacity-40"
                 />
-                <span
-                  aria-hidden
-                  className="size-3 rounded-sm"
-                  style={{ background: `hsl(${SHAPE_HUES[kind]} 55% 65%)` }}
-                />
-                {t(`legend.${kind}`)}
-              </label>
+                <span className="text-right font-mono text-xs tabular-nums text-muted-foreground">
+                  {share ? format.number(share, { style: "percent", maximumFractionDigits: 0 }) : "–"}
+                </span>
+              </div>
             );
           })}
         </fieldset>
