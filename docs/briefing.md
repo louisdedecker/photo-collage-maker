@@ -158,7 +158,7 @@ See [tech_stack.md](tech_stack.md).
   - "Settings" collapsible section: name, size (px/cm), DPI, preset picker. Changing the size or ratio asks to rearrange.
   - photo counter (42 / 100).
   - drop zone (also clickable to open a file picker; accepts a whole folder).
-  - thumbnail grid of all source photos, scrollable. Hover: × to delete, and the photo's frame is highlighted in the collage.
+  - thumbnail grid of all source photos, scrollable. Photos already in the collage are greyed out, so the ones not in it stand out. Hover: × to delete, and the photo's frame is highlighted in the collage.
 - work area (right): the collage drawn from thumbnails, centred, white margin around it, fit to the screen by default. Zoom controls bottom right.
 - status bar: "Saved" indicator and last export file.
 

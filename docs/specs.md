@@ -93,6 +93,7 @@ Source: [briefing.md](briefing.md), plus the answers given during step 2 (marked
 | M57 | Slicing layout | The canvas is split in two again and again (side by side or stacked) until each photo has its frame. The first cut runs across the whole canvas. *(answer)* |
 | M58 | Layout setting | The settings form has a "Layout" dropdown (Pinwheel / Slicing), saved in `settings.json`. Changing it keeps the current layout; the new system is used at the next Rearrange. No dialog. *(answer)* |
 | M59 | Order setting | The settings form has an "Order" dropdown: "By file name" (default) or "Free", saved in `settings.json`. "By file name" makes file-name order a soft preference (M31); "Free" leaves the order to fit alone, for the best fit and the most variety. Changing it keeps the current layout; the new choice is used at the next Rearrange. No dialog. The strength of the preference is fixed in the app, not a setting. |
+| M60 | Placed photos greyed | In the source pane, thumbnails of photos that are in the collage are greyed out (faded); photos not in the collage (e.g. no layout yet after "Later") show at full colour, so the user sees at a glance which ones are missing. Hover (M27) still works on greyed thumbnails. |
 
 ### Should
 
@@ -220,7 +221,7 @@ Used in two places: "New project" (as a dialog) and the "Settings" section of th
   - "Settings" collapsible section: the settings form (see above).
   - Photo counter "42 / 100" (M25).
   - Drop zone "Drop photos here" (M15).
-  - Thumbnail grid of all photos, scrollable (M26); ⚠ on low-resolution photos (M44).
+  - Thumbnail grid of all photos, scrollable (M26); photos in the collage greyed out (M60); ⚠ on low-resolution photos (M44).
 - **Work area** (right): the collage drawn from thumbnails, centred, white background, soft shadow, fit to screen (M42). Zoom controls bottom right (M43).
 - **Status bar**: "Saved" indicator (M46) and the last export file name (M51).
 

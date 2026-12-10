@@ -194,14 +194,15 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 ## Feature: Collage in the work area
 
 ### Task 14: Rearrange and the collage view
-- Spec: M29, M30, M31, M42, M46, M52, M55, M59
+- Spec: M29, M30, M31, M42, M46, M52, M55, M59, M60
 - 🔲 Rearrange action: runs the project's layout system with its order setting (both from `settings.json`) with a new seed on all photos, saves `layout.json`, status bar "Saved"
 - 🔲 After the first import (or adding with no layout): dialog "Arrange 40 photos automatically?" [Arrange] [Later]
 - 🔲 Work area draws the collage from thumbnails using the frames and source rectangles (Task 3)
 - 🔲 With no layout: empty canvas at the project ratio; [Export] disabled
+- 🔲 Source pane: thumbnails of photos in the layout greyed out, photos not in it at full colour
 - **STOP**:
-  - 🔲 import 40 photos into a new project: the dialog asks; [Later]: an empty canvas at 4:3, Export disabled
-  - 🔲 click [Rearrange]: the collage fills the canvas, photos roughly in file-name order from the top-left; click again: a different layout; reload: the last layout is still there
+  - 🔲 import 40 photos into a new project: the dialog asks; [Later]: an empty canvas at 4:3, Export disabled, every thumbnail at full colour
+  - 🔲 click [Rearrange]: the collage fills the canvas, photos roughly in file-name order from the top-left; click again: a different layout; reload: the last layout is still there; every thumbnail is greyed out
   - 🔲 no line runs across the whole collage (Pinwheel, the default)
 
 ### Task 15: Zoom and fit
@@ -233,7 +234,7 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - Spec: M38, M37
 - 🔲 Photos imported while a layout exists are placed with a local rebuild (`addPhotos`), no dialog, saved
 - **STOP**:
-  - 🔲 with an arranged collage, drop 3 more photos: they appear in the collage, most other frames stay where they were
+  - 🔲 with an arranged collage, drop 3 more photos: they appear in the collage, most other frames stay where they were; their thumbnails are greyed out like the others (M60)
 
 ### Task 19: Swap photos
 - Spec: M36, M37
