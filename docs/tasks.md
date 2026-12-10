@@ -151,9 +151,9 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - ✅ Delete a preset from the picker (default ones included)
 - ➡️ Task 22: in the project's Settings section, picking a preset changes the size like any field: save it and run the ratio check (M13, M14)
 - **STOP**:
-  - 🔲 in the new-project form pick "Puzzle portrait": 48 × 64 cm, 300 dpi filled in
-  - 🔲 save a preset "Small", reopen the form in another project: "Small" is there
-  - 🔲 delete "Puzzle landscape": it's gone from the list and from `presets.json`
+  - ✅ (Playwright, not kept) in the new-project form pick "Puzzle portrait": 48 × 64 cm, 300 dpi filled in
+  - ✅ (Playwright, not kept) save a preset "Small", reopen the form in another project: "Small" is there
+  - ✅ (Playwright, not kept) delete "Puzzle landscape": it's gone from the list and from `presets.json`
 
 ## Feature: Import photos
 
