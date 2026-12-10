@@ -424,3 +424,4 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - **STOP**:
   - ✅ (E2E: e2e/collage.spec.ts) open a project with 10 photos in the library and none in the collage: the top bar shows "… · 0 photos used"; click [Add all photos]: "… · 10 photos used"
   - ✅ (E2E: e2e/collage.spec.ts) click × on a photo in the collage: "… · 9 photos used"; double-click its thumbnail: "… · 10 photos used"
+- ⏱️ Agent time: 2 min
