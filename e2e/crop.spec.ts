@@ -30,7 +30,7 @@ const layoutFile = async () => JSON.parse(await readFile(join(projectPath("Trip"
 /** The photo's visible image (inside the frame) and the frame, on screen. */
 async function boxes(tile: Locator) {
   const frame = (await tile.boundingBox({ timeout: 5000 }))!;
-  const image = (await tile.getByRole("img").boundingBox({ timeout: 5000 }))!;
+  const image = (await tile.getByRole("img", { name: (await tile.getAttribute("data-photo"))! }).boundingBox({ timeout: 5000 }))!;
   return { frame, image };
 }
 
@@ -123,7 +123,7 @@ test("double-click a photo, drag it inside its frame (no gap), Enter: saved; rel
   await expect(page.locator("[data-photo]")).toHaveCount(2);
   expect((await layoutFile()).frames).toEqual(after);
   const reloadedTile = page.locator(`[data-photo="${id}"]`);
-  await expect(reloadedTile.getByRole("img")).toBeVisible();
+  await expect(reloadedTile.getByRole("img", { name: id })).toBeVisible();
   await expect
     .poll(async () => {
       const reloaded = await boxes(reloadedTile);

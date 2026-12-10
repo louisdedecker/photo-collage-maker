@@ -128,3 +128,12 @@
     @apply font-sans;
   }
 }
+/* Export progress (M50): the server gives no steps, so the bar slides until the file is written. */
+@keyframes export-progress {
+  from {
+    left: -33%;
+  }
+  to {
+    left: 100%;
+  }
+}

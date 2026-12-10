@@ -673,3 +673,47 @@ describe("project store: settings (M13, M14, M14b, M45, M46)", () => {
     expect(store.getState()).toMatchObject({ save: "idle", settingsFailed: true });
   });
 });
+
+describe("project store: export (M50, M51)", () => {
+  it("exporting while it runs, then the file name; nothing about the save status changes", async () => {
+    let finish!: (file: string) => void;
+    const sent: string[] = [];
+    const store = createProjectStore("P", {
+      exportCollage: (project) => (sent.push(project), new Promise<string>((resolve) => (finish = resolve))),
+    });
+    expect(store.getState()).toMatchObject({ exporting: false, exported: null, exportFailed: false });
+    const running = store.getState().exportCollage();
+    expect(store.getState()).toMatchObject({ exporting: true, exported: null });
+    expect(await store.getState().exportCollage()).toBeNull();
+    finish("exported_2026-12-10_14-32.jpg");
+    expect(await running).toBe("exported_2026-12-10_14-32.jpg");
+    expect(sent).toEqual(["P"]);
+    expect(store.getState()).toMatchObject({ exporting: false, exported: "exported_2026-12-10_14-32.jpg", save: "idle" });
+  });
+
+  it("a new export hides the last message until it is done; a failed one is flagged", async () => {
+    let fail!: (error: Error) => void;
+    let calls = 0;
+    const store = createProjectStore("P", {
+      exportCollage: () =>
+        ++calls === 1 ? Promise.resolve("a.jpg") : new Promise<string>((_resolve, reject) => (fail = reject)),
+    });
+    await store.getState().exportCollage();
+    const running = store.getState().exportCollage();
+    expect(store.getState()).toMatchObject({ exporting: true, exported: null });
+    fail(new Error("network"));
+    expect(await running).toBeNull();
+    expect(store.getState()).toMatchObject({ exporting: false, exported: null, exportFailed: true });
+  });
+
+  it("waits for a change still being saved: no export while Saving…", async () => {
+    let sent = 0;
+    const store = createProjectStore("P", {
+      swap: () => new Promise<boolean>(() => {}),
+      exportCollage: async () => (sent++, "a.jpg"),
+    });
+    void store.getState().swap("a.jpg", "b.jpg");
+    expect(await store.getState().exportCollage()).toBeNull();
+    expect(sent).toBe(0);
+  });
+});

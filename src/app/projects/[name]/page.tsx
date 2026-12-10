@@ -18,8 +18,8 @@ import { SETTINGS_CHOICES } from "@/components/settings/choices";
 
 /**
  * Project screen (spec §4). Wired up from Task 12 on: import, photo grid and counter, duplicate
- * questions, Rearrange and the collage (Task 14), the Settings section (Task 22); the rest is still
- * placeholder content.
+ * questions, Rearrange and the collage (Task 14), the Settings section (Task 22), the export
+ * (Task 25).
  */
 export default function ProjectPage({ params }: PageProps<"/projects/[name]">) {
   return (
@@ -56,7 +56,7 @@ async function ProjectScreen({ params }: { params: PageProps<"/projects/[name]">
         />
         <WorkArea empty={photos.length === 0} ratio={ratio} tiles={layout ? collageTiles(layout, photos, ratio, lowRes) : null} />
       </div>
-      <StatusBar />
+      <StatusBar lastExport={project.lastExport} />
       <DuplicateDialog />
       <ArrangeDialog photos={photoNames} hasLayout={layout !== null} />
       <RemoveDialog />
@@ -65,15 +65,16 @@ async function ProjectScreen({ params }: { params: PageProps<"/projects/[name]">
   );
 }
 
-/** The project's settings, photos and layout; an unknown project is a 404. */
+/** The project's settings, photos, layout and last export; an unknown project is a 404. */
 async function readProject(name: string) {
   try {
-    const [settings, photos, layout] = await Promise.all([
+    const [settings, photos, layout, lastExport] = await Promise.all([
       storage.readSettings(name),
       storage.readPhotos(name),
       storage.readLayout(name),
+      storage.lastExport(name),
     ]);
-    return { settings, photos, layout };
+    return { settings, photos, layout, lastExport };
   } catch (error) {
     if (error instanceof StorageError && error.kind === "not-found") notFound();
     throw error;

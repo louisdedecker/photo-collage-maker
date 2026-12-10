@@ -328,14 +328,14 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 
 ### Task 25: Export from the browser
 - Spec: M50, M51, M52
-- 🔲 [Export] turns into a progress bar, then "Exported exported_2026-12-10_14-32.jpg" with [Download] that downloads the file through the browser
-- 🔲 Status bar shows the last export's file name (latest file in `exports/`)
-- 🔲 [Export] unavailable while there is no layout
-- 🔲 E2E test: export, then download
+- ✅ [Export] turns into a progress bar, then "Exported exported_2026-12-10_14-32.jpg" with [Download] that downloads the file through the browser
+- ✅ Status bar shows the last export's file name (latest file in `exports/`)
+- ✅ [Export] unavailable while there is no layout
+- ✅ E2E test: export, then download
 - **STOP**:
-  - 🔲 in an arranged 64 × 48 cm 300 dpi project click [Export]: progress, then the message and [Download]
-  - 🔲 download it and open it: 7559 × 5669 px, 300 dpi, same layout and crops as on screen
-  - 🔲 the status bar shows the file name; reload: still shown
+  - ✅ (E2E: e2e/export.spec.ts) in an arranged 64 × 48 cm 300 dpi project click [Export]: progress, then the message and [Download]
+  - 🔲 download it and open it: 7559 × 5669 px, 300 dpi, same layout and crops as on screen (the E2E run downloads it and checks 7559 × 5669 px, 300 dpi and each frame centre's colour against its plain-colour photo; crops on real photos need your eye)
+  - ✅ (E2E: e2e/export.spec.ts) the status bar shows the file name; reload: still shown
 
 ## After the line
 

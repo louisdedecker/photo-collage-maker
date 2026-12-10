@@ -361,6 +361,42 @@ describe("sources and exports", () => {
   });
 });
 
+describe("last export and download (M50, M51)", () => {
+  it("no export yet: null, also without an exports/ folder", async () => {
+    await storage.createProject(settings("A"));
+    expect(await storage.lastExport("A")).toBeNull();
+    await rm(join(root, "A", "exports"), { recursive: true, force: true });
+    expect(await storage.lastExport("A")).toBeNull();
+    await expect(storage.lastExport("Nope")).rejects.toMatchObject({ kind: "not-found" });
+  });
+
+  it("the latest file in exports/ by modified time; same time: the later name (_10 after _2)", async () => {
+    await storage.createProject(settings("A"));
+    const dir = join(root, "A", "exports");
+    for (const [file, seconds] of [
+      ["exported_2026-12-10_14-35.jpg", 100],
+      ["exported_2026-12-10_14-32.jpg", 200],
+      ["exported_2026-12-10_14-32_2.jpg", 300],
+      ["exported_2026-12-10_14-32_10.jpg", 300],
+    ] as const) {
+      await writeFile(join(dir, file), "x");
+      await utimes(join(dir, file), seconds, seconds);
+    }
+    await mkdir(join(dir, "sub"));
+    await writeFile(join(dir, ".DS_Store"), "x");
+    expect(await storage.lastExport("A")).toBe("exported_2026-12-10_14-32_10.jpg");
+  });
+
+  it("reads an export back; missing is not-found, a name that leaves the folder is bad-name", async () => {
+    await storage.createProject(settings("A"));
+    const file = await storage.saveExport("A", "exported_2026-12-10_14-32.jpg", Buffer.from("jpg"));
+    expect(Buffer.from(await storage.readExport("A", file)).toString("utf8")).toBe("jpg");
+    await expect(storage.readExport("A", "exported_x.jpg")).rejects.toMatchObject({ kind: "not-found" });
+    await expect(storage.readExport("A", "../settings.json")).rejects.toMatchObject({ kind: "bad-name" });
+    await expect(storage.readExport("Nope", file)).rejects.toMatchObject({ kind: "not-found" });
+  });
+});
+
 describe("presets.json", () => {
   it("ships the two puzzle presets: 64 × 48 cm and 48 × 64 cm at 300 dpi (M9)", () => {
     expect(DEFAULT_PRESETS).toEqual([

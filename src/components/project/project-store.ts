@@ -3,7 +3,7 @@
  * (progress, last answer, duplicate questions, spec M15–M24), the offer to arrange and Rearrange
  * (M29–M31), the one-step undo of Rearrange (M45), the hovered photo and its removal (M27, M28),
  * swapping two photos in the collage (M36), crop mode (M40, M41), settings changes and their ratio
- * question (M13, M14), and the "Saved" status (M46). The layout itself
+ * question (M13, M14), the "Saved" status (M46) and the export (M50, M51). The layout itself
  * comes from the server (page props); the store only keeps the one from before the last Rearrange,
  * in memory, so closing or reloading the project drops it.
  */
@@ -12,6 +12,7 @@ import type { ImportResult } from "@/lib/import";
 import type { PickedFile } from "@/lib/import/drop";
 import { storedName } from "@/lib/import/plan";
 import { uploadDrop } from "@/lib/import/upload";
+import { requestExport } from "@/lib/export/request";
 import type { Layout } from "@/lib/layout";
 import { rearrangeProject, undoRearrangeProject, type Rearranged } from "@/app/actions/arrange";
 import { cropPhoto, removePhoto, swapPhotos } from "@/app/actions/photos";
@@ -40,6 +41,9 @@ export type SwapPhotos = (project: string, a: string, b: string) => Promise<bool
 export type CropPhoto = (project: string, photo: string, cropX: number, cropY: number) => Promise<boolean>;
 
 /** Saves the project's settings (M13); `ratio`: a layout exists and the canvas shape changes, nothing saved (M14). */
+/** Exports the collage on the server (M47–M50); answers the file name written. Throws when it fails. */
+export type ExportCollage = (project: string) => Promise<string>;
+
 export type SaveSettings = (project: string, settings: Settings, options: { rearrange: boolean }) => Promise<SettingsChange>;
 
 /**
@@ -66,6 +70,7 @@ export type ProjectStoreDeps = {
   swap: SwapPhotos;
   crop: CropPhoto;
   settings: SaveSettings;
+  exportCollage: ExportCollage;
 };
 
 /** `total` is null until the server has planned the drop. */
@@ -173,6 +178,16 @@ export type ProjectState = {
   saveSettings: (settings: Settings) => Promise<SettingsOutcome>;
   /** [Rearrange] or [Cancel] in the ratio question. */
   answerRatio: (choice: RatioChoice) => void;
+  /** True while an export runs: [Export] shows a progress bar (M50). */
+  exporting: boolean;
+  /** The file this screen's last export wrote, for "Exported …" and [Download]; null while another runs. */
+  exported: string | null;
+  exportFailed: boolean;
+  /**
+   * [Export] (M47–M50): builds the JPG on the server; answers its file name, or null when it failed
+   * or didn't start (one at a time; not while a change is still being saved, so it has every change).
+   */
+  exportCollage: () => Promise<string | null>;
 };
 
 export type ProjectStore = ReturnType<typeof createProjectStore>;
@@ -198,6 +213,7 @@ const DEFAULT_DEPS: ProjectStoreDeps = {
   swap: swapPhotos,
   crop: cropPhoto,
   settings: saveSettings,
+  exportCollage: (project) => requestExport(project),
 };
 
 /**
@@ -300,6 +316,9 @@ export function createProjectStore(project: string, overrides: Partial<ProjectSt
       settingsOpen: false,
       ratioQuestion: false,
       settingsFailed: false,
+      exporting: false,
+      exported: null,
+      exportFailed: false,
       ...takeHandoff(project),
 
       async importFiles(files) {
@@ -495,6 +514,19 @@ export function createProjectStore(project: string, overrides: Partial<ProjectSt
         const second = await sendSettings(settings, true, before);
         // Asked again: the layout changed meanwhile; treat it as cancelled.
         return second === "ratio" ? { status: "cancelled" } : second;
+      },
+
+      async exportCollage() {
+        if (get().exporting || get().save === "saving") return null;
+        set({ exporting: true, exported: null, exportFailed: false });
+        try {
+          const file = await deps.exportCollage(get().project);
+          set({ exporting: false, exported: file });
+          return file;
+        } catch {
+          set({ exporting: false, exportFailed: true });
+          return null;
+        }
       },
 
       answerRatio(choice) {

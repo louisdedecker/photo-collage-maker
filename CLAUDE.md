@@ -34,6 +34,7 @@ This file guides Claude Code when working in this repository.
 - ✅ Task 19: swap photos: dnd-kit drag (mouse or keyboard) in `collage.tsx`, blue outline on the target; the store's `swap` shows the two exchanged at once (`swap-tiles.ts`) and frames glide (`animateFrames`); `swapProjectPhotos` (`src/lib/arrange/`) rebuilds and saves; server action `swapPhotos` in `src/app/actions/photos.ts`; E2E in `e2e/swap.spec.ts`.
 - ✅ Task 23: low-resolution warning: effective DPI per photo (`src/lib/size/resolution.ts`), ⚠ with "Only N dpi at this size" in the collage and the thumbnail grid.
 - ✅ Task 24: export on the server: `POST /api/projects/[name]/export` → `exportProject` (`src/lib/export/`) draws the frames from the originals with `renderCollage` (`src/lib/images/collage.ts`): full pixel size, JPG 95, sRGB, DPI; saved by `storage.saveExport` as `exports/exported_YYYY-MM-DD_HH-mm.jpg` (`_2`, … when the name is taken).
+- ✅ Task 25: export from the browser: `ExportButton` (progress bar, "Exported …", [Download]) calls `requestExport` (`src/lib/export/request.ts`, browser-safe) through the store's `exportCollage`; download route `GET /api/projects/[name]/exports/[file]`; status bar shows `storage.lastExport` (latest file in `exports/`); E2E in `e2e/export.spec.ts`.
 - Next.js 16 has breaking changes: read `AGENTS.md` and the docs in `node_modules/next/dist/docs/` before using a framework API. `cacheComponents` is on.
 
 ## Commands

@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { ArrowLeftIcon, DownloadIcon } from "lucide-react";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { ArrowLeftIcon } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
+import { ExportButton } from "./export-button";
 import { RearrangeButton } from "./rearrange-button";
 import { UndoRearrangeButton } from "./undo-rearrange-button";
 
@@ -12,7 +13,7 @@ type TopBarProps = {
   hasLayout: boolean;
 };
 
-/** Project top bar (spec §4 Project screen). Export is a placeholder until its task. */
+/** Project top bar (spec §4 Project screen): back, name, size, [Undo rearrange], [Rearrange], [Export]. */
 export function TopBar({ name, hasPhotos, hasLayout }: TopBarProps) {
   const t = useTranslations("Project");
 
@@ -29,10 +30,7 @@ export function TopBar({ name, hasPhotos, hasLayout }: TopBarProps) {
       <div className="ml-auto flex items-center gap-2">
         <UndoRearrangeButton />
         <RearrangeButton disabled={!hasPhotos} />
-        <Button size="sm" disabled={!hasLayout}>
-          <DownloadIcon aria-hidden />
-          {t("export")}
-        </Button>
+        <ExportButton disabled={!hasLayout} />
       </div>
     </header>
   );

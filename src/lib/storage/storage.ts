@@ -231,7 +231,7 @@ export function createStorage(root: string) {
     }
   }
 
-  async function readPhotoFile(name: string, folder: "sources" | "thumbnails", photo: string): Promise<Uint8Array> {
+  async function readPhotoFile(name: string, folder: (typeof PROJECT_FOLDERS)[number], photo: string): Promise<Uint8Array> {
     const file = photoName(photo);
     const dir = await existingProject(name);
     try {
@@ -274,6 +274,32 @@ export function createStorage(root: string) {
         if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
       }
     }
+  }
+
+  /** An exported collage's bytes, for the download (M50); `not-found` when it doesn't exist. */
+  async function readExport(name: string, file: string): Promise<Uint8Array> {
+    return readPhotoFile(name, "exports", file);
+  }
+
+  /**
+   * The last export's file name (M51): the most recently modified file in `exports/`; on the same
+   * time, the later name (`_10` after `_2`). Null when there is none yet.
+   */
+  async function lastExport(name: string): Promise<string | null> {
+    const dir = join(/*turbopackIgnore: true*/ await existingProject(name), "exports");
+    let entries;
+    try {
+      entries = await readdir(dir, { withFileTypes: true });
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
+      throw error;
+    }
+    const files = entries.filter((e) => e.isFile() && !e.name.startsWith("."));
+    const dated = await Promise.all(
+      files.map(async (e) => ({ file: e.name, time: (await stat(join(/*turbopackIgnore: true*/ dir, e.name))).mtimeMs })),
+    );
+    dated.sort((a, b) => b.time - a.time || b.file.localeCompare(a.file, "en", { numeric: true }));
+    return dated[0]?.file ?? null;
   }
 
   /** The shared presets; `presets.json` is created with the two puzzle presets when missing (M9). */
@@ -319,6 +345,8 @@ export function createStorage(root: string) {
     readThumbnail,
     readSource,
     saveExport,
+    readExport,
+    lastExport,
     readPresets,
     writePresets,
     addPreset,
