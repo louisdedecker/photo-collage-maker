@@ -346,6 +346,9 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - ✅ Applied to every screen and dialog
 - **STOP**:
   - 🔲 click through every screen: only photos are colourful, warnings amber, Delete / Remove red, hover and focus blue (the Playwright run, not kept, checked the computed colours: body 14 px, left pane #fafafa, ⚠ badge #d97706, Delete / Remove buttons and the thumbnail × on hover #dc2626; screenshots show blue focus rings, a blue outline on the hovered thumbnail's frame and on the drag target, a blue edge in crop mode. How it all looks needs your eye)
+- ⚠️ **Questions**:
+  - 🔲 Hovered rows and menu items stay light grey; blue is kept for focus rings, the drag highlight, the hovered photo's frame and crop mode (briefing: blue for interaction only). Ok, or should "hover blue" also mean rows and menu items?
+- ⏱️ Agent time: 4 min
 
 ### Task 27: Mono numbers and top bar summary
 - Spec: S2, S3
