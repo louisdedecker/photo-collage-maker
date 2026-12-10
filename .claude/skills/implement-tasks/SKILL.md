@@ -18,7 +18,9 @@ One task at a time: wait for a subagent to finish before starting the next one. 
 ## Before the first task
 
 - **Scope**: what the user asked for ("tasks 6 to 9", "the rest of this feature", "until something needs me"). Nothing said → run until the first pause (see "Decide after each task").
-- **STOPs at the end** (only when the user asks for it, e.g. "STOPs at the end", "don't pause for stops"): hand-test STOP steps don't pause the run, they're collected for the end (see "STOPs at the end mode"). Not asked → pause at each STOP as below.
+- **When to test the STOPs**: the user already said ("STOPs at the end", "don't pause for stops", "pause at each stop") → do that. Not said → ask once, before the first task (`AskUserQuestion`):
+  - "Pause at each STOP (Recommended)": test each task before the next one builds on it.
+  - "All STOPs at the end": hand-test STOP steps are collected and asked at the end of the run (see "STOPs at the end mode").
 - **Clean start**: `git status` shows no uncommitted changes. Something there (e.g. another session working) → say so and ask before starting.
 - **Previous task**: its STOP steps still 🔲 → ask the user about them first, as in `implement-task` ("Before writing code"), in this session.
 - List the tasks you plan to run as todos.
@@ -56,7 +58,7 @@ Something doesn't match → treat it as a pause and tell the user what's off.
 
 ### STOPs at the end mode
 
-Only when the user asked for it (see "Before the first task"). Changes to the table above:
+Only when the user chose it (see "Before the first task"). Changes to the table above:
 
 - `NEEDS_USER` → no pause: add the task's STOP steps to a list, say one line ("Task 8 done, 4 STOP steps kept for the end. Starting Task 9."), go on.
 - Last task of a feature section → no pause.
@@ -91,5 +93,5 @@ The subagent can't ask the user anything, so this session does `implement-task`'
 | "The subagent has a question, I'll guess the answer" | Ask the user. |
 | "The user didn't answer the STOP question, I'll go on" | Pause until they answer or say to stop. |
 | "I'll pass my notes and context to the subagent" | Only the prompt above (plus the user's answer or bug report). The skill is its brief. |
-| "Feature section done, everything passed, keep going" | Pause: the user looks at the feature first (unless the user asked for STOPs at the end). |
-| "Collecting STOPs saves time, I'll do it by default" | Only when the user asked for it in this run. |
+| "Feature section done, everything passed, keep going" | Pause: the user looks at the feature first (unless the user chose STOPs at the end). |
+| "Collecting STOPs saves time, I'll do it by default" | Only when the user chose it for this run; not said → ask. |
