@@ -56,6 +56,7 @@ See [tech_stack.md](tech_stack.md).
   - source pane ()
     - user can drag and drop images on that zone
     - if image already exists (by name): ask if overwrite or ignore
+      - an overwritten photo that's in the collage keeps its place; if its shape changed, only the frames around it are rebuilt (like after a swap)
     - on import: the original is saved in /sources/, a thumbnail is created in /thumbnails/, and the real width/height is recorded (needed for the layout)
     - user can remove pictures from the source pane (removes the original, its thumbnail, and its place in the layout)
 - work area (right of source pane)

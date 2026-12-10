@@ -167,7 +167,7 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - ✅ Tests with fixture images (rotated JPG, PNG, WebP, HEIC, a .txt): stored files, thumbnail size, dimensions after orientation, skip count, renames, duplicates, limit
 - ➡️ Task 12: send each drop as one request to `POST /api/projects/<name>/photos` (`files`, with the path inside the dropped folder as file name), since the limit is checked per request (M24); the answer gives `imported`, `skipped`, or the limit numbers for the message
 - ➡️ Task 13: the answer lists `duplicates` (`file`, stored `name`); for [Overwrite], send those files again with `overwrite` = the stored names (M23)
-- ➡️ User: overwriting a photo that's already in the collage can change its shape; the spec doesn't say what the layout does then (M23, M33)
+- ✅ User: overwriting a photo that's already in the collage can change its shape → answered in M23c (local rebuild, photo keeps its place); work added to Task 18
 - **STOP**:
   - 🔲 run `npm test`: import tests pass; open `projects/<test>/` from a test run and see the original, thumbnail and dimensions
 - ⏱️ Agent time: 6 min
@@ -235,10 +235,12 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
   - 🔲 click ×, confirm: the photo is gone from the grid, the collage closes the gap, most frames haven't moved, the files are gone from disk
 
 ### Task 18: Add photos to an existing layout
-- Spec: M38, M37
+- Spec: M38, M37, M23c
 - 🔲 Photos imported while a layout exists are placed with a local rebuild (`addPhotos`), no dialog, saved
+- 🔲 Overwritten photo in the layout: crop back to centred; new proportions → local rebuild of its group with the photo pinned to its place (a `replacePhoto` next to `swapPhotos` in `src/lib/layout/rebuild.ts`), saved; same proportions → frame unchanged
 - **STOP**:
   - 🔲 with an arranged collage, drop 3 more photos: they appear in the collage, most other frames stay where they were; their thumbnails are greyed out like the others (M60)
+  - 🔲 with an arranged collage, overwrite a landscape photo with a portrait one of the same name: it stays in its place with a portrait-shaped frame, most other frames stay where they were
 
 ### Task 19: Swap photos
 - Spec: M36, M37

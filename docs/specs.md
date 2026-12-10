@@ -57,6 +57,7 @@ Source: [briefing.md](briefing.md), plus the answers given during step 2 (marked
 | M22 | Import progress | A progress bar "Importing 12 / 40…" shows in the left pane during import. |
 | M23 | Duplicate names | If a photo's stored name already exists in the project, the app asks for that file: [Overwrite] or [Ignore]. One question per duplicate file. Names are compared after HEIC conversion (`IMG_1.heic` is stored as `IMG_1.jpg`). *(answer)* |
 | M23b | Same name in one drop | If two photos in one drop have the same stored name (e.g. from two subfolders, or `IMG_1.heic` next to `IMG_1.jpg`), the later one is renamed with a number, e.g. `IMG_1-2.jpg`, without asking. *(answer)* |
+| M23c | Overwrite a placed photo | If an overwritten photo (M23) is in the collage, it keeps its place and its crop goes back to centred (M41). If its proportions changed, its group of frames is rebuilt locally, like after a swap: the photo stays pinned to its place, the group widens if needed and the over-crop warning applies (M36, M37, M39). Same proportions: its frame doesn't change. *(answer)* |
 | M24 | Photo limit | A project holds at most 100 photos (configurable). If a drop would go over the limit, nothing from that drop is imported and a message says how many still fit, e.g. "Only 10 more photos fit (limit 100). This drop has 25." *(answer)* |
 | M25 | Photo counter | The left pane shows the count against the limit, e.g. "42 / 100". |
 | M26 | Source pane grid | All imported photos show as a scrollable grid of thumbnails in the left pane. |
@@ -287,6 +288,7 @@ All data lives under `/projects/`:
 
 - Max 100 photos per project (configurable); a drop that would go over the limit is refused as a whole, with a message giving how many still fit.
 - Duplicate name on import: asked per file, Overwrite or Ignore. Same name twice in one drop: the later one is renamed (`-2`, `-3`, …).
+- Overwriting a photo that's in the collage: it keeps its place; a new shape rebuilds its group locally (M23c).
 - HEIC name clash: compared on the converted `.jpg` name, same rules as any duplicate.
 - Unsupported files (also inside dropped folders and subfolders): skipped, with a count.
 - Counted as skipped too: hidden files (name starting with `.`, e.g. macOS `._IMG_1.jpg`) and files with a photo extension that can't be read as a JPG, PNG, WebP or HEIC (Task 11).
@@ -309,6 +311,7 @@ All data lives under `/projects/`:
 
 - ✅ Two photos with the same name in one drop → the later one is renamed (M23b).
 - ✅ HEIC name clash → same rules as any duplicate, on the converted name (M23, M23b).
+- ✅ Overwritten photo with a new shape → keeps its place, local rebuild of its group (M23c).
 - ✅ Drop over the limit → the whole drop is refused (M24).
 - ✅ Same-ratio size or DPI change → layout kept, no dialog (M14b).
 - ✅ Duplicate project → dropped, not in the app.
