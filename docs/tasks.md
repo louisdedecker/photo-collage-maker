@@ -181,7 +181,7 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - ✅ E2E test: drop a folder with photos and a .txt, see the progress and the skipped message (`e2e/import.spec.ts`; a real folder drag can't be simulated, so the folder goes through the folder picker and a file drop through a drop event)
 - **STOP**:
   - ✅ (E2E: e2e/import.spec.ts) open an empty project: see "Drop photos or a folder here"
-  - 🔲 drop a folder with subfolders of photos and one .txt: the progress bar counts up, "1 file skipped" shows, files are in `sources/` and `thumbnails/`
+  - ✅ drop a folder with subfolders of photos and one .txt: the progress bar counts up, "1 file skipped" shows, files are in `sources/` and `thumbnails/`
   - ✅ (Playwright, not kept) lower `MAX_PHOTOS` in `.env` to 5, drop 10 photos: nothing imported, the limit message shows
 - ⏱️ Agent time: 7 min
 
