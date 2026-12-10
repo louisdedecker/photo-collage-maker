@@ -1,6 +1,6 @@
 # Tech Stack
 
-## Decided (from the briefing)
+## Decided
 - **Framework**: Next.js project in TypeScript.
 - **Storage**: no database. Everything is saved as JSON files on disk, under `/projects/[projectName]/`:
   - `settings.json`, `layout.json`, `/sources/`, `/thumbnails/`, `/exports/`
@@ -8,18 +8,17 @@
 - **Storage module**: all file access goes through one module, so it can be swapped for cloud storage later.
 - **Hosting**: runs locally for now (personal use), but must stay hostable later.
 - **Image processing**: [sharp](https://sharp.pixelplumbing.com/), on the server, for thumbnails (~800px long side) on import and the full-size export from the originals.
+- **HEIC conversion**: [heic-convert](https://www.npmjs.com/package/heic-convert) on the server, HEIC → JPG (quality 95) on import; sharp's prebuilt binaries can't decode HEIC.
 - **Layout data**: frame positions and sizes stored as fractions of the canvas (not pixels), so the same layout works for the on-screen preview and the export.
 - **Layout algorithm**: our own code. The canvas is split recursively (horizontal and vertical cuts) until each photo has its own frame. No library.
 - **UI components**: [shadcn/ui](https://ui.shadcn.com/) (Radix + Tailwind CSS), icons from [lucide](https://lucide.dev/). Minimalist, light theme.
 - **Translations (i18n)**: [next-intl](https://next-intl.dev/). English only for now; messages in `/messages/en.json`.
 - **Fonts**: Geist Sans and Geist Mono.
 - **Configuration**: limits such as the max number of images (100) live in a `.env` file.
-
-## Suggested (to validate)
 - **Tests**: [Vitest](https://vitest.dev/) unit tests for the layout algorithm (recursive split, local rebuild on swap, crop threshold). This is the riskiest part of the app.
 - **End-to-end tests**: [Playwright](https://playwright.dev/) for import, swap, crop and export.
 - **Drag and drop**: [dnd-kit](https://dndkit.com/) for swapping photos in the work area. Native HTML drag and drop is enough for dropping files onto the source pane.
-- **State and undo/redo**: [Zustand](https://zustand.docs.pmnd.rs/) for the project state, with a history stack for undo/redo.
+- **State and undo arrange**: [Zustand](https://zustand.docs.pmnd.rs/) for the project state, and the one-step "Undo arrange" (spec M45, no redo).
 - **Validation**: [Zod](https://zod.dev/) to check `settings.json`, `layout.json` and `presets.json` when they are read from disk.
 
 # Skills

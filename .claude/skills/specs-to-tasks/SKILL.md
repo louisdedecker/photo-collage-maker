@@ -13,7 +13,7 @@ Each task is later built by `/implement-task`, one per run, and checked by `/cro
 
 1. `CLAUDE.md`: project rules, md styling, links to the other docs.
 2. `docs/project_methodology.md`: where this step sits and what comes before and after it.
-3. `docs/specs.md`: the input. Read all of it. Not approved yet, or open questions 🔲 that block the plan: say so and ask before going on.
+3. `docs/specs.md`: the input. Read all of it. Running this skill means the user approves the spec: don't ask for an approval mark or commit. Only open questions 🔲 that block the plan: say so and ask before going on.
 4. Every doc `CLAUDE.md` or the spec links to (tech stack, algorithm notes, …): for the decided tech and constraints.
 5. `docs/tasks.md` if it exists: update it, don't start over. Keep task numbers and ✅ items as they are.
 6. The repo itself (`ls`, `package.json`, `git log`): is there code yet?

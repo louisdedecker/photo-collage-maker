@@ -1,0 +1,271 @@
+# Tasks
+
+Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [layout-algorithm.md](layout-algorithm.md).
+
+## Feature: Project setup
+
+### Task 1: Create the project
+- Spec: §2 Principles, M53, [tech_stack.md](tech_stack.md)
+- 🔲 Next.js app (TypeScript, App Router, `src/`) created with `npx create-next-app@latest`, npm as package manager
+- 🔲 Tailwind CSS + shadcn/ui initialised (`npx shadcn@latest init`), lucide-react installed, Geist Sans / Geist Mono wired in the root layout
+- 🔲 Libraries installed: next-intl, sharp, heic-convert, zod, zustand, @dnd-kit/core
+- 🔲 next-intl set up with `/messages/en.json` (English only); a first text on the start page comes from it
+- 🔲 Vitest set up (`npm test`), with one sample test; Playwright set up (`npm run e2e`), with one test that opens the start page
+- 🔲 ESLint passes (`npm run lint`)
+- 🔲 `.env.example` with `PROJECTS_DIR=./projects` and `MAX_PHOTOS=100`; a config module reads them (with defaults); `projects/` in `.gitignore`
+- 🔲 Empty modules for the architecture: `src/lib/storage/` (all file access), `src/lib/layout/` (pure layout engine, no UI, no file access), `src/lib/images/` (sharp: thumbnails, HEIC, export), `src/lib/config.ts`
+- **STOP**:
+  - run `npm run dev`, open http://localhost:3000: a page shows a text from `en.json`
+  - run `npm test` and `npm run e2e`: both pass
+  - run `npm run build` and `npm run lint`: both pass
+
+## Feature: Screen scaffold
+
+### Task 2: All screens with placeholder content
+- Spec: §4 Screens (Home screen, Settings form, Project screen), M53
+- 🔲 Home screen: title, [+ New project], a hard-coded list of 3 project names each with a "⋯" menu (Rename, Delete), and the "No projects yet" empty state (toggle via a query param for now)
+- 🔲 Settings form component: name, preset picker, width × height, unit dropdown (px / cm), DPI, [Save as preset]; [Cancel] [Create] in "new project" mode; no logic
+- 🔲 "New project" opens the settings form as a dialog; [Create] goes to a placeholder project screen
+- 🔲 Project screen at `/projects/[name]`: top bar (← Projects, name, size summary placeholder, [Undo arrange], [Auto-arrange], [Export]), left pane ~280 px (collapsible "Settings" with the form, counter "0 / 100", drop zone, empty thumbnail grid), work area with a grey placeholder canvas and zoom controls [−] 100% [+] [Fit] at the bottom right, status bar
+- 🔲 Every visible text comes from `messages/en.json`
+- **STOP**:
+  - open the home screen: see the 3 placeholder projects, open a "⋯" menu, see Rename and Delete
+  - add the empty-state param: see "No projects yet" and [+ New project]
+  - click [+ New project]: the settings dialog opens; click [Create]: the project screen opens
+  - on the project screen: open and close "Settings", see the drop zone, zoom controls and status bar; click ← Projects: back home
+
+## Feature: Layout engine (risky core)
+
+### Task 3: Layout tree, ratios and frames
+- Spec: M32, M33, M41, §2 Proportions first, §2 Preview = export, [layout-algorithm.md](layout-algorithm.md) §1, §2, §4, §7
+- 🔲 Types in `src/lib/layout/`: photo (id, width, height), tree (leaf or side-by-side / stacked branch), frame (x, y, w, h as canvas fractions, cropX, cropY), layout (tree + frames), matching `layout.json` §7
+- 🔲 Tree ratio: side-by-side = sum, stacked = 1 ÷ sum of 1/ratio
+- 🔲 Tree → frames: fit the tree to the canvas ratio (squeeze), frames fill the canvas exactly with no gaps; default crop centred (0.5, 0.5)
+- 🔲 Crop % per photo (how much of the photo is cut away to fill its frame)
+- 🔲 Source rectangle: given a photo's size, its frame and cropX / cropY, the part of the photo to draw; cropX / cropY clamped so the frame is always fully covered (shared by preview, crop mode and export)
+- 🔲 Seeded random number generator
+- 🔲 Tests: ratios of known trees, frames sum to the full canvas with no overlap, crop % for a known squeeze, source rectangle for centred and edge crops, clamping
+- **STOP**: run `npm test`: the layout tests pass and their names read as the rules above
+
+### Task 4: Guided random search (Auto-arrange core)
+- Spec: M31, M32, M33, M34, M35, M39, [layout-algorithm.md](layout-algorithm.md) §3, §8
+- 🔲 Random initial tree for N photos, from a seed
+- 🔲 Moves: flip a branch, swap two photos, move a photo elsewhere
+- 🔲 Score: ratio fit (highest weight), equal areas (high), 4-way crossings (medium), long straight seams (medium); weights passed as options
+- 🔲 Simulated annealing loop; `arrange(photos, canvasRatio, seed, weights?)` returns a layout and each photo's crop %; photos over ~10% are flagged, the layout is returned anyway (M39)
+- 🔲 Tests: same photos + seed give the same layout; different seeds differ; frames fill the canvas; for 40 mixed photos on 4:3 the max crop is under 10% and the median under 3%; no 4-way crossing in typical results; 100 photos arrange in under 1 s; 2 photos with an extreme panorama still return a layout with the flag set
+- **STOP**: run `npm test`: the search tests pass, including the timing test
+
+### Task 5: Layout prototype page
+- Spec: M33, M34, M35, §7 open question (pinwheel), [layout-algorithm.md](layout-algorithm.md) §5, §8
+- 🔲 Throwaway page `/prototype` (dev only): draws the layout as coloured rectangles for 40–100 random photo shapes (portrait, square, landscape, panorama)
+- 🔲 Controls: number of photos, canvas ratio, seed / [Re-run], sliders for the four score weights
+- 🔲 Shows max and median crop % and the arrange time
+- **STOP**:
+  - open `/prototype`, re-run a few times with 40 and 100 photos: frames fill the canvas, no visible rows or columns, sizes look roughly equal
+  - check whether the first full-canvas cut is visible; decide the pinwheel open question (spec §7) and tell Claude, who updates the spec
+
+### Task 6: Local rebuild (swap, add, remove)
+- Spec: M36, M37, M38, M28, [layout-algorithm.md](layout-algorithm.md) §6
+- 🔲 Find the smallest branch containing the affected photo(s); rerun the search inside that branch's rectangle only
+- 🔲 Widen step by step (parent branch) while a photo in the group would be cropped above ~10%, up to the whole canvas
+- 🔲 Operations: `swapPhotos(layout, a, b)`, `addPhotos(layout, photos)`, `removePhoto(layout, id)`; cut directions inside the group may flip
+- 🔲 Tests: after a swap, frames outside the rebuilt groups are unchanged; widening happens when a group can't fit; remove and add keep the canvas filled
+- 🔲 Prototype page: click two rectangles to swap them, buttons to add / remove a random photo
+- **STOP**:
+  - run `npm test`: local rebuild tests pass
+  - on `/prototype`, swap two rectangles: only the area around them changes; add and remove a photo: the rest of the collage stays put
+
+## Feature: Projects and presets
+
+### Task 7: Storage layer
+- Spec: M1, M2, M3, M4, M6, M9, §2 Files not a database, §5 Data
+- 🔲 `src/lib/storage/`: the only module that touches the disk, rooted at `PROJECTS_DIR`
+- 🔲 List projects (folder names, most recently modified first); create (folder + `settings.json` + empty `sources/`, `thumbnails/`, `exports/`); rename folder; delete folder
+- 🔲 Read / write `settings.json`, `layout.json`, `presets.json`, checked with Zod schemas
+- 🔲 `presets.json` created with the two default presets "Puzzle landscape" 64 × 48 cm 300 dpi and "Puzzle portrait" 48 × 64 cm 300 dpi when missing
+- 🔲 Name rules: required, unique, none of `/ \ : * ? " < > |`; returns which rule failed
+- 🔲 Tests on a temp folder: create / list order / rename / delete, each name rule, invalid JSON is rejected, default presets
+- **STOP**: run `npm test`: storage tests pass
+
+### Task 8: Home screen
+- Spec: M1, M3, M4, M6, M54, §4 Home screen
+- 🔲 Home lists real projects from storage, most recently modified first; click opens the project screen
+- 🔲 "⋯" → Rename: dialog with the new name, name rule errors shown inline
+- 🔲 "⋯" → Delete: confirmation dialog, then the folder is removed
+- 🔲 Empty state "No projects yet" + [+ New project] when there are no projects
+- 🔲 E2E test: rename with a forbidden character shows the error; delete removes the row
+- **STOP**:
+  - with an empty `projects/`: see "No projects yet"
+  - create two folders with a `settings.json` by hand (or copy them): both show, newest first
+  - rename one to `a/b`: see the error; rename to an unused name: the folder is renamed on disk
+  - delete one, confirm: the row and folder are gone
+
+### Task 9: New project and the settings form
+- Spec: M2, M3, M7, M8, §4 Settings form
+- 🔲 Size logic: px or cm; in cm, export pixels = cm ÷ 2.54 × DPI (rounded); tests
+- 🔲 Settings form wired: name, width, height, unit dropdown, DPI; numbers and units formatted through next-intl
+- 🔲 [Create]: checks the name rules, creates the project, opens the project screen; [Cancel] creates nothing
+- **STOP**:
+  - click [+ New project], leave the name empty, click [Create]: see the error; use an existing name: see the error
+  - enter "Test", 64 × 48 cm, 300 dpi, [Create]: the project screen opens; `projects/Test/` holds `settings.json` and the three empty folders
+
+### Task 10: Presets
+- Spec: M9, M10, M11, M12, §4 Settings form
+- 🔲 Preset picker lists `presets.json`; picking one fills size, unit and DPI
+- 🔲 [Save as preset]: asks a name, saves current size, unit and DPI to `presets.json`
+- 🔲 Delete a preset from the picker (default ones included)
+- **STOP**:
+  - in the new-project form pick "Puzzle portrait": 48 × 64 cm, 300 dpi filled in
+  - save a preset "Small", reopen the form in another project: "Small" is there
+  - delete "Puzzle landscape": it's gone from the list and from `presets.json`
+
+## Feature: Import photos
+
+### Task 11: Import on the server
+- Spec: M18, M19, M20, M21, M23, M23b, M24, §2 Originals untouched, §2 Limits in configuration
+- 🔲 Import route: receives files, skips non JPG / PNG / WebP / HEIC and counts them
+- 🔲 HEIC → JPG quality 95 with heic-convert; the JPG is stored as the original
+- 🔲 Original stored unchanged in `sources/`; thumbnail ~800 px long side in `thumbnails/` with EXIF orientation applied; real width and height after orientation recorded (in `layout.json`, which then holds the photo list even without a tree)
+- 🔲 Limit check on the whole drop against `MAX_PHOTOS`: refuse all and return how many still fit
+- 🔲 Same stored name twice in one drop: the later one renamed `-2`, `-3`, …; name already in the project: reported back as a duplicate, not written; overwrite on request
+- 🔲 Tests with fixture images (rotated JPG, PNG, WebP, HEIC, a .txt): stored files, thumbnail size, dimensions after orientation, skip count, renames, duplicates, limit
+- **STOP**: run `npm test`: import tests pass; open `projects/<test>/` from a test run and see the original, thumbnail and dimensions
+
+### Task 12: Import from the browser
+- Spec: M15, M16, M17, M18, M22, M24, M46, §4 Project screen
+- 🔲 Drop zone in the left pane and the big drop zone of an empty project accept dropped files and folders (subfolders included)
+- 🔲 Clicking a drop zone opens a picker for files or a folder
+- 🔲 Progress bar "Importing 12 / 40…" in the left pane
+- 🔲 Messages: "3 files skipped (not a supported photo)."; "Only 10 more photos fit (limit 100). This drop has 25."
+- 🔲 Status bar shows "Saved" after the import is stored
+- 🔲 E2E test: drop a folder with photos and a .txt, see the progress and the skipped message
+- **STOP**:
+  - open an empty project: see "Drop photos or a folder here"
+  - drop a folder with subfolders of photos and one .txt: the progress bar counts up, "1 file skipped" shows, files are in `sources/` and `thumbnails/`
+  - lower `MAX_PHOTOS` in `.env` to 5, drop 10 photos: nothing imported, the limit message shows
+
+### Task 13: Thumbnail grid, counter and duplicates
+- Spec: M23, M25, M26, §4 Project screen
+- 🔲 Photo counter "42 / 100" in the left pane
+- 🔲 Scrollable thumbnail grid of all photos (thumbnails only)
+- 🔲 Duplicate dialog per file: "[name] already exists." [Overwrite] [Ignore]
+- **STOP**:
+  - after an import: the grid shows every thumbnail, the counter matches
+  - drop the same photo again: the dialog asks; [Ignore] keeps the old one, [Overwrite] replaces it
+  - drop `IMG_1.heic` when `IMG_1.jpg` exists: the dialog asks
+
+## Feature: Collage in the work area
+
+### Task 14: Auto-arrange and the collage view
+- Spec: M29, M30, M31, M42, M46, M52
+- 🔲 Auto-arrange action: runs `arrange` with a new seed on all photos, saves `layout.json`, status bar "Saved"
+- 🔲 After the first import (or adding with no layout): dialog "Arrange 40 photos automatically?" [Arrange] [Later]
+- 🔲 Work area draws the collage from thumbnails using the frames and source rectangles (Task 3)
+- 🔲 With no layout: empty canvas at the project ratio; [Export] disabled
+- **STOP**:
+  - import 40 photos into a new project: the dialog asks; [Later]: an empty canvas at 4:3, Export disabled
+  - click [Auto-arrange]: the collage fills the canvas; click again: a different layout; reload: the last layout is still there
+
+### Task 15: Zoom and fit
+- Spec: M42, M43
+- 🔲 Collage centred on white with a white margin and a very soft shadow, fit to the screen by default
+- 🔲 [−] / zoom level / [+] / [Fit] at the bottom right
+- **STOP**: zoom in and out, see the level change; click [Fit]: the whole collage fits again; resize the window: it stays centred
+
+### Task 16: Undo arrange
+- Spec: M45
+- 🔲 Zustand project store keeps the layout before the last Auto-arrange, in memory only
+- 🔲 [Undo arrange] in the top bar (only right after an Auto-arrange) and Cmd+Z restore it, one step, no redo, and save
+- 🔲 Cleared by any other change (swap, crop, import, removal, settings), by closing or reloading the project
+- 🔲 Tests for the store: undo after arrange, nothing to undo after another change
+- **STOP**:
+  - Auto-arrange twice, click [Undo arrange]: the first layout is back, the button is gone
+  - Auto-arrange, then reload: no [Undo arrange]
+
+### Task 17: Remove a photo
+- Spec: M27, M28, M37
+- 🔲 Hover a thumbnail: its frame is highlighted in the collage and a × shows
+- 🔲 × → confirmation; then the original and thumbnail are deleted and the photo removed with a local rebuild; saved
+- **STOP**:
+  - hover a thumbnail: its frame lights up
+  - click ×, confirm: the photo is gone from the grid, the collage closes the gap, most frames haven't moved, the files are gone from disk
+
+### Task 18: Add photos to an existing layout
+- Spec: M38, M37
+- 🔲 Photos imported while a layout exists are placed with a local rebuild (`addPhotos`), no dialog, saved
+- **STOP**: with an arranged collage, drop 3 more photos: they appear in the collage, most other frames stay where they were
+
+### Task 19: Swap photos
+- Spec: M36, M37
+- 🔲 Drag a photo onto another with dnd-kit; the target gets a blue outline
+- 🔲 Drop: `swapPhotos` with local rebuild, frames animate to their new positions, saved
+- 🔲 E2E test: drag one frame onto another, both photos changed place
+- **STOP**: drag a portrait photo onto a landscape one: blue outline on hover, on drop the two swap with an animation, the far side of the collage doesn't move
+
+### Task 20: Over-crop warning
+- Spec: M39
+- 🔲 Photos cropped above ~10% get a warning icon on their frame with "Cropped 14%"
+- **STOP**: new project with 2 photos, one of them a panorama, Auto-arrange: the layout fills the canvas and the over-cropped photo shows the warning with its %
+
+### Task 21: Crop mode
+- Spec: M40, M41
+- 🔲 Double-click a photo: crop mode, the full photo shows faded outside its frame
+- 🔲 Drag moves the photo inside the frame, clamped so the frame stays covered
+- 🔲 Enter or a click outside ends crop mode; cropX / cropY saved to `layout.json`
+- 🔲 E2E test: double-click, drag, Enter, reload, crop kept
+- **STOP**: double-click a photo, drag it: it can't leave a gap; press Enter: saved; reload: the crop is kept
+
+## Feature: Project settings
+
+### Task 22: Settings in the project screen
+- Spec: M13, M14, M14b, M46
+- 🔲 Settings section of the left pane edits name, size, unit, DPI, preset; each change saved immediately ("Saved"); a name change renames the folder (name rules apply)
+- 🔲 Ratio check: same ratio (e.g. 64 × 48 → 32 × 24 cm) or DPI change keeps the layout; tests
+- 🔲 Ratio change with a layout: dialog [Re-arrange] [Cancel]; Re-arrange keeps the change and runs Auto-arrange (not undoable); Cancel reverts the field
+- **STOP**:
+  - change DPI: saved, no dialog
+  - change 64 × 48 to 32 × 24 cm: no dialog, layout kept
+  - change to 50 × 50 cm: the dialog asks; [Cancel] puts the old value back; [Re-arrange] gives a square collage
+
+### Task 23: Low-resolution warning
+- Spec: M44, M14b
+- 🔲 Effective DPI per photo: the original's pixels used for its source rectangle ÷ its frame size in inches at export; tests
+- 🔲 ⚠ on the photo in the collage and in the source pane when below the project DPI, tooltip "Only 180 dpi at this size"
+- 🔲 Recomputed after any settings, swap, crop or layout change
+- **STOP**: import a small photo (e.g. 640 × 480) into a 64 × 48 cm 300 dpi project, arrange: ⚠ on it in both places with its dpi; change the size to 16 × 12 cm: the warning goes away
+
+## Feature: Export
+
+### Task 24: Export on the server
+- Spec: M47, M48, M49, §2 Preview = export, §2 Originals untouched
+- 🔲 Export route: for each frame, sharp reads the original, applies EXIF orientation, extracts the source rectangle, resizes to the frame's pixels; all composited on a canvas at full pixel size
+- 🔲 JPG quality 95, sRGB, DPI written in the file; no margin, border or gap
+- 🔲 Saved as `exports/exported_YYYY-MM-DD_HH-mm.jpg`; earlier exports kept
+- 🔲 Tests: output size matches settings (e.g. 64 × 48 cm 300 dpi → 7559 × 5669 px), density metadata = DPI, file name format, a known 2-photo layout gives the expected pixel colours at frame centres
+- **STOP**: run `npm test`: export tests pass
+
+### Task 25: Export from the browser
+- Spec: M50, M51, M52
+- 🔲 [Export] turns into a progress bar, then "Exported exported_2026-12-10_14-32.jpg" with [Download] that downloads the file through the browser
+- 🔲 Status bar shows the last export's file name (latest file in `exports/`)
+- 🔲 [Export] unavailable while there is no layout
+- 🔲 E2E test: export, then download
+- **STOP**:
+  - in an arranged 64 × 48 cm 300 dpi project click [Export]: progress, then the message and [Download]
+  - download it and open it: 7559 × 5669 px, 300 dpi, same layout and crops as on screen
+  - the status bar shows the file name; reload: still shown
+
+## After the line
+
+### Task 26: Look and feel
+- Spec: S1
+- 🔲 Theme tokens from the briefing's Design section: neutral light greys, blue accent only for interaction, amber for warnings, red for destructive actions; 14 px base, compact sizes
+- 🔲 Applied to every screen and dialog
+- **STOP**: click through every screen: only photos are colourful, warnings amber, Delete / Remove red, hover and focus blue
+
+### Task 27: Mono numbers and top bar summary
+- Spec: S2, S3
+- 🔲 Dimensions, DPI and the photo counter in Geist Mono
+- 🔲 Top bar summary "64×48 cm · 300 dpi" from the settings, through translations
+- **STOP**: on the project screen the summary matches the settings and updates when they change; counter and sizes line up in mono
