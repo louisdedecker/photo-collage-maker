@@ -415,3 +415,4 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - ✅ Unit tests: config default and override, a file over the limit skipped, one at the limit imported
 - **STOP**:
   - ✅ (Playwright, not kept; `MAX_PHOTO_MB=1` given in the dev server's environment, which Next.js reads like `.env`) set `MAX_PHOTO_MB=1` in `.env`, restart, drop a 3 MB photo and a small one: the small one is imported, "1 file skipped (over 1 MB)." shows
+- ⏱️ Agent time: 3 min
