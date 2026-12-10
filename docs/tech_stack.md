@@ -15,8 +15,8 @@
 - **Translations (i18n)**: [next-intl](https://next-intl.dev/). English only for now; messages in `/messages/en.json`.
 - **Fonts**: Geist Sans and Geist Mono.
 - **Configuration**: limits such as the max number of images (100) live in a `.env` file.
-- **Tests**: [Vitest](https://vitest.dev/) unit tests for the layout algorithm (recursive split, local rebuild on swap, crop threshold). This is the riskiest part of the app.
-- **End-to-end tests**: [Playwright](https://playwright.dev/) for import, swap, crop and export.
+- **Tests**: mostly [Vitest](https://vitest.dev/) unit tests; keep logic out of components so it can be unit tested. Most important: the layout algorithm (recursive split, local rebuild on swap, crop threshold). This is the riskiest part of the app.
+- **End-to-end tests**: [Playwright](https://playwright.dev/), only for the main flows: home, import, swap, crop and export. `implement-task` also uses it to check every UI task before the STOP; only the main-flow scripts are kept in `e2e/`. Each task runs only its own E2E test; the full suite runs at the end of a feature section. A test that stays flaky is simplified or deleted.
 - **Drag and drop**: [dnd-kit](https://dndkit.com/) for swapping photos in the work area. Native HTML drag and drop is enough for dropping files onto the source pane.
 - **State and undo arrange**: [Zustand](https://zustand.docs.pmnd.rs/) for the project state, and the one-step "Undo arrange" (spec M45, no redo).
 - **Validation**: [Zod](https://zod.dev/) to check `settings.json`, `layout.json` and `presets.json` when they are read from disk.

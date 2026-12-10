@@ -49,14 +49,17 @@ Follow the md styling in `CLAUDE.md` (bullets, 🔲/✅). Shape:
 - Spec: M3, M4, §Screens/<screen>
 - 🔲 <one thing that gets built>
 - 🔲 <tests for it>
-- **STOP**: <what the user does to check it, step by step, and what they should see>
+- **STOP**:
+  - 🔲 <one step the user does to check it, and what they should see>
+  - 🔲 <next step>
 ```
 
 - Group tasks under `## Feature: …` headings, in the order above. Number tasks across the whole file (1, 2, 3, …), never per feature.
 - Every task links back to the spec ids it builds (`M…`, `S…`) and the screen section.
 - Every item says what gets built, not "work on X". Tests are their own items.
+- Tests are mostly unit tests (Vitest), on the logic behind a feature. Add an `E2E test` item only to the task that builds a main flow (home, import, swap, crop, export): one per flow.
 - A task is small enough for one run and one commit: a few items, one STOP.
-- The STOP is something the user can test by hand: open this, click that, see this.
+- The STOP is something the user can test by hand: open this, click that, see this. One 🔲 bullet per step; only the user's test turns it ✅ (`/implement-task` asks them).
 - Last section: **After the line** with the Shoulds.
 
 ## Rules

@@ -23,6 +23,7 @@ Step 4 of `docs/project_methodology.md`. It checks the **docs**, not the code: c
 - **Every Must has a task item that builds it.** A mention in passing is not coverage: the item must say what gets built. A Must split over several tasks: every part has a home.
 - **Every detail in the Must's row and in its screen section** (error messages, empty states, limits, "on failure…") has a task item or is clearly part of one.
 - **Shoulds:** all listed in "After the line", in the spec's order.
+- **Tests:** logic has unit test items; each main flow (home, import, swap, crop, export) has one E2E test item; flag E2E items anywhere else, or that test logic a unit test could cover.
 - **Task shape:** every task lists its spec ids, has a STOP the user can test by hand, and is small enough for one run. Setup and screen scaffold come first when there's no code yet; the risky core comes before the features that use it.
 - **Reverse:** a task item with no spec behind it (scope creep), or an id that doesn't exist or points at the wrong feature.
 - **Conflicts:** a task that goes against a principle in the spec, a rule in `CLAUDE.md`, or a decision in a linked doc (e.g. the tech stack).

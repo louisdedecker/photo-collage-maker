@@ -17,7 +17,11 @@ Step 5 of `docs/project_methodology.md`: build one task from `docs/tasks.md`, en
 
 ## Before writing code
 
-- Check that the previous task is ✅. If not, say so and ask before going on.
+- Check that the previous task is ✅, items **and** STOP steps. If not, say so and ask before going on.
+- **Previous STOP steps still 🔲**: ask the user whether they tested them and they're ok (`AskUserQuestion`, naming the steps).
+  - Ok → tick it ✅ in `docs/tasks.md`.
+  - Not tested → leave 🔲 and ask whether to go on anyway.
+  - Not ok → fix it first (see "After the report"), then start the new task.
 - `docs/specs.md` or `docs/tasks.md` not approved yet, or an open question 🔲 that blocks this task: say so and ask.
 - List the items you'll build, in order, as todos.
 
@@ -37,17 +41,20 @@ Follow `CLAUDE.md` and the docs it links to. Load the skill for each kind of wor
 - Build only what the task lists. An idea outside it goes under **Later** in `docs/specs.md`, not into the code.
 - Respect the principles in the spec and the rules in `CLAUDE.md`: they are the project's constitution.
 - Check existing components and modules before writing new ones; extract on the second use.
+- **Mostly unit tests** (Vitest). Put logic in plain modules or hooks, not in components, so it can be unit tested. End-to-end tests only for the main flows (see Finishing, step 2).
 - **Setup task** (no code yet): install only what the task lists, use the versions it names, and add an `.env.example` for any setting.
 
 ## Finishing the task
 
-1. Run and read the output of the project's checks (tests, type check, build), as named in `CLAUDE.md`, the tech stack doc or `package.json`. For a setup task, these checks are part of what you set up.
+1. Run and read the output of the project's checks (unit tests, type check, lint, build), as named in `CLAUDE.md`, the tech stack doc or `package.json`. For a setup task, these checks are part of what you set up.
 2. Run whatever part of the STOP you can run yourself (scripts, `curl`, the app with the `run` skill). Name the parts only the user can check.
-   - **A task that changes the UI is checked in a real browser before the report**, not only with tests: run the STOP's steps on screen and take screenshots.
-   - Use a browser tool if the session has one (Claude in Chrome, or the desktop app's built-in browser).
-   - No browser tool: install Playwright + Chromium in the **scratchpad**, never in the project or `package.json`, and drive a headless Chromium.
-   - Can't do either: say so in the report and ask the user to turn on a browser tool, don't skip it silently.
-3. Tick the done items 🔲 → ✅ in `docs/tasks.md`. Leave unfinished ones 🔲 and say why.
+   - **A task that changes the UI is checked with Playwright before the report**, not only with unit tests: write the STOP's steps as a Playwright script, run it, take screenshots and look at them.
+   - **Main flow** (home, import, swap, crop, export): keep the script as a test in `e2e/`, so `npm run e2e` catches regressions later.
+   - **Run only this task's E2E test** (`npx playwright test e2e/<file>`), not the whole suite. The full `npm run e2e` runs once, at the last task of a feature section.
+   - **Anything else**: run the script from the scratchpad and throw it away; don't add it to `e2e/`.
+   - **Flaky test** (e.g. dnd-kit drag, folder drop): if it can't be made stable quickly, simplify it or delete it, and check that part by hand instead. Say so in the report.
+   - Playwright can't run: say so in the report, don't skip it silently.
+3. Tick the done items 🔲 → ✅ in `docs/tasks.md`. Leave unfinished ones 🔲 and say why. **Leave the STOP steps 🔲**: only the user's test ticks them (see "After the report").
 4. Update `docs/specs.md` if the task changed or answered something there (open question → ✅).
 5. Update `CLAUDE.md` if the task changed something it describes (status, commands, architecture).
 6. **Commit automatically, without asking**: one commit for the task, on the current branch, message `Task N: <what it does>`. Stage only the files this task touched (`git add <paths>`, not `git add -A`). No secrets, no `.env.local`, no user data. Don't push.
@@ -57,6 +64,16 @@ Follow `CLAUDE.md` and the docs it links to. Load the skill for each kind of wor
    - checks run, with their result
    - the STOP steps for the user to test, copied from `docs/tasks.md`
    - anything skipped or open
+
+## After the report: STOP check with the user
+
+The task is done only when the user has tested every STOP step.
+
+1. Ask the user whether the STOP steps are ok (`AskUserQuestion`: "All ok" / "Some are not ok" / "Not tested yet"). For "Some are not ok", ask which steps fail.
+2. **Ok** → tick those steps ✅ in `docs/tasks.md`.
+3. **Not ok** → ask what they see, fix it (`superpowers:systematic-debugging` if the cause isn't obvious), rerun the checks, commit `Task N: fix <what>`, then ask again about the steps that aren't ✅ yet.
+4. Repeat until every step is ✅, or the user says to stop for now (the rest stays 🔲, and the next `/implement-task` asks about them first).
+5. All steps ✅: commit `docs/tasks.md` as `Task N: STOP checked`. Then stop; don't start the next task.
 
 ## Red flags: stop and fix
 
@@ -68,4 +85,7 @@ Follow `CLAUDE.md` and the docs it links to. Load the skill for each kind of wor
 | "I'll add this small extra while I'm here" | Not in the task: note it under Later in the spec. |
 | "Build fails but the feature works" | Not done. Fix it or report it as open. |
 | "I'll ask before committing" | Don't. Commit the task, then report. |
-| "Tests pass, the UI must be fine" | Open it in a browser and look. |
+| "My Playwright run passed, I'll tick the STOP" | STOP steps are ticked only after the user says they're ok. |
+| "The user hasn't answered about the STOP, I'll start the next task" | Ask until every step is ✅ or the user says to stop for now. |
+| "Tests pass, the UI must be fine" | Run the STOP with Playwright and look at the screenshots. |
+| "I'll test this rule with an E2E test" | Logic gets a unit test. E2E is for the main flows only. |
