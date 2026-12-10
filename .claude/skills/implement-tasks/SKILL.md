@@ -42,7 +42,7 @@ Give it nothing else from this session: the skill and the docs are its brief. On
 - `git log -1` shows a commit `Task N: …` (or `Task N (WIP): …`).
 - `git status` is clean.
 - The task's items in `docs/tasks.md` are ✅, and the STOP steps the subagent says it ran are ✅.
-- An "Open" item that asks a later task or the user to act has a `➡️` note under the task in `docs/tasks.md`; a `➡️ Task N` note for this task is ticked. Missing → treat it as a mismatch.
+- Items under "Added to later tasks" are in those tasks' lists, marked `(from Task N)`; items `(from Task K)` in this task's list are ✅ like the others. Questions under "Questions for the user" are in the task's `⚠️ **Questions**` list. Missing → treat it as a mismatch.
 
 Something doesn't match → treat it as a pause and tell the user what's off.
 
@@ -68,7 +68,7 @@ Something doesn't match → treat it as a pause and tell the user what's off.
 
 Only when the user chose it (see "Before the first task"). Changes to the table above:
 
-- `NEEDS_USER` → no pause: add the task's STOP steps to a list, say one line ("Task 8 done, 4 STOP steps kept for the end. Starting Task 9."), go on.
+- `NEEDS_USER` → no pause: add the task's STOP steps and ⚠️ questions to a list, say one line ("Task 8 done, 4 STOP steps and 1 question kept for the end. Starting Task 9."), go on.
 - Last task of a feature section → no pause.
 - `WIP` and `BLOCKED` → still pause: a failed check or an open question can't wait.
 - Scope reached, or no 🔲 task left → run the STOP check (step 4) for every collected task, oldest first, one `AskUserQuestion` per task. Fixes and `Task N: STOP checked` commits as in step 4. A fix for an early task may touch later tasks' code: the fix subagent reruns all checks.
@@ -78,7 +78,7 @@ Only when the user chose it (see "Before the first task"). Changes to the table 
 The subagent can't ask the user anything, so this session does `implement-task`'s "After the report" with the user:
 
 1. Show the steps left for the user, copied from the report.
-2. Ask whether they're ok (`AskUserQuestion`: "All ok" / "Some are not ok" / "Not tested yet").
+2. Ask whether they're ok (`AskUserQuestion`: "All ok" / "Some are not ok" / "Not tested yet"). Ask the task's ⚠️ questions in the same call, one question each. Write each answer on its line in `docs/tasks.md` (`- ✅ <question> → <answer>`); an answer that asks for work → a 🔲 item in the right task (or a fix subagent, as in 4).
 3. **Ok** → tick those steps ✅ in `docs/tasks.md`, commit `Task N: STOP checked`, go on with the next task (if in scope).
 4. **Not ok** → ask what they see, then start a **fix subagent**: "Task N: the user reports <what they see> on STOP step <step>. Fix it following `implement-task` (`superpowers:systematic-debugging` if the cause isn't obvious), rerun the checks, commit `Task N: fix <what>`, report as in 'Running as a subagent'." Then ask again.
 5. **Not tested yet** → stop here. The next run asks about them first.
@@ -88,6 +88,7 @@ The subagent can't ask the user anything, so this session does `implement-task`'
 - tasks done, one line each, with their commit
 - STOP steps the subagents checked themselves
 - STOP steps still 🔲 for the user, per task
+- ⚠️ questions still 🔲 for the user, per task
 - anything WIP, blocked or skipped
 - the next task to run
 

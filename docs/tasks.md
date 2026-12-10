@@ -149,7 +149,6 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - ✅ Preset picker lists `presets.json`; picking one fills size, unit and DPI
 - ✅ [Save as preset]: asks a name, saves current size, unit and DPI to `presets.json`
 - ✅ Delete a preset from the picker (default ones included)
-- ➡️ Task 22: in the project's Settings section, picking a preset changes the size like any field: save it and run the ratio check (M13, M14)
 - **STOP**:
   - ✅ (Playwright, not kept) in the new-project form pick "Puzzle portrait": 48 × 64 cm, 300 dpi filled in
   - ✅ (Playwright, not kept) save a preset "Small", reopen the form in another project: "Small" is there
@@ -228,9 +227,6 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - ✅ Cleared by any other change (swap, crop, import, removal, settings), by closing or reloading the project
 - ✅ Tests for the store: undo after arrange, nothing to undo after another change
 - ✅ Task 17: after a photo is removed, call the store's `clearUndo()` (M45)
-- ➡️ Task 19: after a swap, call the store's `clearUndo()` (M45)
-- ➡️ Task 21: after a crop change, call the store's `clearUndo()` (M45)
-- ➡️ Task 22: after a settings change, call the store's `clearUndo()` (M45)
 - **STOP**:
   - ✅ (E2E: e2e/collage.spec.ts) Rearrange twice, click [Undo rearrange]: the first layout is back, the button is gone
   - ✅ (E2E: e2e/collage.spec.ts) Rearrange, then reload: no [Undo rearrange]
@@ -243,6 +239,8 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - **STOP**:
   - ✅ (Playwright, not kept) hover a thumbnail: its frame lights up
   - ✅ (Playwright, not kept) click ×, confirm: the photo is gone from the grid, the collage closes the gap, most frames haven't moved, the files are gone from disk
+- ⚠️ **Questions**:
+  - 🔲 Removing a photo sometimes rebuilds the whole collage (all 19 frames in a 20-photo collage; 9 of 40 in a bigger one). This is the Task 6 rule: the rebuilt area grows while a photo would be cropped above ~10%. Is that ok, or should the rebuild stay more local?
 - ⏱️ Agent time: 7 min
 
 ### Task 18: Add photos to an existing layout
@@ -252,12 +250,14 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - **STOP**:
   - 🔲 with an arranged collage, drop 3 more photos: they appear in the collage, most other frames stay where they were; their thumbnails are greyed out like the others (M60)
   - ✅ (E2E: e2e/collage.spec.ts) with an arranged collage, overwrite a landscape photo with a portrait one of the same name: it stays in its place with a portrait-shaped frame, most other frames stay where they were
+- ⏱️ Agent time: 8 min
 
 ### Task 19: Swap photos
 - Spec: M36, M37
 - 🔲 Drag a photo onto another with dnd-kit; the target gets a blue outline
 - 🔲 Drop: `swapPhotos` with local rebuild, frames animate to their new positions, saved
 - 🔲 E2E test: drag one frame onto another, both photos changed place
+- 🔲 After a swap, clear the undo rearrange: call the store's `clearUndo()` (M45, from Task 16)
 - **STOP**:
   - 🔲 drag a portrait photo onto a landscape one: blue outline on hover, on drop the two swap with an animation, the far side of the collage doesn't move
 
@@ -273,6 +273,7 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - 🔲 Drag moves the photo inside the frame, clamped so the frame stays covered
 - 🔲 Enter or a click outside ends crop mode; cropX / cropY saved to `layout.json`
 - 🔲 E2E test: double-click, drag, Enter, reload, crop kept
+- 🔲 After a crop change, clear the undo rearrange: call the store's `clearUndo()` (M45, from Task 16)
 - **STOP**:
   - 🔲 double-click a photo, drag it: it can't leave a gap; press Enter: saved; reload: the crop is kept
 
@@ -285,6 +286,8 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - 🔲 Order change (By file name / Free): saved, no dialog, the current layout stays; the next Rearrange uses it
 - 🔲 Ratio check: same ratio (e.g. 64 × 48 → 32 × 24 cm) or DPI change keeps the layout; tests
 - 🔲 Ratio change with a layout: dialog [Rearrange] [Cancel]; Rearrange keeps the change and rebuilds the whole layout (not undoable); Cancel reverts the field
+- 🔲 Picking a preset changes the size like any field: save it and run the ratio check (M13, M14, from Task 10)
+- 🔲 After a settings change, clear the undo rearrange: call the store's `clearUndo()` (M45, from Task 16)
 - **STOP**:
   - 🔲 change DPI: saved, no dialog
   - 🔲 change 64 × 48 to 32 × 24 cm: no dialog, layout kept
