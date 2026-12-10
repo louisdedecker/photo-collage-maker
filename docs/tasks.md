@@ -80,8 +80,8 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - ✅ Prototype page: "Layout" dropdown (Pinwheel / Slicing), shows which system made the layout, and the fallback rate over 50 seeds
 - **STOP**:
   - ✅ run `npm test`: all layout tests pass, including the timing tests
-  - 🔲 on `/prototype`, Pinwheel with 40 and 100 photos: no line across the whole canvas, the fallback is rare, max crop under 10%
-  - 🔲 switch to Slicing: looks like before (one line across the canvas)
+  - ✅ on `/prototype`, Pinwheel with 40 and 100 photos: no line across the whole canvas, the fallback is rare, max crop under 10%
+  - ✅ switch to Slicing: looks like before (one line across the canvas)
 
 ### Task 6: Local rebuild (swap, add, remove)
 - Spec: M36, M37, M38, M28, M55, [layout-algorithm.md](layout-algorithm.md) §6, §9
