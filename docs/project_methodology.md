@@ -25,7 +25,7 @@ We follow the order of [GitHub Spec Kit](https://github.com/github/spec-kit)'s s
 2. **Spec** (`specify` + `clarify`): decide what the product does, review it, approve it → `docs/specs.md` (skill: `/briefing-to-specs`).
 3. **Plan** (`plan` + `tasks`): pick the tech, set up accounts and keys, cut the work into tasks → `docs/tasks.md` (skill: `/specs-to-tasks`).
 4. **Cross-check** (`analyze`): check that the spec and the tasks agree (skill: `/cross-check-tasks`).
-5. **Implement**: build it, one task at a time (skill: `/implement-task`). The risky parts come first.
+5. **Implement**: build it, one task at a time (skill: `/implement-task`, or `/implement-tasks` for several in a row, each in its own subagent). The risky parts come first.
 6. **Review**: check the code against the spec.
 7. **Verify**: check that everything really works.
 8. **Ship**: release it to its users.
@@ -44,6 +44,7 @@ Each step skill reads `CLAUDE.md` and this file first, does its step, asks for a
 | 3. Plan | `/specs-to-tasks` | `docs/specs.md` | `docs/tasks.md` |
 | 4. Cross-check | `/cross-check-tasks` | `docs/specs.md`, `docs/tasks.md` | a report, then the fixes the user picks |
 | 5. Implement | `/implement-task` | one task in `docs/tasks.md` | the code, ✅ in `docs/tasks.md`, one commit |
+| 5. Implement (several) | `/implement-tasks` | the next tasks in `docs/tasks.md` | one subagent and one commit per task; pauses when the user has to test or answer |
 
 ### Helper skills (in `./.claude/skills/`, loaded by `/implement-task`)
 

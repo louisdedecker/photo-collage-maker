@@ -29,6 +29,7 @@
 | `briefing-to-specs` | Step 2 (Spec): turn `docs/briefing.md` into `docs/specs.md`, asking about open points first. |
 | `specs-to-tasks` | Step 3 (Plan): turn `docs/specs.md` into `docs/tasks.md`: setup, screen scaffold, risky core, then one section per big feature. |
 | `implement-task` | Build one task from `docs/tasks.md` up to its STOP: tests, type check, build, browser check, one commit, then stop. |
+| `implement-tasks` | Run several tasks in a row, each in its own subagent with `implement-task`. Goes on by itself while the STOPs are checked by tests; pauses when the user has to test or answer, and at the end of each feature section. |
 | `cross-check-tasks` | Step 4 (Cross-check): check that `docs/tasks.md` covers every requirement in `docs/specs.md`. Report first, fix after. |
 | `codebase-design` | Vocabulary for deep modules and seams. Use when designing the storage module, the layout engine and the image processing. |
 | `vercel-react-best-practices` | Performance rules for React and Next.js. Use when writing components and routes. |

@@ -80,6 +80,27 @@ The task is done only when every STOP step is ✅.
 4. Repeat until every step is ✅, or the user says to stop for now (the rest stays 🔲, and the next `/implement-task` asks about them first).
 5. All steps ✅: commit `docs/tasks.md` as `Task N: STOP checked`. Then stop; don't start the next task.
 
+## Running as a subagent (started by `implement-tasks`)
+
+Same rules as above, with these changes, because nobody can answer you:
+
+- **Never ask the user** (no `AskUserQuestion`). Anything you would ask (previous STOP steps not ✅, an open question, an unclear spec item) → stop, don't guess, and report `STATUS: BLOCKED` with the question.
+- Do "Finishing the task" (steps 1 to 6), then end with the report below. **Skip "After the report"**: the orchestrator does the STOP check with the user.
+- The report, in this format:
+
+```
+STATUS: DONE | NEEDS_USER | WIP | BLOCKED
+Task: N: <title>
+Commit: <hash> <message>   (none if BLOCKED)
+Built: <one line per item>
+Checks: <command: result, one per line>
+STOP checked by me: <step: output, one per line, or none>
+STOP for the user: <steps copied from docs/tasks.md, or none>
+Open: <anything skipped, WIP or the question, or none>
+```
+
+- `DONE`: every STOP step passed and is ✅, nothing for the user. `NEEDS_USER`: steps left for the user. `WIP`: a check failed (commit `Task N (WIP): …`). `BLOCKED`: you need an answer first.
+
 ## Red flags: stop and fix
 
 | Thought | Do instead |
@@ -90,7 +111,7 @@ The task is done only when every STOP step is ✅.
 | "I'll add this small extra while I'm here" | Not in the task: note it under Later in the spec. |
 | "Build fails but the feature works" | Not done. Fix it or report it as open. |
 | "I'll ask before committing" | Don't. Commit the task, then report. |
-| "My Playwright run passed, I'll tick the STOP" | STOP steps are ticked only after the user says they're ok. |
+| "My Playwright run passed, I'll tick the STOP" | Only command-only steps (step 2) are ticked by you. The rest only after the user says they're ok. |
 | "The user hasn't answered about the STOP, I'll start the next task" | Ask until every step is ✅ or the user says to stop for now. |
 | "Tests pass, the UI must be fine" | Run the STOP with Playwright and look at the screenshots. |
 | "I'll test this rule with an E2E test" | Logic gets a unit test. E2E is for the main flows only. |
