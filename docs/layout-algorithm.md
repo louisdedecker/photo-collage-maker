@@ -187,6 +187,15 @@ In a pinwheel layout, the rebuild works the same way inside the block's own slic
 
 The local rebuild doesn't use the file-order part of the score: a swap is the user's choice of order, and an added photo goes where it fits best.
 
+How it's built (Task 6, `src/lib/layout/slicing/local.ts`, `pins.ts`, `rebuild.ts`):
+- A layout is one or more **regions**: slicing trees in fixed rectangles (slicing: one region, the whole canvas; pinwheel: its five blocks). A group's rectangle is the bounding box of its frames before the change, so it never moves.
+- Groups start at the parent branch of each affected photo (a swap: one group per photo, merged when one holds the other). Each group is searched again with the shared search loop, shorter than a full arrange (300 + 60 × photos iterations per run), scored on **all** frames (the fixed ones included), without file order.
+- Widening: a group with a photo cropped above 10% is dropped and its parent branch searched instead, from the state before that try. At a region's root: slicing keeps the result (over-crop flagged); pinwheel rebuilds the whole canvas (swap: pinned search from the swapped blocks; add / remove: like Rearrange with the Free order, slicing fallback included).
+- **"In its leaf" = the same place in the tree's leaf order** (left to right / top to bottom; pinwheel: same block, same place in it). A move is refused if it changes a pinned photo's place. A first try kept the pinned photo's *path* from the root instead: in a small group almost every branch lies on a pinned path, the search froze and a swap always widened (a 3:2 ↔ 2:3 swap went to the whole canvas).
+- Add: the new photo is glued next to the leaf whose frame, split in two (side by side or stacked, before or after), gives the best score; that pair is the group. Several photos: one after another.
+- Crop positions are kept per photo (a swapped photo keeps its own); a new photo starts centred.
+- Measured (4:3, 40 and 100 mixed photos, 30 random swaps each): usually 4–15 frames rebuilt, under ~130 ms; the 40-photo pinwheel went to the whole canvas 3 times in 30; once in 30 a swapped photo's new frame didn't overlap the other's old frame (a widened group flipped a cut). A group is accepted at up to 10% crop, so a local rebuild can crop more than Rearrange (max ~9–10% vs under 1%).
+
 Each layout system brings its own rebuild (§9): the layout is always rebuilt by the system that made it.
 
 ## 7. What gets saved in layout.json

@@ -97,16 +97,16 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 
 ### Task 6: Local rebuild (swap, add, remove)
 - Spec: M36, M37, M38, M28, M39, M55, [layout-algorithm.md](layout-algorithm.md) §6 (incl. "Pinned photos"), §9
-- 🔲 `rebuild(layout, change, …)` for each system, picked by `layout.system`; `change` = swap, add or remove
-- 🔲 Slicing: find the smallest branch containing the affected photo(s); rerun the search inside that branch's rectangle only
-- 🔲 Widen step by step (parent branch) while a photo in the group would be cropped above ~10%, up to the whole canvas
-- 🔲 Pinwheel: same rebuild inside the block's slicing sub-tree; widening stops at the whole block, then the whole canvas; an added photo goes to the block where it fits best
-- 🔲 Operations: `swapPhotos(layout, a, b)`, `addPhotos(layout, photos)`, `removePhoto(layout, id)`; cut directions inside the group may flip
-- 🔲 Pinning on swap: exchange the two leaves first, then rebuild with both photos pinned; the search starts from the swapped tree (no random start) and skips any move that takes a pinned photo out of its leaf (pinwheel: or out of its block); pins hold through every widening step, whole canvas included; a pinned photo cropped above ~10% keeps its place and is flagged (M39); pins aren't saved
-- 🔲 Tests, for both systems: after a swap, each swapped photo sits in the other's old leaf and its new frame overlaps the other photo's old frame (no widening to the whole canvas); with forced widening up to the whole canvas, the swapped photos are still in their new leaves (pinwheel: their blocks); frames outside the rebuilt groups are unchanged; widening happens when a group can't fit; remove and add keep the canvas filled
-- 🔲 Prototype page: click two rectangles to swap them, buttons to add / remove a random photo
+- ✅ `rebuild(layout, change, …)` for each system, picked by `layout.system`; `change` = swap, add or remove
+- ✅ Slicing: find the smallest branch containing the affected photo(s); rerun the search inside that branch's rectangle only
+- ✅ Widen step by step (parent branch) while a photo in the group would be cropped above ~10%, up to the whole canvas
+- ✅ Pinwheel: same rebuild inside the block's slicing sub-tree; widening stops at the whole block, then the whole canvas; an added photo goes to the block where it fits best
+- ✅ Operations: `swapPhotos(layout, a, b)`, `addPhotos(layout, photos)`, `removePhoto(layout, id)`; cut directions inside the group may flip
+- ✅ Pinning on swap: exchange the two leaves first, then rebuild with both photos pinned; the search starts from the swapped tree (no random start) and skips any move that takes a pinned photo out of its leaf (pinwheel: or out of its block); pins hold through every widening step, whole canvas included; a pinned photo cropped above ~10% keeps its place and is flagged (M39); pins aren't saved
+- ✅ Tests, for both systems: after a swap, each swapped photo sits in the other's old leaf and its new frame overlaps the other photo's old frame (no widening to the whole canvas); with forced widening up to the whole canvas, the swapped photos are still in their new leaves (pinwheel: their blocks); frames outside the rebuilt groups are unchanged; widening happens when a group can't fit; remove and add keep the canvas filled
+- ✅ Prototype page: click two rectangles to swap them, buttons to add / remove a random photo
 - **STOP**:
-  - 🔲 run `npm test`: local rebuild tests pass
+  - ✅ run `npm test`: local rebuild tests pass
   - 🔲 on `/prototype`, for Pinwheel and Slicing: swap two rectangles: each lands where the other was (numbers show it), only the area around them changes; add and remove a photo: the rest of the collage stays put
 
 ## Feature: Projects and presets

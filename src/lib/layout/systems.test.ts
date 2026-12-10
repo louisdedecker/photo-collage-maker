@@ -26,12 +26,6 @@ describe("registry", () => {
   it("gives the system for an id", () => {
     for (const id of LAYOUT_SYSTEM_IDS) expect(getLayoutSystem(id).id).toBe(id);
   });
-
-  it("rebuild is not there yet (Task 6)", () => {
-    const system = getLayoutSystem("slicing");
-    const { layout } = system.arrange(mixedPhotos(3), CANVAS, 1);
-    expect(() => system.rebuild(layout, { kind: "remove", id: "IMG_0.jpg" }, mixedPhotos(3), CANVAS, 1)).toThrow();
-  });
 });
 
 describe.each(LAYOUT_SYSTEM_IDS)("layout system %s", (id) => {

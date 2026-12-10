@@ -110,6 +110,13 @@
       "panoramaLandscape": "Pano landscape"
     },
     "photoTypes": "Photo types",
-    "typeAmount": "How often: {type}"
+    "typeAmount": "How often: {type}",
+    "edits": "Local rebuild",
+    "swapHint": "Click two rectangles to swap them. Dashed: the frames rebuilt by the last edit.",
+    "addPhoto": "Add a photo",
+    "removePhoto": "Remove a photo",
+    "rebuildTime": "Rebuild time",
+    "rebuilt": "Rebuilt",
+    "frameLabel": "Photo {number}"
   }
 }

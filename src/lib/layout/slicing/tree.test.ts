@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { photoRatios, type Photo } from "../types";
-import { treeRatio, type Tree } from "./tree";
+import { leafIds, pathOf, replaceAt, subtreeAt, treeRatio, type Tree } from "./tree";
 
 const photos: Photo[] = [
   { id: "portrait", width: 2000, height: 3000 },
@@ -40,5 +40,40 @@ describe("treeRatio", () => {
 
   it("throws on a photo id it doesn't know", () => {
     expect(() => treeRatio({ photo: "missing" }, ratios)).toThrow(/missing/);
+  });
+});
+
+describe("tree paths", () => {
+  // ┌───┬───┐
+  // │ a ├───┤ b over c
+  // │   │   │
+  // └───┴───┘
+  const tree: Tree = {
+    split: "side-by-side",
+    children: [{ photo: "a" }, { split: "stacked", children: [{ photo: "b" }, { photo: "c" }] }],
+  };
+
+  it("a photo's path is the child indices from the root to its leaf", () => {
+    expect(pathOf(tree, "a")).toEqual([0]);
+    expect(pathOf(tree, "c")).toEqual([1, 1]);
+    expect(pathOf({ photo: "a" }, "a")).toEqual([]);
+  });
+
+  it("an unknown photo has no path", () => {
+    expect(pathOf(tree, "z")).toBeNull();
+  });
+
+  it("subtreeAt follows a path", () => {
+    expect(subtreeAt(tree, [])).toBe(tree);
+    expect(subtreeAt(tree, [1])).toBe((tree as { children: Tree[] }).children[1]);
+    expect(subtreeAt(tree, [1, 0])).toEqual({ photo: "b" });
+  });
+
+  it("replaceAt swaps the subtree at a path and keeps the rest shared", () => {
+    const replaced = replaceAt(tree, [1, 0], { photo: "z" });
+    expect(leafIds(replaced)).toEqual(["a", "z", "c"]);
+    expect((replaced as { children: Tree[] }).children[0]).toBe((tree as { children: Tree[] }).children[0]);
+    expect(leafIds(tree)).toEqual(["a", "b", "c"]);
+    expect(replaceAt(tree, [], { photo: "z" })).toEqual({ photo: "z" });
   });
 });

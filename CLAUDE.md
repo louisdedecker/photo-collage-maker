@@ -18,6 +18,7 @@ This file guides Claude Code when working in this repository.
 - ✅ Task 5: throwaway layout prototype at `/prototype` (dev only, 404 in production): `src/app/prototype/`. Rendered in the browser only (`use(browser())`): a layout system gives different layouts in Node and the browser.
 - ✅ Task 5b: layout systems behind a registry (`src/lib/layout/registry.ts`): `slicing` and `pinwheel` (default, falls back to slicing). Shared search loop (`anneal.ts`) and score on frames (`score.ts`, `lines.ts`). `rebuild` is a stub until Task 6.
 - ✅ Task 5c: file-name order: natural sort and the `order` option (`filename` default, `free`) for both systems; "file order" score part (`src/lib/layout/order.ts`, `score.ts`).
+- 🔲 Task 6: local rebuild: `swapPhotos` / `addPhotos` / `removePhoto` (`src/lib/layout/rebuild.ts`), each system's `rebuild` on regions of slicing trees (`slicing/local.ts`), pinned swaps (`pins.ts`); prototype click-to-swap, add / remove. Waiting for the user's STOP check.
 - Next.js 16 has breaking changes: read `AGENTS.md` and the docs in `node_modules/next/dist/docs/` before using a framework API. `cacheComponents` is on.
 
 ## Commands
@@ -34,8 +35,8 @@ This file guides Claude Code when working in this repository.
 - `src/lib/config.ts`: settings from `.env` (`PROJECTS_DIR`, `MAX_PHOTOS`), with defaults. Copy `.env.example` to `.env`.
 - `src/lib/storage/`: all file access, rooted at `PROJECTS_DIR`. Nothing else touches the disk.
 - `src/lib/layout/`: pure layout engine, no UI, no file access. Outside the engine, import only from `@/lib/layout` (`index.ts`): pick a system with `getLayoutSystem(id)` from the registry, use frames and crop helpers; never read a layout's `data`.
-  - shared: `types.ts`, `random.ts`, `crop.ts`, `order.ts` (natural sort, file ranks), `score.ts` + `lines.ts` (score on frames), `anneal.ts` (search loop), `packed.ts` (frames in flat arrays for the search), `system.ts` (the interface)
-  - systems: `slicing/` (tree, frames, moves), `pinwheel/` (geometry solver + five slicing blocks)
+  - shared: `types.ts`, `random.ts`, `crop.ts`, `order.ts` (natural sort, file ranks), `score.ts` + `lines.ts` (score on frames), `anneal.ts` (search loop), `packed.ts` (frames in flat arrays for the search), `system.ts` (the interface, `rebuildInSteps`), `pins.ts` (moves that keep pinned photos in place), `rebuild.ts` (swap / add / remove, dispatched on `layout.system`)
+  - systems: `slicing/` (tree, frames, moves, `local.ts`: local rebuild on slicing trees in fixed rectangles), `pinwheel/` (geometry solver + five slicing blocks)
 - `src/lib/images/`: sharp / heic-convert (thumbnails, HEIC, export).
 - `src/i18n/request.ts` + `messages/en.json`: every UI text goes through next-intl.
 - `src/components/ui/`: shadcn/ui components. shadcn now ships **Base UI** primitives (not Radix): use the `render` prop instead of `asChild`. For links styled as buttons use `<Link className={buttonVariants(...)}>` (Base UI's Button forces `role="button"`).

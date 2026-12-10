@@ -5,7 +5,16 @@
  */
 export type { Frame, Frames, Layout, LayoutSystemId, Photo, Rect } from "./types";
 export { getLayoutSystem, LAYOUT_SYSTEM_IDS, DEFAULT_LAYOUT_SYSTEM } from "./registry";
-export { OVER_CROP, type ArrangeOptions, type ArrangeResult, type LayoutChange, type LayoutSystem } from "./system";
+export {
+  OVER_CROP,
+  type ArrangeOptions,
+  type ArrangeResult,
+  type LayoutChange,
+  type LayoutSystem,
+  type RebuildOptions,
+  type RebuildResult,
+} from "./system";
+export { addPhotos, removePhoto, swapPhotos, type RebuildContext } from "./rebuild";
 export { DEFAULT_WEIGHTS, type ScoreWeights } from "./score";
 export { DEFAULT_ORDER, PHOTO_ORDERS, naturalCompare, sortByFileName, type PhotoOrder } from "./order";
 export { edgeToEdgeLines, type Line } from "./lines";

@@ -3,11 +3,13 @@
 import { Fragment, use, useDeferredValue, useEffect, useId, useMemo, useRef, useState } from "react";
 import { browser } from "react-dom";
 import { useFormatter, useTranslations } from "next-intl";
-import { RefreshCwIcon } from "lucide-react";
+import { MinusIcon, PlusIcon, RefreshCwIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
+  addPhotos,
+  createRandom,
   DEFAULT_LAYOUT_SYSTEM,
   DEFAULT_ORDER,
   DEFAULT_WEIGHTS,
@@ -15,7 +17,11 @@ import {
   getLayoutSystem,
   LAYOUT_SYSTEM_IDS,
   PHOTO_ORDERS,
+  removePhoto,
+  swapPhotos,
   type LayoutSystemId,
+  type Photo,
+  type RebuildResult,
   type PhotoOrder,
   type ScoreWeights,
 } from "@/lib/layout";
@@ -86,6 +92,21 @@ function runArrange({ system, order, count, kinds, mix, ratioIndex, custom, seed
   return { photos, canvasRatio, result, time, ...cropSummary(result.crops) };
 }
 
+type Run = ReturnType<typeof runArrange>;
+
+/** The layout after local edits (swap, add, remove) on top of a run; dropped when the run changes. */
+type Edited = { for: Run; photos: Photo[]; result: RebuildResult; time: number; step: number; nextNumber: number };
+
+/** The photo's number, from its name (IMG_12.jpg → 12): stays the same when photos are added or removed. */
+const photoNumber = (id: string) => id.match(/\d+/)?.[0] ?? id;
+
+/** Runs `fn` and measures how long it took (ms). */
+function timed<T>(fn: () => T): { value: T; time: number } {
+  const start = performance.now();
+  const value = fn();
+  return { value, time: performance.now() - start };
+}
+
 type FallbackRate =
   | { status: "idle" }
   | { status: "running"; done: number }
@@ -119,7 +140,15 @@ export function LayoutPrototype() {
   // Arranging 100 photos takes a few hundred ms: keep the sliders responsive.
   const deferred = useDeferredValue(settings);
   const run = useMemo(() => runArrange(deferred), [deferred]);
-  const lines = useMemo(() => edgeToEdgeLines(run.result.layout.frames), [run]);
+  const [edited, setEdited] = useState<Edited | null>(null);
+  const [selection, setSelection] = useState<{ for: Run; id: string } | null>(null);
+  const current = edited?.for === run ? edited : null;
+  const selected = selection?.for === run ? selection.id : null;
+  const { canvasRatio } = run;
+  const photos = current?.photos ?? run.photos;
+  const result = current?.result ?? run.result;
+  const crops = useMemo(() => cropSummary(result.crops), [result]);
+  const lines = useMemo(() => edgeToEdgeLines(result.layout.frames), [result]);
   const stale = deferred !== settings;
 
   const update = (patch: Partial<Settings>) => setSettings((s) => ({ ...s, ...patch }));
@@ -153,7 +182,34 @@ export function LayoutPrototype() {
   const percent = (value: number) =>
     format.number(value, { style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-  const { canvasRatio, photos, result } = run;
+  /** Runs a local rebuild on the current layout and keeps the result. */
+  const edit = (change: (seed: number) => { photos: Photo[]; result: RebuildResult; nextNumber?: number }) => {
+    const step = (current?.step ?? 0) + 1;
+    const { value: next, time } = timed(() => change(settings.seed * 1000 + step));
+    setEdited({ nextNumber: current?.nextNumber ?? run.photos.length + 1, ...next, for: run, time, step });
+  };
+  const clickFrame = (id: string) => {
+    if (selected === null) return setSelection({ for: run, id });
+    setSelection(null);
+    if (selected === id) return;
+    edit((seed) => ({ photos, result: swapPhotos(result.layout, selected, id, { photos, canvasRatio, seed }) }));
+  };
+  const addRandomPhoto = () =>
+    edit((seed) => {
+      const number = current?.nextNumber ?? run.photos.length + 1;
+      const added = { ...samplePhotos(1, seed, activeMix(settings))[0], id: `IMG_${number}.jpg` };
+      const after = [...photos, added];
+      const rebuilt = addPhotos(result.layout, [added], { photos: after, canvasRatio, seed });
+      return { photos: after, result: rebuilt, nextNumber: number + 1 };
+    });
+  const removeRandomPhoto = () =>
+    edit((seed) => {
+      const gone = photos[createRandom(seed).int(photos.length)].id;
+      const after = photos.filter((p) => p.id !== gone);
+      return { photos: after, result: removePhoto(result.layout, gone, { photos: after, canvasRatio, seed }) };
+    });
+  const rebuilt = new Set(current?.result.rebuilt);
+
   const shares = mixShares(activeMix(settings));
   const overCropped = new Set(result.overCropped);
 
@@ -369,6 +425,27 @@ export function LayoutPrototype() {
           </Button>
         </fieldset>
 
+        <fieldset className="grid gap-2">
+          <legend className="mb-2 font-medium">{t("edits")}</legend>
+          <p className="text-muted-foreground">{t("swapHint")}</p>
+          <div className="flex gap-1.5">
+            <Button variant="outline" size="sm" onClick={addRandomPhoto} data-testid="add-photo">
+              <PlusIcon aria-hidden />
+              {t("addPhoto")}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={removeRandomPhoto}
+              disabled={photos.length <= 1}
+              data-testid="remove-photo"
+            >
+              <MinusIcon aria-hidden />
+              {t("removePhoto")}
+            </Button>
+          </div>
+        </fieldset>
+
         <label className="flex items-center gap-2">
           <input
             type="checkbox"
@@ -392,17 +469,25 @@ export function LayoutPrototype() {
           </dd>
           <dt className="text-muted-foreground">{t("maxCrop")}</dt>
           <dd className="font-mono tabular-nums" data-testid="max-crop">
-            {percent(run.max)}
+            {percent(crops.max)}
           </dd>
           <dt className="text-muted-foreground">{t("medianCrop")}</dt>
           <dd className="font-mono tabular-nums" data-testid="median-crop">
-            {percent(run.median)}
+            {percent(crops.median)}
           </dd>
           <dt className="text-muted-foreground">{t("overCropped")}</dt>
           <dd className="font-mono tabular-nums">{format.number(overCropped.size)}</dd>
           <dt className="text-muted-foreground">{t("time")}</dt>
           <dd className="font-mono tabular-nums" data-testid="arrange-time">
             {t("milliseconds", { value: run.time })}
+          </dd>
+          <dt className="text-muted-foreground">{t("rebuildTime")}</dt>
+          <dd className="font-mono tabular-nums" data-testid="rebuild-time">
+            {current ? t("milliseconds", { value: current.time }) : "–"}
+          </dd>
+          <dt className="text-muted-foreground">{t("rebuilt")}</dt>
+          <dd className="font-mono tabular-nums" data-testid="rebuilt-count">
+            {current ? format.number(current.result.rebuilt.length) : "–"}
           </dd>
           <dt className="text-muted-foreground">{t("fallbackRate")}</dt>
           <dd className="flex items-center gap-2" data-testid="fallback-rate">
@@ -440,24 +525,54 @@ export function LayoutPrototype() {
           }}
           data-testid="collage"
         >
-          {photos.map((photo, i) => {
+          {photos.map((photo) => {
             const f = result.layout.frames[photo.id];
+            const number = photoNumber(photo.id);
             const hue = SHAPE_HUES[shapeKind(photo.width / photo.height)];
             const w = f.w * canvasRatio;
             // The photo's place in file-name order (the samples come sorted), scaled with the frame, capped.
             const fontSize = Math.min(0.04, Math.min(w, f.h) * 0.4);
             return (
-              <g key={photo.id}>
+              <g
+                key={photo.id}
+                role="button"
+                tabIndex={0}
+                aria-label={t("frameLabel", { number })}
+                aria-pressed={selected === photo.id}
+                onClick={() => clickFrame(photo.id)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    clickFrame(photo.id);
+                  }
+                }}
+                className="cursor-pointer outline-none [&:focus-visible>rect]:stroke-blue-600"
+                data-testid="frame"
+                data-photo={photo.id}
+              >
                 <rect
                   x={f.x * canvasRatio}
                   y={f.y}
                   width={w}
                   height={f.h}
-                  fill={`hsl(${hue} 55% ${55 + ((i * 7) % 25)}%)`}
-                  stroke={overCropped.has(photo.id) ? "#d97706" : "white"}
-                  strokeWidth={overCropped.has(photo.id) ? 0.008 : 0.003}
-                  data-testid="frame"
+                  fill={`hsl(${hue} 55% ${55 + ((Number(number) * 7) % 25 || 0)}%)`}
+                  stroke={selected === photo.id ? "#2563eb" : overCropped.has(photo.id) ? "#d97706" : "white"}
+                  strokeWidth={selected === photo.id || overCropped.has(photo.id) ? 0.008 : 0.003}
                 />
+                {rebuilt.has(photo.id) ? (
+                  <rect
+                    x={f.x * canvasRatio + 0.004}
+                    y={f.y + 0.004}
+                    width={Math.max(0, w - 0.008)}
+                    height={Math.max(0, f.h - 0.008)}
+                    fill="none"
+                    stroke="rgba(0,0,0,0.45)"
+                    strokeWidth={0.003}
+                    strokeDasharray="0.012 0.008"
+                    className="pointer-events-none"
+                    data-testid="rebuilt-frame"
+                  />
+                ) : null}
                 <text
                   x={f.x * canvasRatio + w / 2}
                   y={f.y + f.h / 2}
@@ -468,7 +583,7 @@ export function LayoutPrototype() {
                   className="pointer-events-none select-none font-medium tabular-nums"
                   aria-hidden
                 >
-                  {i + 1}
+                  {number}
                 </text>
               </g>
             );

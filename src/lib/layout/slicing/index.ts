@@ -6,9 +6,10 @@ import { anneal, type SearchSpace } from "../anneal";
 import { createRandom } from "../random";
 import { emptyPacked, type PackedFrames } from "../packed";
 import { scorePacked } from "../score";
-import { rebuildNotYet, searchSetup, toResult, type LayoutSystem } from "../system";
+import { rebuildInSteps, searchSetup, toResult, type LayoutSystem, type RebuildStep } from "../system";
 import { photoRatios, type Photo, type Ratios } from "../types";
 import { packTree } from "./frames";
+import { rebuildRegions } from "./local";
 import { applyRandomMove, randomTree } from "./moves";
 import type { Tree } from "./tree";
 
@@ -41,5 +42,17 @@ export const slicing: LayoutSystem = {
     const data: SlicingData = { tree: best.state };
     return toResult({ system: "slicing", frames: best.frames, data }, photos, canvasRatio, best.score);
   },
-  rebuild: rebuildNotYet,
+  rebuild(layout, change, photos, canvasRatio, seed, options) {
+    return rebuildInSteps({ slicing: rebuildSlicing }, layout, change, photos, canvasRatio, seed, options);
+  },
+};
+
+/** One local rebuild step on a slicing layout: one region, the whole canvas (docs/layout-algorithm.md §6). */
+export const rebuildSlicing: RebuildStep = (layout, change, photos, canvasRatio, seed, overCrop) => {
+  const { tree } = layout.data as SlicingData;
+  const regions = [{ tree, rect: FULL_CANVAS }];
+  const local = rebuildRegions(regions, layout.frames, change, photoRatios(photos), canvasRatio, createRandom(seed), overCrop);
+  if (local.kind === "emptied") throw new Error("Cannot remove the last photo of a layout");
+  const data: SlicingData = { tree: local.trees[0] };
+  return { layout: { system: "slicing", frames: local.frames, data }, rebuilt: local.rebuilt };
 };

@@ -24,14 +24,17 @@ const END_TEMPERATURE = 0.0005;
 const RUNS = 3;
 const iterationsFor = (photoCount: number) => (photoCount < 2 ? 0 : 2000 + 40 * photoCount);
 
-/** The best state found, or null when no run could start. */
+/**
+ * The best state found, or null when no run could start. `iterations` per run:
+ * by default enough for a whole layout of `photoCount` photos.
+ */
 export function anneal<State>(
   space: SearchSpace<State>,
   score: (frames: PackedFrames) => number,
   photoCount: number,
   rng: Random,
+  iterations = iterationsFor(photoCount),
 ): SearchResult<State> | null {
-  const iterations = iterationsFor(photoCount);
   let best: Candidate<State> | null = null;
   for (let run = 0; run < RUNS; run++) {
     const state = space.start(rng);

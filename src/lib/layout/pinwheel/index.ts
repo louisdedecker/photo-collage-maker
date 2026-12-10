@@ -8,11 +8,14 @@ import { createRandom, type Random } from "../random";
 import { addFrame, emptyPacked, type PackedFrames } from "../packed";
 import { scorePacked } from "../score";
 import { packTree } from "../slicing/frames";
-import { slicing } from "../slicing";
 import { applyRandomMove, insertPhoto, randomTree, removePhoto, swapPhotos } from "../slicing/moves";
 import { treeRatio, type Split, type Tree } from "../slicing/tree";
-import { rebuildNotYet, searchSetup, toResult, type LayoutSystem } from "../system";
-import { photoRatios, type Ratios } from "../types";
+import { keepPins } from "../pins";
+import { leafKey, LOCAL_WEIGHTS, rebuildRegions } from "../slicing/local";
+import { rebuildSlicing, slicing } from "../slicing";
+import { pathOf } from "../slicing/tree";
+import { rebuildInSteps, searchSetup, toResult, type LayoutSystem, type RebuildStep } from "../system";
+import { photoRatios, type Frames, type Ratios } from "../types";
 import { blockRects, solvePinwheel, type PinwheelLines } from "./solve";
 
 /** The five blocks' slicing trees (block order 1–5) and block 5's sides. */
@@ -26,6 +29,8 @@ const START_LINES: PinwheelLines = { left: 0.38, right: 0.62, top: 0.38, bottom:
 const START_TRIES = 20;
 /** Share of the moves that move a photo to another block. */
 const BLOCK_MOVE_SHARE = 0.25;
+/** Pinned moves tried from an invalid start (a swap between blocks) before giving up on a whole-canvas rebuild. */
+const REPAIR_TRIES = 200;
 
 type Pinwheel = { blocks: Tree[] };
 
@@ -38,11 +43,26 @@ const READING_ORDER = blockRects(START_LINES)
   .sort((p, q) => p.y - q.y || p.x - q.x)
   .map(({ b }) => b);
 
+/** Where a photo sits: its block, then its leaf in the block. */
+const placeKey = ({ blocks }: Pinwheel, photo: string) => {
+  const b = blocks.findIndex((block) => pathOf(block, photo) !== null);
+  return `${b}:${b < 0 ? "-" : leafKey(blocks[b], photo)}`;
+};
+
+/** A start other than random: the search starts from these blocks, and never moves the pinned photos out of their leaf. */
+type PinnedStart = { from: Pinwheel; pins: readonly string[] };
+
 /**
  * With `keepOrder`, the start hands the photos (in the given order) to the blocks
  * from the top-left to the bottom-right instead of shuffling them.
  */
-function pinwheelSpace(ids: readonly string[], ratios: Ratios, canvasRatio: number, keepOrder: boolean): SearchSpace<Pinwheel> {
+function pinwheelSpace(
+  ids: readonly string[],
+  ratios: Ratios,
+  canvasRatio: number,
+  keepOrder: boolean,
+  pinned?: PinnedStart,
+): SearchSpace<Pinwheel> {
   const startRects = blockRects(START_LINES);
   const blockLayouts = new WeakMap<Tree, BlockLayout>();
   const layoutOf = (block: Tree): BlockLayout => {
@@ -70,6 +90,20 @@ function pinwheelSpace(ids: readonly string[], ratios: Ratios, canvasRatio: numb
     });
     return packed;
   };
+  const baseMove = (state: Pinwheel, rng: Random) => movePinwheel(state, state.blocks.map((b) => layoutOf(b).unit.ids), rng);
+  if (pinned) {
+    const move = keepPins(baseMove, placeKey, pinned.pins);
+    return {
+      // A swap between blocks may leave no valid pinwheel: a few pinned moves usually repair it.
+      start(rng) {
+        let state = pinned.from;
+        for (let i = 0; i < REPAIR_TRIES && !frames(state); i++) state = move(state, rng);
+        return frames(state) ? state : null;
+      },
+      move,
+      frames,
+    };
+  }
   return {
     start(rng) {
       for (let attempt = 0; attempt < START_TRIES; attempt++) {
@@ -85,7 +119,7 @@ function pinwheelSpace(ids: readonly string[], ratios: Ratios, canvasRatio: numb
       }
       return null;
     },
-    move: (state, rng) => movePinwheel(state, state.blocks.map((b) => layoutOf(b).unit.ids), rng),
+    move: baseMove,
     frames,
   };
 }
@@ -167,5 +201,67 @@ export const pinwheel: LayoutSystem = {
     const data: PinwheelData = { blocks, lines: solvePinwheel(blocks.map((b) => treeRatio(b, ratios)))!.lines };
     return toResult({ system: "pinwheel", frames: best.frames, data }, photos, canvasRatio, best.score);
   },
-  rebuild: rebuildNotYet,
+  rebuild(layout, change, photos, canvasRatio, seed, options) {
+    return rebuildInSteps(
+      { pinwheel: rebuildPinwheel, slicing: rebuildSlicing },
+      layout,
+      change,
+      photos,
+      canvasRatio,
+      seed,
+      options,
+    );
+  },
 };
+
+/**
+ * One local rebuild step on a pinwheel (docs/layout-algorithm.md §6): inside the
+ * blocks' slicing layouts first, each block in its fixed rectangle. When a group
+ * is still over-cropped at its block's root, or a block lost its only photo, the
+ * whole canvas is rebuilt: a new pinwheel with its blocks re-solved.
+ */
+const rebuildPinwheel: RebuildStep = (layout, change, photos, canvasRatio, seed, overCrop) => {
+  const { blocks, lines } = layout.data as PinwheelData;
+  const ratios = photoRatios(photos);
+  const rects = blockRects(lines);
+  const rng = createRandom(seed);
+  const local = rebuildRegions(
+    blocks.map((tree, b) => ({ tree, rect: rects[b] })),
+    layout.frames,
+    change,
+    ratios,
+    canvasRatio,
+    rng,
+    overCrop,
+  );
+  const all = photos.map((p) => p.id);
+  if (local.kind === "done" && !local.exhausted) {
+    const data: PinwheelData = { blocks: local.trees, lines };
+    return { layout: { system: "pinwheel", frames: local.frames, data }, rebuilt: local.rebuilt };
+  }
+  // Whole canvas. Add and remove: a new layout for all photos, like Rearrange, without the file order.
+  if (local.kind === "emptied" || local.pins.length === 0) {
+    return { layout: pinwheel.arrange(photos, canvasRatio, seed, { order: "free" }).layout, rebuilt: all };
+  }
+  // Swap: the search starts from the swapped blocks, the pinned photos stay in their place.
+  const best = anneal(
+    pinwheelSpace(all, ratios, canvasRatio, false, { from: { blocks: local.trees }, pins: local.pins }),
+    (frames) => scorePacked(frames, ratios, canvasRatio, LOCAL_WEIGHTS).total,
+    photos.length,
+    rng,
+  );
+  if (!best) {
+    // No valid pinwheel keeps the pins: keep the blocks' rebuild, over-crop flagged.
+    const data: PinwheelData = { blocks: local.trees, lines };
+    return { layout: { system: "pinwheel", frames: local.frames, data }, rebuilt: local.rebuilt };
+  }
+  const data: PinwheelData = { blocks: best.state.blocks, lines: solvePinwheel(best.state.blocks.map((b) => treeRatio(b, ratios)))!.lines };
+  return { layout: { system: "pinwheel", frames: keepCrops(best.frames, layout.frames), data }, rebuilt: all };
+};
+
+/** New frames, keeping each photo's crop position. */
+function keepCrops(frames: Frames, before: Frames): Frames {
+  const kept: Frames = {};
+  for (const [id, f] of Object.entries(frames)) kept[id] = { ...f, cropX: before[id]?.cropX ?? 0.5, cropY: before[id]?.cropY ?? 0.5 };
+  return kept;
+}
