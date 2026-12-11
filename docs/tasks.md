@@ -569,7 +569,7 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 
 ## Feature: Hosted mode
 
-The hosted mode is `APP_MODE=hosted_single_session` (spec M80–M101, briefing [features/hosted_app_v1_briefing.md](features/hosted_app_v1_briefing.md)). The local mode must keep working exactly as today: every task keeps the existing unit and E2E tests green. Server set-up (Docker, Caddy, backups, alerts, benchmark) is outside the task list.
+The hosted mode is `APP_MODE=hosted_single_session` (spec M80–M101, briefing `docs_ignored/features/hosted_app_v1_briefing.md` (private notes, not in the repository)). The local mode must keep working exactly as today: every task keeps the existing unit and E2E tests green. Server set-up (Docker, Caddy, backups, alerts, benchmark) is outside the task list.
 
 ### Task 45: App mode and sessions on the server
 - Spec: M80, M82, M86, M95, §5 Data (hosted mode), §6 Hosted mode
@@ -668,3 +668,18 @@ The hosted mode is `APP_MODE=hosted_single_session` (spec M80–M101, briefing [
 - 🔲 Unit test or E2E: the header is on `/`, `/s/<id>` and `/legal`
 - **STOP**:
   - 🔲 (E2E) the response of `/s/<id>` has `Referrer-Policy: no-referrer`
+
+## Feature: Public repository
+
+### Task 55: README
+- Spec: none (the repository goes public on GitHub, also as a portfolio)
+- 🔲 `README.md` at the root, written for people (the docs in `docs/` are written for the agent):
+  - 🔲 what the app does, in 3 lines
+  - 🔲 how the project was made: the method (briefing → specs → tasks → cross-check → implementation with STOP checks, with Claude Code), with links to `docs/project_methodology.md`, `docs/briefing.md`, `docs/specs.md`, `docs/tasks.md`
+  - 🔲 the layout engine in a few lines, with a link to `docs/layout-algorithm.md`
+  - 🔲 tech stack and the commands to run it (`npm install`, `.env.example` → `.env`, `npm run dev`, `npm test`, `npm run e2e`)
+- 🔲 Later, once the hosted mode is online:
+  - 🔲 a link to the hosted version
+  - 🔲 a short video or GIF of the app (import, arrange, swap, export)
+- **STOP**:
+  - 🔲 read the README on GitHub (or in a Markdown preview): clear for someone who has never seen the project; every link works

@@ -53,3 +53,6 @@ next-env.d.ts
 
 # local test files
 /_test_files/
+
+# private docs, never committed
+/docs_ignored/

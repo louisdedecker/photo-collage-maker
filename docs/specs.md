@@ -1,6 +1,6 @@
 # Specs — Photo Collage Maker
 
-Source: [briefing.md](briefing.md), plus the answers given during step 2 (marked *(answer)*). The hosted mode (M80–M101) comes from [features/hosted_app_v1_briefing.md](features/hosted_app_v1_briefing.md).
+Source: [briefing.md](briefing.md), plus the answers given during step 2 (marked *(answer)*). The hosted mode (M80–M101) comes from `docs_ignored/features/hosted_app_v1_briefing.md` (private notes, not in the repository).
 
 ## 1. Goal
 
