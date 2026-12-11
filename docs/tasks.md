@@ -544,6 +544,7 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - ✅ Unit tests: with a fake free space under and over the limit
 - **STOP**:
   - ✅ (Playwright, not kept) (`MIN_FREE_DISK_MB` set above the disk's free space in `.env`, restart) drop a photo: the message shows, nothing is imported; click [Export]: the same message
+- ⏱️ Agent time: 5 min
 
 ### Task 42: Project storage limit
 - Spec: M76, §6 Project storage, §6 Disk and project checks
