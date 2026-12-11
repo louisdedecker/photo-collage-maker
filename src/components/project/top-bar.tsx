@@ -3,7 +3,9 @@ import Image from "next/image";
 import { useFormatter, useTranslations } from "next-intl";
 import { ArrowLeftIcon } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
+import type { SizeProblem } from "@/lib/size";
 import type { Settings } from "@/lib/storage";
+import { useSizeProblemMessage } from "@/components/settings/use-size-problem-message";
 import { ExportButton } from "./export-button";
 import { RearrangeButton } from "./rearrange-button";
 import { UndoRearrangeButton } from "./undo-rearrange-button";
@@ -16,12 +18,16 @@ type TopBarProps = {
   photosUsed: number;
   /** Rearrange and Export are unavailable while the collage is empty (M31, M52). */
   hasLayout: boolean;
+  /** A size or DPI over the limits (M68, M69): Export is unavailable, with the message as its tooltip. */
+  sizeProblem: SizeProblem | null;
+  maxExportMp: number;
 };
 
 /** Project top bar (spec §4 Project screen): back, name, size, [Undo rearrange], [Rearrange], [Export]. */
-export function TopBar({ name, size, photosUsed, hasLayout }: TopBarProps) {
+export function TopBar({ name, size, photosUsed, hasLayout, sizeProblem, maxExportMp }: TopBarProps) {
   const t = useTranslations();
   const format = useFormatter();
+  const problemMessage = useSizeProblemMessage(maxExportMp);
 
   return (
     <header className="flex items-center gap-3 border-b px-3 py-2">
@@ -44,7 +50,7 @@ export function TopBar({ name, size, photosUsed, hasLayout }: TopBarProps) {
       <div className="ml-auto flex items-center gap-2">
         <UndoRearrangeButton />
         <RearrangeButton disabled={!hasLayout} />
-        <ExportButton disabled={!hasLayout} />
+        <ExportButton disabled={!hasLayout || sizeProblem !== null} reason={sizeProblem ? problemMessage(sizeProblem) : undefined} />
       </div>
     </header>
   );

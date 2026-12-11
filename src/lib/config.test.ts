@@ -3,7 +3,7 @@ import { readConfig } from "./config";
 
 describe("readConfig", () => {
   it("uses the defaults when nothing is set", () => {
-    expect(readConfig({})).toEqual({ projectsDir: "./projects", maxPhotos: 100, maxPhotoMb: 10, allowPrototype: false });
+    expect(readConfig({})).toEqual({ projectsDir: "./projects", maxPhotos: 100, maxPhotoMb: 10, maxExportMp: 43, allowPrototype: false });
   });
 
   it("reads PROJECTS_DIR and MAX_PHOTOS from the environment", () => {
@@ -11,6 +11,7 @@ describe("readConfig", () => {
       projectsDir: "/data/projects",
       maxPhotos: 25,
       maxPhotoMb: 10,
+      maxExportMp: 43,
       allowPrototype: false,
     });
   });
@@ -28,6 +29,13 @@ describe("readConfig", () => {
     expect(readConfig({ MAX_PHOTO_MB: "abc" }).maxPhotoMb).toBe(10);
     expect(readConfig({ MAX_PHOTO_MB: "0" }).maxPhotoMb).toBe(10);
     expect(readConfig({ MAX_PHOTO_MB: "-3" }).maxPhotoMb).toBe(10);
+  });
+
+  it("reads MAX_EXPORT_MP, and falls back to 43 MP when it's missing or not a positive whole number (M68)", () => {
+    expect(readConfig({ MAX_EXPORT_MP: "200" }).maxExportMp).toBe(200);
+    expect(readConfig({ MAX_EXPORT_MP: "" }).maxExportMp).toBe(43);
+    expect(readConfig({ MAX_EXPORT_MP: "0" }).maxExportMp).toBe(43);
+    expect(readConfig({ MAX_EXPORT_MP: "1.5" }).maxExportMp).toBe(43);
   });
 
   it("reads ALLOW_PROTOTYPE, and keeps /prototype closed in production when it's missing or unclear", () => {

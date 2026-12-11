@@ -6,12 +6,17 @@
  */
 import { refresh } from "next/cache";
 import { storage, type Preset, type PresetResult } from "@/lib/storage";
+import { assertExportSize } from "./size-limits";
 
-/** Saves the size, unit and DPI as a new shared preset; returns the new list or the broken name rule (M10). */
+/**
+ * Saves the size, unit and DPI as a new shared preset; returns the new list or the broken name rule
+ * (M10). A size or DPI over the limits is rejected (M68, M69).
+ */
 export async function savePreset(preset: Preset): Promise<PresetResult> {
   if (typeof preset !== "object" || preset === null) throw new TypeError("preset must be an object");
   if (typeof preset.name !== "string") throw new TypeError("name must be a string");
   const { name, width, height, unit, dpi } = preset;
+  assertExportSize({ width, height, unit, dpi });
   const result = await storage.addPreset({ name, width, height, unit, dpi });
   if (result.ok) refresh();
   return result;

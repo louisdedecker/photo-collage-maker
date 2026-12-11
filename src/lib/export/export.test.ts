@@ -107,6 +107,14 @@ describe("exportProject (M47–M49)", () => {
     ]);
   });
 
+  it("refuses a project over the size or DPI limits, writes nothing (M68, M69)", async () => {
+    await twoPhotos({ width: 100, height: 50, unit: "px", dpi: 600 });
+    expect(await exportProject(storage, "A", NOW, { maxExportMp: 43 })).toEqual({ ok: false, reason: "too-big" });
+    await storage.writeSettings("A", settings({ width: 100, height: 70, unit: "cm", dpi: 300 }));
+    expect(await exportProject(storage, "A", NOW, { maxExportMp: 43 })).toEqual({ ok: false, reason: "too-big" });
+    expect(await readdir(join(root, "A", "exports"))).toEqual([]);
+  });
+
   it("refuses a project without a layout (M52); an unknown project is a not-found StorageError", async () => {
     await storage.createProject(settings());
     expect(await exportProject(storage, "A", NOW)).toEqual({ ok: false, reason: "no-layout" });

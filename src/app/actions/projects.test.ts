@@ -102,6 +102,9 @@ describe("createProject (M2, M3)", () => {
     ["a DPI that isn't whole", { dpi: 72.5 }],
     ["an unknown unit", { unit: "mm" }],
     ["an unknown layout system", { layoutSystem: "grid" }],
+    ["a DPI over 300 (M69)", { dpi: 301 }],
+    ["a DPI under 72 (M69)", { dpi: 71 }],
+    ["an export over 43 MP (M68)", { width: 100, height: 70 }],
   ])("rejects %s, nothing created", async (_, change) => {
     await expect(actions.createProject({ ...settings, ...change } as never)).rejects.toThrow();
     expect((await readdir(root)).sort()).toEqual(["Summer", "Winter"]);

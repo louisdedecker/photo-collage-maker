@@ -16,6 +16,7 @@ import { ArrangeDialog } from "@/components/project/arrange-dialog";
 import { RemoveDialog } from "@/components/project/remove-dialog";
 import { RatioDialog } from "@/components/project/ratio-dialog";
 import { lowResolution } from "@/lib/size/resolution";
+import { sizeProblem } from "@/lib/size";
 import { collageTiles } from "@/components/project/tiles";
 import { ProjectStoreProvider } from "@/components/project/project-store-provider";
 import { LibraryDrag } from "@/components/project/library-drag";
@@ -55,7 +56,14 @@ async function ProjectScreen({ params }: { params: PageProps<"/projects/[name]">
 
   return (
     <ProjectStoreProvider key={name} project={name}>
-      <TopBar name={name} size={project.settings} photosUsed={placed.length} hasLayout={layout !== null} />
+      <TopBar
+        name={name}
+        size={project.settings}
+        photosUsed={placed.length}
+        hasLayout={layout !== null}
+        sizeProblem={sizeProblem(project.settings, config.maxExportMp)}
+        maxExportMp={config.maxExportMp}
+      />
       <LibraryDrag photos={photoNames} placed={placed}>
         <div className="flex min-h-0 flex-1">
           <LeftPane

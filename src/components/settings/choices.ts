@@ -4,12 +4,17 @@
  */
 import { DEFAULT_LAYOUT_SYSTEM, DEFAULT_ORDER, LAYOUT_SYSTEM_IDS, PHOTO_ORDERS } from "@/lib/layout";
 import { DEFAULT_PRESETS, type Settings } from "@/lib/storage";
+import { config } from "@/lib/config";
 import type { SettingsChoices } from "./settings-form";
 
-/** Layout systems from the registry (Pinwheel first, M58) and the orders (By file name first, M59). */
+/**
+ * Layout systems from the registry (Pinwheel first, M58), the orders (By file name first, M59) and
+ * the export size limit from `.env` (M68).
+ */
 export const SETTINGS_CHOICES: SettingsChoices = {
   layoutSystems: LAYOUT_SYSTEM_IDS,
   orders: PHOTO_ORDERS,
+  maxExportMp: config.maxExportMp,
 };
 
 /** A new project starts with the first default preset, Pinwheel and file-name order. */

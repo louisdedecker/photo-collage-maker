@@ -48,6 +48,9 @@
     },
     "dpi": "DPI",
     "exportPixels": "{width} × {height} px export",
+    "dpiRange": "DPI must be between {min} and {max}.",
+    "tooBig": "Too big to export: {width} × {height} px ({megapixels} MP). Max {max} MP.",
+    "tooBigSide": "Too big to export: {width} × {height} px. Max {max} px per side.",
     "layout": "Layout",
     "system": {
       "pinwheel": "Pinwheel",

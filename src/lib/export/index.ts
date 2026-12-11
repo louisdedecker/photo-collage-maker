@@ -6,7 +6,7 @@
 import { canvasRatio } from "@/lib/arrange";
 import { renderCollage, type CollagePiece, type PixelBox } from "@/lib/images";
 import { sourceRect, type Frame } from "@/lib/layout";
-import { exportPixels, type Size } from "@/lib/size";
+import { exportPixels, sizeProblem, type Size } from "@/lib/size";
 import type { Storage } from "@/lib/storage";
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -32,22 +32,29 @@ export function framePixels(frame: Frame, canvas: Size): PixelBox {
   };
 }
 
-export type ExportResult = { ok: true; file: string } | { ok: false; reason: "no-layout" };
+export type ExportResult = { ok: true; file: string } | { ok: false; reason: "no-layout" | "too-big" };
 
 /**
  * Exports the project's collage: every placed photo's source rectangle, cut from its original
  * (EXIF orientation applied), resized to its frame's pixels, on a canvas at the settings' pixel
  * size; JPG quality 95, sRGB, with the DPI. Saved as `exports/exported_<date>_<time>.jpg` for
- * `now`; earlier exports are kept. Returns the file name, or `no-layout` (M52).
+ * `now`; earlier exports are kept. Returns the file name, `no-layout` (M52), or `too-big` when the
+ * size or DPI breaks the limits (`maxExportMp`, none when missing; M68, M69): nothing is drawn then.
  * Throws `StorageError` `not-found` for an unknown project.
  */
-export async function exportProject(storage: Storage, project: string, now: Date = new Date()): Promise<ExportResult> {
+export async function exportProject(
+  storage: Storage,
+  project: string,
+  now: Date = new Date(),
+  options: { maxExportMp?: number } = {},
+): Promise<ExportResult> {
   const [settings, layout, photos] = await Promise.all([
     storage.readSettings(project),
     storage.readLayout(project),
     storage.readPhotos(project),
   ]);
   if (!layout) return { ok: false, reason: "no-layout" };
+  if (sizeProblem(settings, options.maxExportMp ?? Infinity)) return { ok: false, reason: "too-big" };
 
   const canvas = exportPixels(settings);
   const ratio = canvasRatio(settings);

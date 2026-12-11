@@ -16,16 +16,19 @@ import {
 } from "@/components/ui/select";
 import { useNameRuleMessage } from "@/components/use-name-rule-message";
 import type { LayoutSystemId, PhotoOrder } from "@/lib/layout";
-import { convertSize, exportPixels, UNITS, type Unit } from "@/lib/size";
+import { convertSize, DPI_MAX, DPI_MIN, exportPixels, sizeProblem, UNITS, type Unit } from "@/lib/size";
 import type { NameResult, Preset, Settings } from "@/lib/storage";
 import type { NameRule } from "@/lib/storage/names";
 import { SavePreset } from "./save-preset";
 import { usePresets } from "./use-presets";
+import { useSizeProblemMessage } from "./use-size-problem-message";
 
-/** The layout systems and orders to offer: see `SETTINGS_CHOICES` in `./choices`. */
+/** The layout systems and orders to offer, and the export size limit: see `SETTINGS_CHOICES` in `./choices`. */
 export type SettingsChoices = {
   layoutSystems: readonly LayoutSystemId[];
   orders: readonly PhotoOrder[];
+  /** `MAX_EXPORT_MP` from the server's config (M68). */
+  maxExportMp: number;
 };
 
 /**
@@ -81,6 +84,7 @@ export function SettingsForm({ mode, defaultValues, choices, presets: savedPrese
   const t = useTranslations("Settings");
   const format = useFormatter();
   const ruleMessage = useNameRuleMessage();
+  const problemMessage = useSizeProblemMessage(choices.maxExportMp);
   const id = useId();
 
   const [width, setWidth] = useState(String(defaultValues.width));
@@ -128,10 +132,13 @@ export function SettingsForm({ mode, defaultValues, choices, presets: savedPrese
     });
   }
 
-  /** "edit" mode: the size pair or DPI field left (or Enter): saved when all three are valid, else put back. */
+  /**
+   * "edit" mode: the size pair or DPI field left (or Enter): saved when all three are valid; over the
+   * limits, kept with the message and not saved (M68, M69); empty or not a number, put back.
+   */
   function commitSize() {
-    if (size.width && size.height && size.dpi) commit({ width: size.width, height: size.height, dpi: size.dpi });
-    else revert();
+    if (!values) revert();
+    else if (!problem) commit({ width: values.width, height: values.height, dpi: values.dpi });
   }
 
   const units = UNITS.map((value) => ({ value, label: t(`units.${value}`) }));
@@ -144,6 +151,8 @@ export function SettingsForm({ mode, defaultValues, choices, presets: savedPrese
       ? exportPixels({ width: size.width, height: size.height, unit, dpi: size.dpi })
       : null;
   const values = size.width && size.height && size.dpi ? { width: size.width, height: size.height, unit, dpi: size.dpi } : null;
+  // A size or DPI over the limits shows its message; it can't be saved, created or kept as a preset (M68, M69).
+  const problem = values ? sizeProblem(values, choices.maxExportMp) : null;
 
   const presets = usePresets(savedPresets, values);
   const presetItems = presets.presets.map((p) => ({ value: p.name, label: p.name }));
@@ -168,7 +177,9 @@ export function SettingsForm({ mode, defaultValues, choices, presets: savedPrese
     setHeight(String(preset.height));
     setUnit(preset.unit);
     setDpi(String(preset.dpi));
-    commit({ width: preset.width, height: preset.height, unit: preset.unit, dpi: preset.dpi });
+    if (!sizeProblem(preset, choices.maxExportMp)) {
+      commit({ width: preset.width, height: preset.height, unit: preset.unit, dpi: preset.dpi });
+    }
   }
 
   /** Switching the unit converts the size, so the export size stays the same (M7). */
@@ -177,7 +188,7 @@ export function SettingsForm({ mode, defaultValues, choices, presets: savedPrese
       const converted = convertSize({ width: size.width, height: size.height }, unit, next, size.dpi);
       setWidth(String(converted.width));
       setHeight(String(converted.height));
-      commit({ ...converted, unit: next, dpi: size.dpi });
+      if (!problem) commit({ ...converted, unit: next, dpi: size.dpi });
     }
     setUnit(next);
   }
@@ -194,7 +205,7 @@ export function SettingsForm({ mode, defaultValues, choices, presets: savedPrese
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!onCreate || !size.width || !size.height || !size.dpi) return;
+    if (!onCreate || !size.width || !size.height || !size.dpi || problem) return;
     const settings: Settings = {
       name: String(new FormData(event.currentTarget).get("name") ?? ""),
       width: size.width,
@@ -212,6 +223,8 @@ export function SettingsForm({ mode, defaultValues, choices, presets: savedPrese
 
   const nameErrorId = `${id}-name-error`;
   const pixelsId = `${id}-pixels`;
+  const problemId = `${id}-size-problem`;
+  const sizeDescribedBy = [pixels ? pixelsId : null, problem && problem.rule !== "dpi" ? problemId : null].filter(Boolean).join(" ") || undefined;
   const sizeStep = unit === "px" ? 1 : "any";
 
   return (
@@ -253,7 +266,7 @@ export function SettingsForm({ mode, defaultValues, choices, presets: savedPrese
                 </SelectItem>
               ))}
               {presetItems.length ? <SelectSeparator /> : null}
-              <SelectItem value={SAVE_PRESET} disabled={!values}>
+              <SelectItem value={SAVE_PRESET} disabled={!values || problem !== null}>
                 {t("savePresetItem")}
               </SelectItem>
               <SelectItem value={RESTORE_PRESETS} disabled={restoring}>
@@ -265,7 +278,7 @@ export function SettingsForm({ mode, defaultValues, choices, presets: savedPrese
             type="button"
             variant="ghost"
             size="icon"
-            disabled={!values}
+            disabled={!values || problem !== null}
             aria-expanded={savingPreset}
             aria-label={t("addPreset")}
             title={t("addPreset")}
@@ -291,7 +304,7 @@ export function SettingsForm({ mode, defaultValues, choices, presets: savedPrese
         {savingPreset ? (
           <SavePreset
             className="col-start-2 -mt-1"
-            values={values}
+            values={problem ? null : values}
             onSave={presets.save}
             onClose={() => setSavingPreset(false)}
           />
@@ -308,7 +321,8 @@ export function SettingsForm({ mode, defaultValues, choices, presets: savedPrese
         >
           <Input
             aria-label={t("width")}
-            aria-describedby={pixels ? pixelsId : undefined}
+            aria-describedby={sizeDescribedBy}
+            aria-invalid={problem !== null && problem.rule !== "dpi"}
             name="width"
             type="number"
             required
@@ -325,7 +339,8 @@ export function SettingsForm({ mode, defaultValues, choices, presets: savedPrese
           </span>
           <Input
             aria-label={t("height")}
-            aria-describedby={pixels ? pixelsId : undefined}
+            aria-describedby={sizeDescribedBy}
+            aria-invalid={problem !== null && problem.rule !== "dpi"}
             name="height"
             type="number"
             required
@@ -358,6 +373,11 @@ export function SettingsForm({ mode, defaultValues, choices, presets: savedPrese
             })}
           </p>
         ) : null}
+        {problem && problem.rule !== "dpi" ? (
+          <p id={problemId} role="alert" className="col-start-2 -mt-1 text-sm text-destructive">
+            {problemMessage(problem)}
+          </p>
+        ) : null}
 
         <Label htmlFor={`${id}-dpi`}>{t("dpi")}</Label>
         <Input
@@ -365,15 +385,23 @@ export function SettingsForm({ mode, defaultValues, choices, presets: savedPrese
           name="dpi"
           type="number"
           required
-          min={1}
+          min={DPI_MIN}
+          max={DPI_MAX}
           step={1}
           autoComplete="off"
           inputMode="numeric"
+          aria-invalid={problem?.rule === "dpi"}
+          aria-describedby={problem?.rule === "dpi" ? `${id}-dpi-problem` : undefined}
           value={dpi}
           onChange={(e) => setDpi(e.target.value)}
           onBlur={commitSize}
           className="w-20 font-mono"
         />
+        {problem?.rule === "dpi" ? (
+          <p id={`${id}-dpi-problem`} role="alert" className="col-start-2 -mt-1 text-sm text-destructive">
+            {problemMessage(problem)}
+          </p>
+        ) : null}
 
         <Label id={`${id}-layout`}>{t("layout")}</Label>
         <Select items={layoutSystems} value={layoutSystem} onValueChange={(next) => {
@@ -417,7 +445,7 @@ export function SettingsForm({ mode, defaultValues, choices, presets: savedPrese
           <Button type="button" variant="outline" onClick={onCancel}>
             {t("cancel")}
           </Button>
-          <Button type="submit" disabled={pending}>
+          <Button type="submit" disabled={pending || problem !== null}>
             {t("create")}
           </Button>
         </div>

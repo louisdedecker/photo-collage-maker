@@ -52,6 +52,14 @@ describe("savePreset (M10)", () => {
   });
 });
 
+describe("savePreset limits (M68, M69)", () => {
+  it("refuses a preset over the size or DPI limits and saves nothing", async () => {
+    await expect(actions.savePreset({ ...small, dpi: 600 })).rejects.toThrow(RangeError);
+    await expect(actions.savePreset({ ...small, width: 100, height: 70, unit: "cm", dpi: 300 })).rejects.toThrow(RangeError);
+    expect(await readdir(root)).toEqual([]);
+  });
+});
+
 describe("deletePreset (M11)", () => {
   it("removes the preset, default ones included, and refreshes the page", async () => {
     expect(await actions.deletePreset("Puzzle landscape")).toEqual([portrait]);

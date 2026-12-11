@@ -474,16 +474,16 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 
 ### Task 35: Export size and DPI limits
 - Spec: M68, M69, §2 Limits in configuration, §2 Protected server, §6 Limits on the server
-- 🔲 `MAX_EXPORT_MP` in `src/lib/config.ts` (default 43, the default puzzle 64 × 48 cm at 300 dpi = 42.85 MP; like `MAX_PHOTO_MB`), documented in `.env.example`
-- 🔲 Size check in `src/lib/size/` (pure, test first): from width, height, unit and DPI → ok, or which rule broke (DPI outside 72–300, a side over 65,000 px, over `MAX_EXPORT_MP`) with the export pixels and megapixels for the message
-- 🔲 Settings form (new project and Settings section): messages under the size or DPI, through next-intl (en, fr, nl): "Too big to export: 11,811 × 8,268 px (98 MP). Max 43 MP.", "DPI must be between 72 and 300."; [Create] and saving stay unavailable while one shows; a too-big preset fills the form and shows the message; the [+] preset row can't save it
-- 🔲 Server: `createProject`, `changeSettings` and the preset actions refuse a size or DPI over the limits (the storage schema stays lenient, so old projects still open)
-- 🔲 Export: `exportProject` and the export route refuse a project over the limits; in the browser [Export] is unavailable with the message as its tooltip
-- 🔲 Unit tests: limits at, just under and just over each bound; 64 × 48 cm and 48 × 64 cm at 300 dpi pass, in cm and in px (7,559 × 5,669); px and cm give the same verdict
+- ✅ `MAX_EXPORT_MP` in `src/lib/config.ts` (default 43, the default puzzle 64 × 48 cm at 300 dpi = 42.85 MP; like `MAX_PHOTO_MB`), documented in `.env.example`
+- ✅ Size check in `src/lib/size/` (pure, test first): from width, height, unit and DPI → ok, or which rule broke (DPI outside 72–300, a side over 65,000 px, over `MAX_EXPORT_MP`) with the export pixels and megapixels for the message
+- ✅ Settings form (new project and Settings section): messages under the size or DPI, through next-intl (en, fr, nl): "Too big to export: 11,811 × 8,268 px (97.7 MP). Max 43 MP.", "DPI must be between 72 and 300."; [Create] and saving stay unavailable while one shows; a too-big preset fills the form and shows the message; the [+] preset row can't save it
+- ✅ Server: `createProject`, `changeSettings` and the preset actions refuse a size or DPI over the limits (the storage schema stays lenient, so old projects still open)
+- ✅ Export: `exportProject` and the export route refuse a project over the limits; in the browser [Export] is unavailable with the message as its tooltip
+- ✅ Unit tests: limits at, just under and just over each bound; 64 × 48 cm and 48 × 64 cm at 300 dpi pass, in cm and in px (7,559 × 5,669); px and cm give the same verdict
 - **STOP**:
-  - 🔲 new collage, 64 × 48 cm, DPI 400: "DPI must be between 72 and 300." shows, [Create] is unavailable; DPI 300: it's created
-  - 🔲 in Settings, type 100 × 70 cm at 300 dpi: "Too big to export: 11,811 × 8,268 px (98 MP). Max 43 MP." shows and the saved size stays after leaving the field
-  - 🔲 edit a project's `settings.json` by hand to 600 dpi, open it: the collage shows, Settings shows the message, [Export] is unavailable
+  - ✅ (Playwright, not kept) new collage, 64 × 48 cm, DPI 400: "DPI must be between 72 and 300." shows, [Create] is unavailable; DPI 300: it's created
+  - ✅ (Playwright, not kept) in Settings, type 100 × 70 cm at 300 dpi: "Too big to export: 11,811 × 8,268 px (97.7 MP). Max 43 MP." shows and the saved size stays after leaving the field
+  - ✅ (Playwright, not kept) edit a project's `settings.json` by hand to 600 dpi, open it: the collage shows, Settings shows the message, [Export] is unavailable
 
 ### Task 36: Photo pixel limit
 - Spec: M70, §6 Photo pixel limit

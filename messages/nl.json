@@ -48,6 +48,9 @@
     },
     "dpi": "DPI",
     "exportPixels": "Export van {width} × {height} px",
+    "dpiRange": "De DPI moet tussen {min} en {max} liggen.",
+    "tooBig": "Te groot om te exporteren: {width} × {height} px ({megapixels} MP). Max {max} MP.",
+    "tooBigSide": "Te groot om te exporteren: {width} × {height} px. Max {max} px per zijde.",
     "layout": "Indeling",
     "system": {
       "pinwheel": "Pinwheel",

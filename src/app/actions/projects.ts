@@ -6,6 +6,7 @@
  */
 import { refresh } from "next/cache";
 import { storage, StorageError, type NameResult, type Settings } from "@/lib/storage";
+import { assertExportSize } from "./size-limits";
 
 function requireString(value: unknown, what: string): string {
   if (typeof value !== "string") throw new TypeError(`${what} must be a string`);
@@ -14,10 +15,12 @@ function requireString(value: unknown, what: string): string {
 
 /**
  * Creates the project folder with `settings.json` and empty `sources/`, `thumbnails/`, `exports/` (M2).
- * Returns which name rule failed, if any (M3); values that don't fit `settings.json` are rejected.
+ * Returns which name rule failed, if any (M3); values that don't fit `settings.json` or break the
+ * export size limits (M68, M69) are rejected.
  */
 export async function createProject(settings: Settings): Promise<NameResult> {
   if (typeof settings !== "object" || settings === null) throw new TypeError("settings must be an object");
+  assertExportSize(settings);
   const result = await storage.createProject({ ...settings, name: requireString(settings.name, "name") });
   if (result.ok) refresh();
   return result;

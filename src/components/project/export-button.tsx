@@ -13,9 +13,10 @@ const TOAST_MS = 10_000;
 /**
  * [Export] (M47–M52): turns into a progress bar while the server builds the JPG, then is back to
  * [Export]; a toast at the bottom right shows "Exported <file>" for ~10 s with [Download], which
- * saves the file through the browser (M50). Unavailable without a layout (M52).
+ * saves the file through the browser (M50). Unavailable without a layout (M52), or with a size or
+ * DPI over the limits: `reason` is then shown as its tooltip (M68, M69).
  */
-export function ExportButton({ disabled }: { disabled: boolean }) {
+export function ExportButton({ disabled, reason }: { disabled: boolean; reason?: string }) {
   const t = useTranslations("Project");
   const project = useProjectStore((s) => s.project);
   const exporting = useProjectStore((s) => s.exporting);
@@ -48,10 +49,13 @@ export function ExportButton({ disabled }: { disabled: boolean }) {
       </div>
     </div>
   ) : (
-    <Button size="sm" disabled={disabled} onClick={() => void run()}>
-      <ImageDownIcon aria-hidden />
-      {t("export")}
-    </Button>
+    // A disabled button gets no hover in every browser: the tooltip sits on a wrapper.
+    <span title={reason} className="inline-flex">
+      <Button size="sm" disabled={disabled} aria-description={reason} onClick={() => void run()}>
+        <ImageDownIcon aria-hidden />
+        {t("export")}
+      </Button>
+    </span>
   );
 
   return (

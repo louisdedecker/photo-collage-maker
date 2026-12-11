@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -86,6 +86,21 @@ describe("saveSettings (M13, M14, M14b, M58)", () => {
   it("a broken name rule: the rule, no refresh", async () => {
     expect(await actions.saveSettings("Trip", settings({ name: "" }))).toEqual({ status: "bad-name", rule: "required" });
     expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("refuses a size or DPI over the limits, saves nothing (M68, M69)", async () => {
+    await expect(actions.saveSettings("Trip", settings({ dpi: 400 }))).rejects.toThrow(RangeError);
+    await expect(actions.saveSettings("Trip", settings({ width: 100, height: 75 }), { rearrange: true })).rejects.toThrow(RangeError);
+    expect(await settingsFile()).toMatchObject({ width: 64, height: 48, dpi: 300 });
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("a project saved over the limits can still change its name, layout or order, not keep a too-big size change", async () => {
+    await writeFile(join(root, "Trip", "settings.json"), JSON.stringify({ ...(await settingsFile()), dpi: 600 }));
+    expect(await actions.saveSettings("Trip", settings({ dpi: 600, order: "free" }))).toMatchObject({ status: "saved" });
+    expect(await actions.saveSettings("Trip", settings({ dpi: 600, name: "Summer" }))).toMatchObject({ status: "saved", name: "Summer" });
+    await expect(actions.saveSettings("Summer", settings({ name: "Summer", dpi: 500 }))).rejects.toThrow(RangeError);
+    expect(await actions.saveSettings("Summer", settings({ name: "Summer", dpi: 300 }))).toMatchObject({ status: "saved" });
   });
 
   it("rejects input of the wrong type", async () => {
