@@ -555,8 +555,8 @@ All data lives under `/projects/`:
 
 ## 7. Open questions
 
-- 🔲 Umami's address: serve it under the app's own domain (e.g. `/stats/` through Caddy, so the security headers allow it as the site itself), or on its own subdomain (the headers must then allow that address).
-- 🔲 Umami's own Docker limits (Umami and its database also use CPU, RAM and disk on the VPS).
+- ✅ Umami's address (2026-12-11) → the Umami already running on the VPS, on its own subdomain `umami-analytics.supertoaster.be`; if the site's security headers ever restrict scripts, they must allow that address.
+- ✅ Umami's own Docker limits (2026-12-11) → none.
 - ✅ Hosted mode (2026-12-11) → `APP_MODE=hosted_single_session`: no demo code, a start page with [Start a collage], at most 20 sessions, deleted after 4 hours (`SESSION_HOURS`), [Delete now], one gone page, no project name, built-in presets only, latest export only, one legal and privacy page, Umami without the session ID (M80–M101).
 - ✅ More protection (2026-12-11) → safe file names in routes, disk-space guard, 1,500 MB per project, one import at a time (M74–M77); the optional password and sign-in attempts were dropped from this round (see [briefing_future_features.md](briefing_future_features.md), authentication).
 - ✅ Limits and protection (2026-12-11) → export max 43 MP (64 × 48 cm at 300 dpi) and 65,000 px a side, DPI 72–300, photos max 100 MP, upload cap, one export at a time, names max 100 characters, all checked on the server (M68–M73).
