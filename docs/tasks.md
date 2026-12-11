@@ -500,12 +500,12 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 
 ### Task 37: Upload cap
 - Spec: M71, M18, M18b
-- 🔲 The browser leaves out unsupported files and files over `MAX_PHOTO_MB` before uploading (limit passed from the page), and adds them to the skipped counts shown after the import, as today
-- 🔲 The import route checks `Content-Length` before reading the body: missing, or over `MAX_PHOTOS` × `MAX_PHOTO_MB` + 10 MB → 413; the left pane shows "This drop is too big. Drop fewer photos at a time." (en, fr, nl)
-- 🔲 Unit tests: the browser filter (sizes, extensions, hidden files); the route answers 413 above the cap without reading the body
-- 🔲 E2E: a drop with a file over the size limit and a photo: only the photo is uploaded, the skipped message is the same as before
+- ✅ The browser leaves out unsupported files and files over `MAX_PHOTO_MB` before uploading (limit passed from the page), and adds them to the skipped counts shown after the import, as today
+- ✅ The import route checks `Content-Length` before reading the body: missing, or over `MAX_PHOTOS` × `MAX_PHOTO_MB` + 10 MB → 413; the left pane shows "This drop is too big. Drop fewer photos at a time." (en, fr, nl)
+- ✅ Unit tests: the browser filter (sizes, extensions, hidden files); the route answers 413 above the cap without reading the body
+- ✅ E2E: a drop with a file over the size limit and a photo: only the photo is uploaded, the skipped message is the same as before
 - **STOP**:
-  - 🔲 drop a folder holding photos and a big video (> 100 MB): the import starts at once (the video isn't uploaded), the photos are imported, "1 file skipped" shows
+  - ✅ (Playwright, not kept, through the folder picker) drop a folder holding photos and a big video (> 100 MB): the import starts at once (the video isn't uploaded), the photos are imported, "1 file skipped" shows
 
 ### Task 38: One export at a time
 - Spec: M72, M50, §6 Waiting export

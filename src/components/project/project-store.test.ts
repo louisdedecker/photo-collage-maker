@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ImportResult } from "@/lib/import";
 import type { PickedFile } from "@/lib/import/drop";
+import { DropTooBig } from "@/lib/import/upload";
 import type { Layout } from "@/lib/layout";
 import type { Settings } from "@/lib/storage";
 import { createProjectStore, takeHandoff, type Rearrange, type SaveSettings, type Upload } from "./project-store";
@@ -57,6 +58,30 @@ describe("project store: import", () => {
     control.fail(new Error("network"));
     expect(await running).toBeNull();
     expect(store.getState()).toMatchObject({ importing: null, importFailed: true, lastImport: null, save: "idle" });
+  });
+
+  it("a drop the server refuses as too big is flagged apart, and clears on the next drop (M71)", async () => {
+    const control = controlledUpload();
+    const store = createProjectStore("P", { upload: control.upload });
+    const running = store.getState().importFiles(files);
+    control.fail(new DropTooBig("413"));
+    expect(await running).toBeNull();
+    expect(store.getState()).toMatchObject({ importing: null, importFailed: false, dropTooBig: true, save: "idle" });
+
+    const next = store.getState().importFiles(files);
+    expect(store.getState().dropTooBig).toBe(false);
+    control.finish({ ok: true, imported: [], duplicates: [], skipped: 0 });
+    await next;
+  });
+
+  it("passes the photo size limit to the upload, so the browser leaves out bigger files (M71)", async () => {
+    const limits: (number | undefined)[] = [];
+    const upload: Upload = async (_project, _files, options) => {
+      limits.push(options?.maxPhotoMb);
+      return { ok: true, imported: [], duplicates: [], skipped: 0 };
+    };
+    await createProjectStore("P", { upload }, { maxPhotoMb: 12 }).getState().importFiles(files);
+    expect(limits).toEqual([12]);
   });
 
   it("ignores a drop while another import runs, and an empty drop", async () => {

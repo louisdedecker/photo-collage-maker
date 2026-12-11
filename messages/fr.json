@@ -102,6 +102,7 @@
     "tooManyPixels": "{count, plural, one {# fichier ignoré} other {# fichiers ignorés}} (plus de {limit} mégapixels).",
     "limit": "{fit, plural, =0 {Plus aucune photo ne peut être ajoutée} one {Encore # photo seulement} other {Encore # photos seulement}} (limite {limit}). Ce dépôt en contient {photos}.",
     "importFailed": "L’import a échoué. Réessayez.",
+    "dropTooBig": "Ce dépôt est trop lourd. Déposez moins de photos à la fois.",
     "saving": "Enregistrement…",
     "duplicateTitle": "{name} existe déjà.",
     "duplicateDescription": "Remplacez-la par la nouvelle photo, ou ignorez la nouvelle.",

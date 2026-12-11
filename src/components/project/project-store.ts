@@ -13,7 +13,7 @@ import { createStore } from "zustand/vanilla";
 import type { ImportResult } from "@/lib/import";
 import type { PickedFile } from "@/lib/import/drop";
 import { storedName } from "@/lib/import/plan";
-import { uploadDrop } from "@/lib/import/upload";
+import { DropTooBig, uploadDrop } from "@/lib/import/upload";
 import { requestExport } from "@/lib/export/request";
 import type { Layout, LayoutSystemId } from "@/lib/layout";
 import { rearrangeProject, undoRearrangeProject, type Rearranged } from "@/app/actions/arrange";
@@ -105,6 +105,8 @@ export type ProjectState = {
   /** The answer to the last import, for its messages (skipped files, limit). */
   lastImport: ImportResult | null;
   importFailed: boolean;
+  /** The import route refused the last drop as too big to read (M71): "Drop fewer photos at a time." */
+  dropTooBig: boolean;
   save: SaveStatus;
   /** Duplicates of the last drop still to ask about, first one first (M23). */
   duplicates: Duplicate[];
@@ -281,7 +283,14 @@ const NO_UNDO = { undoLayout: null, undoSystem: null, canUndoRearrange: false } 
 
 const NO_SELECTION_STATE = { selected: NO_SELECTION.selected, selectionAnchor: NO_SELECTION.anchor };
 
-export function createProjectStore(project: string, overrides: Partial<ProjectStoreDeps> = {}) {
+/** Limits the browser applies before uploading (M71). */
+export type ProjectStoreLimits = { maxPhotoMb?: number };
+
+export function createProjectStore(
+  project: string,
+  overrides: Partial<ProjectStoreDeps> = {},
+  limits: ProjectStoreLimits = {},
+) {
   const deps = { ...DEFAULT_DEPS, ...overrides };
   return createStore<ProjectState>()((set, get) => {
     /** Adds stored photos to the offer to arrange (M29). */
@@ -293,17 +302,19 @@ export function createProjectStore(project: string, overrides: Partial<ProjectSt
     /** Sends files to the import route, with progress and the save status. */
     async function send(files: readonly PickedFile[], overwrite?: readonly string[]) {
       const before = get().save;
-      set({ importing: { done: 0, total: null }, importFailed: false, save: "saving", animateFrames: false });
+      set({ importing: { done: 0, total: null }, importFailed: false, dropTooBig: false, save: "saving", animateFrames: false });
       try {
         const result = await deps.upload(get().project, files, {
           overwrite,
+          maxPhotoMb: limits.maxPhotoMb,
           onProgress: (done, total) => set({ importing: { done, total } }),
         });
         const stored = result.ok && result.imported.length > 0;
         set({ importing: null, save: stored ? "saved" : before, ...(stored ? NO_UNDO : {}) });
         return result;
-      } catch {
-        set({ importing: null, importFailed: true, save: before });
+      } catch (error) {
+        const tooBig = error instanceof DropTooBig;
+        set({ importing: null, importFailed: !tooBig, dropTooBig: tooBig, save: before });
         return null;
       }
     }
@@ -354,6 +365,7 @@ export function createProjectStore(project: string, overrides: Partial<ProjectSt
       importing: null,
       lastImport: null,
       importFailed: false,
+      dropTooBig: false,
       save: "idle",
       duplicates: [],
       toOverwrite: [],

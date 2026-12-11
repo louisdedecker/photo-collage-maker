@@ -194,3 +194,46 @@ test("a drop over the photo limit is refused with the limit message (M24)", asyn
   await expect(page.locator("footer [role=status]")).toHaveText("");
   expect(await readdir(join(projectPath("Trip"), "sources")).catch(() => [])).toEqual([]);
 });
+
+test("a photo over the size limit isn't uploaded: only the other photo is sent, the skipped message is as before (M18b, M71)", async ({
+  page,
+}) => {
+  // Playwright doesn't show multipart bodies: record the files of each import request in the page.
+  await page.addInitScript(() => {
+    const sent: { name: string; size: number }[][] = [];
+    (window as unknown as { sentFiles: typeof sent }).sentFiles = sent;
+    const fetch = window.fetch.bind(window);
+    window.fetch = (input, init) => {
+      if (String(input).endsWith("/photos") && init?.body instanceof FormData) {
+        sent.push((init.body.getAll("files") as File[]).map((f) => ({ name: f.name, size: f.size })));
+      }
+      return fetch(input, init);
+    };
+  });
+  await openEmptyProject(page);
+  // Over the test server's 10 MB: never sent, so its bytes don't matter.
+  const big = { name: "huge.jpg", mimeType: "image/jpeg", buffer: Buffer.alloc(10_000_001, 1) };
+  const small = await photo(300, 200);
+
+  await page.getByTestId("big-files-input").setInputFiles([big, { name: "beach.jpg", mimeType: "image/jpeg", buffer: small }]);
+
+  await expect(page.getByText("1 file skipped (over 10 MB).")).toBeVisible();
+  const sent = await page.evaluate(() => (window as unknown as { sentFiles: unknown }).sentFiles);
+  expect(sent).toEqual([[{ name: "beach.jpg", size: small.length }]]);
+  await expect(page.getByText("1 file skipped (over 10 MB).")).toBeVisible();
+  await later(page);
+  await expect(page.locator("footer [role=status]")).toHaveText("Saved");
+  expect(await list("sources")).toEqual(["beach.jpg"]);
+});
+
+test("a drop the server refuses as too big shows its message (M71)", async ({ page }) => {
+  await openEmptyProject(page);
+  // A real drop over the cap (MAX_PHOTOS × MAX_PHOTO_MB + 10 MB) would be 1 GB: answer as the route does.
+  await page.route("**/api/projects/Trip/photos", (route) => route.fulfill({ status: 413, json: { error: "Request too big" } }));
+
+  await page.getByTestId("big-files-input").setInputFiles({ name: "beach.jpg", mimeType: "image/jpeg", buffer: await photo(300, 200) });
+
+  await expect(page.getByText("This drop is too big. Drop fewer photos at a time.")).toBeVisible();
+  await expect(page.getByText("The import failed. Try again.")).toBeHidden();
+  await expect(page.locator("footer [role=status]")).toHaveText("");
+});

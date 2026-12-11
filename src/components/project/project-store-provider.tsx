@@ -10,8 +10,17 @@ const ProjectStoreContext = createContext<ProjectStore | null>(null);
  * One store per open project: render it with `key={project}`. A project renamed in its Settings
  * opens at its new address with a new store, which takes over what the old one handed it.
  */
-export function ProjectStoreProvider({ project, children }: { project: string; children: ReactNode }) {
-  const [store] = useState(() => createProjectStore(project));
+export function ProjectStoreProvider({
+  project,
+  maxPhotoMb,
+  children,
+}: {
+  project: string;
+  /** Photos bigger than this, in MB, are left out in the browser before uploading (M71). */
+  maxPhotoMb: number;
+  children: ReactNode;
+}) {
+  const [store] = useState(() => createProjectStore(project, {}, { maxPhotoMb }));
   useEffect(() => clearHandoff(project), [project]);
   return <ProjectStoreContext value={store}>{children}</ProjectStoreContext>;
 }

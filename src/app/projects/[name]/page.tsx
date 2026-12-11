@@ -55,7 +55,7 @@ async function ProjectScreen({ params }: { params: PageProps<"/projects/[name]">
   const lowRes = layout ? lowResolution(layout.frames, photos, project.settings) : {};
 
   return (
-    <ProjectStoreProvider key={name} project={name}>
+    <ProjectStoreProvider key={name} project={name} maxPhotoMb={config.maxPhotoMb}>
       <TopBar
         name={name}
         size={project.settings}

@@ -5,15 +5,21 @@
  * then keep their place (M23c); new photos stay in the library until the user adds them (M29, M38).
  * Answers with a stream of `ImportEvent`s, one JSON object per line: progress (M22), then the
  * `ImportResult` (or an error). An unknown project is a 404, a bad request a 400, before any stream.
+ * A request without a `Content-Length`, or bigger than `MAX_PHOTOS` × `MAX_PHOTO_MB` + 10 MB, is a 413,
+ * before its body is read (M71).
  */
 import { placeImported } from "@/lib/arrange";
 import { config } from "@/lib/config";
 import type { Photo } from "@/lib/layout";
 import { importPhotos, type DroppedFile } from "@/lib/import";
+import { uploadCap, uploadTooBig } from "@/lib/import/filter";
 import { encodeEvent, IMPORT_EVENTS_TYPE, type ImportEvent } from "@/lib/import/events";
 import { storage, StorageError } from "@/lib/storage";
 
 export async function POST(request: Request, ctx: RouteContext<"/api/projects/[name]/photos">) {
+  if (uploadTooBig(request.headers.get("content-length"), uploadCap(config.maxPhotos, config.maxPhotoMb))) {
+    return Response.json({ error: "Request too big" }, { status: 413 });
+  }
   const { name } = await ctx.params;
   let before: Photo[];
   try {

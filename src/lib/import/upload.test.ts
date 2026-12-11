@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { encodeEvent, readEvents, type ImportEvent } from "./events";
-import { ImportFailed, uploadDrop } from "./upload";
+import { DropTooBig, ImportFailed, uploadDrop } from "./upload";
 import type { ImportResult } from "./index";
 
 const result: ImportResult = { ok: true, imported: ["a.jpg"], duplicates: [], skipped: 1 };
@@ -56,7 +56,7 @@ describe("uploadDrop", () => {
     const { fetch, calls } = fakeFetch(() => new Response(streamOf(body)));
     const progress: [number, number][] = [];
 
-    const answer = await uploadDrop("Summer 2026", [picked("trip/day 1/a.jpg"), picked("notes.txt")], {
+    const answer = await uploadDrop("Summer 2026", [picked("trip/day 1/a.jpg"), picked("b.png")], {
       fetch,
       onProgress: (done, total) => progress.push([done, total]),
     });
@@ -66,7 +66,7 @@ describe("uploadDrop", () => {
     expect(calls).toHaveLength(1);
     expect(calls[0].url).toBe("/api/projects/Summer%202026/photos");
     const files = calls[0].form.getAll("files") as File[];
-    expect(files.map((f) => f.name)).toEqual(["trip/day 1/a.jpg", "notes.txt"]);
+    expect(files.map((f) => f.name)).toEqual(["trip/day 1/a.jpg", "b.png"]);
   });
 
   it("sends the stored names to overwrite (M23)", async () => {
@@ -91,6 +91,36 @@ describe("uploadDrop", () => {
       const { fetch } = fakeFetch(response);
       await expect(uploadDrop("P", [picked("a.jpg")], { fetch })).rejects.toBeInstanceOf(ImportFailed);
     }
+  });
+
+  it("sends only the photos under the size limit, and adds the files left out to the answer (M71)", async () => {
+    const answer: ImportResult = { ok: true, imported: ["a.jpg"], duplicates: [], skipped: 0 };
+    const { fetch, calls } = fakeFetch(() => new Response(streamOf(encodeEvent({ type: "result", result: answer }))));
+    const big = { path: "big.jpg", file: new File([new Uint8Array(1_000_001)], "big.jpg") };
+
+    const result = await uploadDrop("P", [picked("a.jpg"), big, picked("notes.txt"), picked(".DS_Store")], { fetch, maxPhotoMb: 1 });
+
+    expect((calls[0].form.getAll("files") as File[]).map((f) => f.name)).toEqual(["a.jpg"]);
+    expect(result).toEqual({ ...answer, skipped: 2, tooBig: { files: 1, limitMb: 1 } });
+  });
+
+  it("sends nothing when no file of the drop can be imported (M71)", async () => {
+    const { fetch, calls } = fakeFetch(() => {
+      throw new Error("no request expected");
+    });
+    const result = await uploadDrop("P", [picked("notes.txt"), { path: "b.jpg", file: new File([new Uint8Array(20)], "b.jpg") }], {
+      fetch,
+      maxPhotoMb: 0.00001,
+    });
+    expect(calls).toHaveLength(0);
+    expect(result).toEqual({ ok: true, imported: [], duplicates: [], skipped: 1, tooBig: { files: 1, limitMb: 0.00001 } });
+  });
+
+  it("fails with DropTooBig when the route refuses the request size (413, M71)", async () => {
+    const { fetch } = fakeFetch(() => Response.json({ error: "too big" }, { status: 413 }));
+    const failure = uploadDrop("P", [picked("a.jpg")], { fetch });
+    await expect(failure).rejects.toBeInstanceOf(DropTooBig);
+    await expect(failure).rejects.toBeInstanceOf(ImportFailed);
   });
 
   it("fails when the request itself fails", async () => {

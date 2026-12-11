@@ -102,6 +102,7 @@
     "tooManyPixels": "{count, plural, one {# file skipped} other {# files skipped}} (over {limit} megapixels).",
     "limit": "{fit, plural, =0 {No more photos fit} one {Only # more photo fits} other {Only # more photos fit}} (limit {limit}). This drop has {photos}.",
     "importFailed": "The import failed. Try again.",
+    "dropTooBig": "This drop is too big. Drop fewer photos at a time.",
     "saving": "Saving…",
     "duplicateTitle": "{name} already exists.",
     "duplicateDescription": "Overwrite it with the new photo, or ignore the new one.",

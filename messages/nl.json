@@ -102,6 +102,7 @@
     "tooManyPixels": "{count, plural, one {# bestand overgeslagen} other {# bestanden overgeslagen}} (meer dan {limit} megapixels).",
     "limit": "{fit, plural, =0 {Er passen geen foto’s meer bij} one {Er past nog maar # foto bij} other {Er passen nog maar # foto’s bij}} (limiet {limit}). Deze toevoeging bevat er {photos}.",
     "importFailed": "Het importeren is mislukt. Probeer het opnieuw.",
+    "dropTooBig": "Dit is te veel in één keer. Sleep minder foto’s tegelijk.",
     "saving": "Bezig met bewaren…",
     "duplicateTitle": "{name} bestaat al.",
     "duplicateDescription": "Overschrijf hem met de nieuwe foto, of negeer de nieuwe.",
