@@ -25,8 +25,13 @@ export function ProjectStoreProvider({
   return <ProjectStoreContext value={store}>{children}</ProjectStoreContext>;
 }
 
-export function useProjectStore<T>(selector: (state: ProjectState) => T): T {
+/** The open project's store itself, to read its state after an action without re-rendering on it. */
+export function useProjectStoreApi(): ProjectStore {
   const store = useContext(ProjectStoreContext);
   if (!store) throw new Error("useProjectStore needs a ProjectStoreProvider");
-  return useStore(store, selector);
+  return store;
+}
+
+export function useProjectStore<T>(selector: (state: ProjectState) => T): T {
+  return useStore(useProjectStoreApi(), selector);
 }

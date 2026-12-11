@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useProjectStore } from "./project-store-provider";
 
-/** Import progress "Importing 12 / 40…" (M22), the messages of the last import (M18, M18b, M24, M70, M71), a failed removal (M28), swap (M36), crop (M41) or settings change (M13). */
+/** Import progress "Importing 12 / 40…" (M22), the messages of the last import (M18, M18b, M24, M70, M71, M75), a failed removal (M28), swap (M36), crop (M41) or settings change (M13). */
 export function ImportStatus() {
   const t = useTranslations("Project");
   const importing = useProjectStore((s) => s.importing);
@@ -48,7 +48,8 @@ export function ImportStatus() {
   if (swapFailed) messages.push(t("swapFailed"));
   if (cropFailed) messages.push(t("cropFailed"));
   if (settingsFailed) messages.push(t("settingsFailed"));
-  if (last && !last.ok) messages.push(t("limit", { fit: last.fit, limit: last.limit, photos: last.photos }));
+  if (last && !last.ok && last.reason === "limit") messages.push(t("limit", { fit: last.fit, limit: last.limit, photos: last.photos }));
+  if (last && !last.ok && last.reason === "disk-full") messages.push(t("diskFull"));
   if (last && last.skipped > 0) messages.push(t("skipped", { count: last.skipped }));
   if (last?.tooBig) messages.push(t("tooBig", { count: last.tooBig.files, limit: last.tooBig.limitMb }));
   if (last?.tooManyPixels) {

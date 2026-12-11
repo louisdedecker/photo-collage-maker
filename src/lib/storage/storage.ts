@@ -3,7 +3,7 @@
  * one sub-folder per project, plus the shared `presets.json`.
  */
 import { randomUUID } from "node:crypto";
-import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rename, rm, stat, statfs, writeFile } from "node:fs/promises";
 import { isAbsolute, join, relative, resolve } from "node:path";
 import type { z } from "zod";
 import type { Layout, Photo } from "@/lib/layout";
@@ -325,6 +325,13 @@ export function createStorage(root: string) {
     return dated[0]?.file ?? null;
   }
 
+  /** Free bytes on the disk holding the projects folder, for this process's user (M75). */
+  async function freeSpace(): Promise<number> {
+    await mkdir(root, { recursive: true });
+    const { bavail, bsize } = await statfs(root);
+    return bavail * bsize;
+  }
+
   /** The shared presets; `presets.json` is created with the two puzzle presets when missing (M9). */
   async function readPresets(): Promise<Preset[]> {
     const path = join(root, PRESETS_FILE);
@@ -377,6 +384,7 @@ export function createStorage(root: string) {
     saveExport,
     readExport,
     lastExport,
+    freeSpace,
     readPresets,
     writePresets,
     addPreset,

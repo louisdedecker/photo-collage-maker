@@ -3,8 +3,8 @@
  * size after EXIF orientation) and stores it through the storage layer. Server only.
  */
 import { preparePhoto, readPixelCount } from "@/lib/images";
-import type { Storage } from "@/lib/storage";
-import { BYTES_PER_MB, photoPixelLimit, planImport, storedName } from "./plan";
+import { enoughDiskSpace, type Storage } from "@/lib/storage";
+import { BYTES_PER_MB, photoPixelLimit, planImport, storedName, type PhotoKind } from "./plan";
 
 export { photoPixelLimit, storedName } from "./plan";
 
@@ -35,7 +35,26 @@ export type ImportResult =
       skipped: number;
       tooBig?: TooBig;
       tooManyPixels?: TooManyPixels;
+    }
+  /** Writing the photos would leave less free disk space than `MIN_FREE_DISK_MB`: nothing was imported (M75). */
+  | {
+      ok: false;
+      reason: "disk-full";
+      skipped: number;
+      tooBig?: TooBig;
+      tooManyPixels?: TooManyPixels;
     };
+
+/** Room counted for each photo's thumbnail (~800 px JPG) when checking the disk (M75). */
+const THUMBNAIL_BYTES = 1_000_000;
+
+/** A HEIC becomes a JPG at quality 95, bigger than the HEIC: counted as this many times its size (M75). */
+const HEIC_TO_JPG = 3;
+
+/** About how many bytes importing these photos writes: each original (a HEIC as the JPG it becomes) and its thumbnail (M75). */
+export function importWriteBytes(photos: readonly { size: number; kind: PhotoKind }[]): number {
+  return photos.reduce((sum, p) => sum + p.size * (p.kind === "heic" ? HEIC_TO_JPG : 1) + THUMBNAIL_BYTES, 0);
+}
 
 /** How many photos were over the size limit, and that limit in MB, for the message (M18b). */
 export type TooBig = { files: number; limitMb: number };
@@ -67,6 +86,9 @@ async function pixelCounts(files: readonly DroppedFile[], maxPhotoMb: number | u
  * `maxPhotoMb`: files bigger than this are skipped before they're read (M18b); none when missing.
  * `maxPhotoMp`: photos whose header declares more pixels are skipped before they're decoded, and sharp
  * refuses to open them (M70); none when missing.
+ * `minFreeDiskMb`: the drop is refused as `disk-full`, before anything is written, when the free disk
+ * space minus what its photos will write is under this; only the files to write count, not skipped
+ * files or duplicates (M75); no check when missing.
  * `onProgress(done, total)`: called with 0 before the first photo, then after each photo written or
  * found unreadable; `total` counts the photos to write, so skipped files and duplicates aren't in it (M22).
  * Throws `StorageError` `not-found` when the project doesn't exist.
@@ -79,6 +101,7 @@ export async function importPhotos(
     maxPhotos: number;
     maxPhotoMb?: number;
     maxPhotoMp?: number;
+    minFreeDiskMb?: number;
     overwrite?: readonly string[];
     onProgress?: (done: number, total: number) => void;
   },
@@ -100,6 +123,21 @@ export async function importPhotos(
     };
   }
   const maxPixels = options.maxPhotoMp === undefined ? undefined : photoPixelLimit(options.maxPhotoMp);
+  const toWrite = plan.files.flatMap((p) => (p.action === "write" ? [{ size: files[p.index].data.byteLength, kind: p.kind }] : []));
+  if (
+    options.minFreeDiskMb !== undefined &&
+    toWrite.length > 0 &&
+    !enoughDiskSpace(await storage.freeSpace(), importWriteBytes(toWrite), options.minFreeDiskMb)
+  ) {
+    const count = (action: string) => plan.files.filter((p) => p.action === action).length;
+    return {
+      ok: false,
+      reason: "disk-full",
+      skipped: count("skip"),
+      ...tooBigPart(count("too-big"), options.maxPhotoMb),
+      ...tooManyPixelsPart(count("too-many-pixels"), options.maxPhotoMp),
+    };
+  }
 
   const imported: string[] = [];
   const duplicates: { file: string; name: string }[] = [];

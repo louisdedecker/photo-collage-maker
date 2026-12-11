@@ -13,6 +13,8 @@ export type AppConfig = {
   maxPhotoMp: number;
   /** Max size of the export, in megapixels (1 MP = 1,000,000 px); a bigger size is refused (M68). */
   maxExportMp: number;
+  /** Free disk space to keep, in MB: an import or export that would leave less is refused (M75). */
+  minFreeDiskMb: number;
   /** Open the layout prototype at `/prototype` in a production build (it is always open in dev). */
   allowPrototype: boolean;
 };
@@ -24,6 +26,7 @@ const DEFAULTS: AppConfig = {
   maxPhotoMp: 100,
   // The default puzzle, 64 × 48 cm at 300 dpi = 7,559 × 5,669 px (42.85 MP), fits.
   maxExportMp: 43,
+  minFreeDiskMb: 1000,
   allowPrototype: false,
 };
 
@@ -47,6 +50,7 @@ export function readConfig(env: Record<string, string | undefined>): AppConfig {
     maxPhotoMb: positiveInteger(env.MAX_PHOTO_MB) ?? DEFAULTS.maxPhotoMb,
     maxPhotoMp: positiveInteger(env.MAX_PHOTO_MP) ?? DEFAULTS.maxPhotoMp,
     maxExportMp: positiveInteger(env.MAX_EXPORT_MP) ?? DEFAULTS.maxExportMp,
+    minFreeDiskMb: positiveInteger(env.MIN_FREE_DISK_MB) ?? DEFAULTS.minFreeDiskMb,
     allowPrototype: flag(env.ALLOW_PROTOTYPE) ?? DEFAULTS.allowPrototype,
   };
 }

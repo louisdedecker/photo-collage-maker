@@ -11,8 +11,8 @@ export type ExportEvent =
   | { type: "started" }
   /** The last event of a successful export: the file written in `exports/`. */
   | { type: "result"; file: string }
-  /** The export didn't happen: the project changed while it waited, or the drawing failed. */
-  | { type: "error"; reason: "no-layout" | "too-big" | "failed" };
+  /** The export didn't happen: the project changed while it waited, the disk filled up (M75), or the drawing failed. */
+  | { type: "error"; reason: "no-layout" | "too-big" | "disk-full" | "failed" };
 
 export const EXPORT_EVENTS_TYPE = NDJSON_TYPE;
 

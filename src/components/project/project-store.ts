@@ -14,7 +14,7 @@ import type { ImportResult } from "@/lib/import";
 import type { PickedFile } from "@/lib/import/drop";
 import { storedName } from "@/lib/import/plan";
 import { DropTooBig, uploadDrop } from "@/lib/import/upload";
-import { requestExport } from "@/lib/export/request";
+import { ExportDiskFull, requestExport } from "@/lib/export/request";
 import type { Layout, LayoutSystemId } from "@/lib/layout";
 import { rearrangeProject, undoRearrangeProject, type Rearranged } from "@/app/actions/arrange";
 import { addToCollage, cropPhoto, removeFromCollage, removePhoto, swapPhotos } from "@/app/actions/photos";
@@ -229,6 +229,8 @@ export type ProjectState = {
   /** The file this screen's last export wrote, for "Exported …" and [Download]; null while another runs. */
   exported: string | null;
   exportFailed: boolean;
+  /** The last export was refused: it would leave too little free disk space (M75). */
+  exportDiskFull: boolean;
   /**
    * [Export] (M47–M50): builds the JPG on the server; answers its file name, or null when it failed
    * or didn't start (one at a time; not while a change is still being saved, so it has every change).
@@ -400,6 +402,7 @@ export function createProjectStore(
       exportWaiting: false,
       exported: null,
       exportFailed: false,
+      exportDiskFull: false,
       ...takeHandoff(project),
 
       async importFiles(files) {
@@ -427,7 +430,12 @@ export function createProjectStore(
           toOverwrite.map((d) => d.file),
           toOverwrite.map((d) => d.name),
         );
-        if (!result?.ok) return result;
+        if (!result) return result;
+        if (!result.ok) {
+          // Refused as a whole (too little disk space, M75): its message replaces the first answer's.
+          set({ lastImport: result });
+          return result;
+        }
         const { lastImport, thumbnailVersions } = get();
         const versions = { ...thumbnailVersions };
         for (const name of result.imported) versions[name] = (versions[name] ?? 0) + 1;
@@ -656,7 +664,7 @@ export function createProjectStore(
 
       async exportCollage() {
         if (get().exporting || get().save === "saving") return null;
-        set({ exporting: true, exportWaiting: false, exported: null, exportFailed: false });
+        set({ exporting: true, exportWaiting: false, exported: null, exportFailed: false, exportDiskFull: false });
         try {
           const file = await deps.exportCollage(get().project, {
             onWaiting: () => set({ exportWaiting: get().exporting }),
@@ -664,8 +672,9 @@ export function createProjectStore(
           });
           set({ exporting: false, exportWaiting: false, exported: file });
           return file;
-        } catch {
-          set({ exporting: false, exportWaiting: false, exportFailed: true });
+        } catch (error) {
+          const diskFull = error instanceof ExportDiskFull;
+          set({ exporting: false, exportWaiting: false, exportFailed: !diskFull, exportDiskFull: diskFull });
           return null;
         }
       },

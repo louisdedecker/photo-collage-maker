@@ -5,7 +5,7 @@ import { DownloadIcon, ImageDownIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { downloadUrl } from "@/lib/export/request";
-import { useProjectStore } from "./project-store-provider";
+import { useProjectStore, useProjectStoreApi } from "./project-store-provider";
 
 /** How long the "Exported …" toast stays (M50). */
 const TOAST_MS = 10_000;
@@ -15,7 +15,8 @@ const TOAST_MS = 10_000;
  * [Export]; while another export runs on the server, the bar says "Waiting for another export…"
  * (M72). A toast at the bottom right shows "Exported <file>" for ~10 s with [Download], which
  * saves the file through the browser (M50). Unavailable without a layout (M52), or with a size or
- * DPI over the limits: `reason` is then shown as its tooltip (M68, M69).
+ * DPI over the limits: `reason` is then shown as its tooltip (M68, M69). An export refused for too
+ * little disk space says so in a toast (M75).
  */
 export function ExportButton({ disabled, reason }: { disabled: boolean; reason?: string }) {
   const t = useTranslations("Project");
@@ -24,10 +25,15 @@ export function ExportButton({ disabled, reason }: { disabled: boolean; reason?:
   const waiting = useProjectStore((s) => s.exportWaiting);
   const failed = useProjectStore((s) => s.exportFailed);
   const exportCollage = useProjectStore((s) => s.exportCollage);
+  const store = useProjectStoreApi();
 
   async function run() {
     const file = await exportCollage();
-    if (!file) return;
+    if (!file) {
+      // Refused for too little disk space (M75): said in a toast, where "Exported …" would be.
+      if (store.getState().exportDiskFull) toast.error(t("diskFull"), { duration: TOAST_MS });
+      return;
+    }
     toast(t("exported", { file }), {
       duration: TOAST_MS,
       action: (

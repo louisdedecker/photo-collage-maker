@@ -83,6 +83,7 @@
     "exported": "Exported {file}",
     "download": "Download",
     "exportFailed": "The export failed. Try again.",
+    "diskFull": "Not enough disk space. Free some space and try again.",
     "lastExport": "Last export: {file}",
     "photos": "Photos",
     "counter": "{count} / {max}",

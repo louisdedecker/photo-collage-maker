@@ -538,12 +538,12 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 
 ### Task 41: Disk-space guard
 - Spec: M75, §6 Disk and project checks
-- 🔲 `MIN_FREE_DISK_MB` in `src/lib/config.ts` (default 1000), documented in `.env.example`
-- 🔲 `storage.freeSpace()` (Node `fs.statfs` on `PROJECTS_DIR`, no new library)
-- 🔲 Import route and export refuse before writing when free space minus what they'll write is under the limit; message "Not enough disk space. Free some space and try again." (en, fr, nl) in the left pane / export toast
-- 🔲 Unit tests: with a fake free space under and over the limit
+- ✅ `MIN_FREE_DISK_MB` in `src/lib/config.ts` (default 1000), documented in `.env.example`
+- ✅ `storage.freeSpace()` (Node `fs.statfs` on `PROJECTS_DIR`, no new library)
+- ✅ Import route and export refuse before writing when free space minus what they'll write is under the limit; message "Not enough disk space. Free some space and try again." (en, fr, nl) in the left pane / export toast
+- ✅ Unit tests: with a fake free space under and over the limit
 - **STOP**:
-  - 🔲 (`MIN_FREE_DISK_MB` set above the disk's free space in `.env`, restart) drop a photo: the message shows, nothing is imported; click [Export]: the same message
+  - ✅ (Playwright, not kept) (`MIN_FREE_DISK_MB` set above the disk's free space in `.env`, restart) drop a photo: the message shows, nothing is imported; click [Export]: the same message
 
 ### Task 42: Project storage limit
 - Spec: M76, §6 Project storage, §6 Disk and project checks

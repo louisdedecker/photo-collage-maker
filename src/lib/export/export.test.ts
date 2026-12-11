@@ -4,7 +4,7 @@ import { join } from "node:path";
 import sharp from "sharp";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createStorage, type Settings, type Storage } from "@/lib/storage";
-import { exportFileName, exportProblem, exportProject, framePixels } from "./index";
+import { exportFileName, exportProblem, exportProject, exportWriteBytes, framePixels } from "./index";
 
 describe("exportFileName (M49)", () => {
   it("is exported_YYYY-MM-DD_HH-mm.jpg in local time, zero-padded", () => {
@@ -130,5 +130,37 @@ describe("exportProject (M47–M49)", () => {
     expect(await exportProblem(storage, "A", { maxExportMp: 43 })).toBe("too-big");
     await expect(exportProblem(storage, "Nope")).rejects.toMatchObject({ kind: "not-found" });
     expect(await readdir(join(root, "A", "exports"))).toEqual([]);
+  });
+
+  describe("disk-space guard (M75)", () => {
+    const MB = 1_000_000;
+    const withFree = (free: number): Storage => ({ ...storage, freeSpace: async () => free });
+    const small = { width: 100, height: 50, unit: "px" } as const;
+
+    it("refuses when free space minus the export is under the limit: nothing written", async () => {
+      await twoPhotos(small);
+      const free = 1000 * MB + exportWriteBytes({ width: 100, height: 50 }) - 1;
+      expect(await exportProblem(withFree(free), "A", { minFreeDiskMb: 1000 })).toBe("disk-full");
+      expect(await exportProject(withFree(free), "A", NOW, { minFreeDiskMb: 1000 })).toEqual({ ok: false, reason: "disk-full" });
+      expect(await readdir(join(root, "A", "exports"))).toEqual([]);
+    });
+
+    it("exports when enough space is left after the file is written", async () => {
+      await twoPhotos(small);
+      const free = 1000 * MB + exportWriteBytes({ width: 100, height: 50 });
+      expect(await exportProblem(withFree(free), "A", { minFreeDiskMb: 1000 })).toBeNull();
+      expect(await exportProject(withFree(free), "A", NOW, { minFreeDiskMb: 1000 })).toMatchObject({ ok: true });
+    });
+
+    it("no layout or too big comes first: the disk isn't the reason then", async () => {
+      await storage.createProject(settings());
+      expect(await exportProblem(withFree(0), "A", { minFreeDiskMb: 1000 })).toBe("no-layout");
+    });
+  });
+});
+
+describe("exportWriteBytes (M75)", () => {
+  it("counts one byte per canvas pixel: more than a quality-95 JPG of photos takes", () => {
+    expect(exportWriteBytes({ width: 7559, height: 5669 })).toBe(7559 * 5669);
   });
 });

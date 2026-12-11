@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { encodeExportEvent, type ExportEvent } from "./events";
-import { downloadUrl, ExportFailed, requestExport } from "./request";
+import { downloadUrl, ExportDiskFull, ExportFailed, requestExport } from "./request";
 
 /** The export route's streamed answer, in small chunks. */
 function streamed(...events: ExportEvent[]): Response {
@@ -40,6 +40,15 @@ describe("export from the browser (M50)", () => {
     await expect(requestExport("P", { fetch: error })).rejects.toBeInstanceOf(ExportFailed);
     const cut = (async () => streamed({ type: "waiting" })) as typeof globalThis.fetch;
     await expect(requestExport("P", { fetch: cut })).rejects.toBeInstanceOf(ExportFailed);
+  });
+
+  it("too little disk space, before or after the wait, is an ExportDiskFull (M75)", async () => {
+    const refused = (async () => Response.json({ error: "Not enough disk space" }, { status: 507 })) as typeof globalThis.fetch;
+    await expect(requestExport("P", { fetch: refused })).rejects.toBeInstanceOf(ExportDiskFull);
+    const later = (async () => streamed({ type: "started" }, { type: "error", reason: "disk-full" })) as typeof globalThis.fetch;
+    await expect(requestExport("P", { fetch: later })).rejects.toBeInstanceOf(ExportDiskFull);
+    const other = (async () => streamed({ type: "error", reason: "failed" })) as typeof globalThis.fetch;
+    await expect(requestExport("P", { fetch: other })).rejects.not.toBeInstanceOf(ExportDiskFull);
   });
 
   it("passes on the wait: onWaiting when another export runs, onStarted when this one is drawn (M72)", async () => {

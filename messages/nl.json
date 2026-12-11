@@ -83,6 +83,7 @@
     "exported": "{file} geëxporteerd",
     "download": "Downloaden",
     "exportFailed": "Het exporteren is mislukt. Probeer het opnieuw.",
+    "diskFull": "Niet genoeg schijfruimte. Maak wat ruimte vrij en probeer het opnieuw.",
     "lastExport": "Laatste export: {file}",
     "photos": "Foto’s",
     "counter": "{count} / {max}",

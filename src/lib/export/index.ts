@@ -8,7 +8,7 @@ import { renderCollage, type CollagePiece, type PixelBox } from "@/lib/images";
 import { photoPixelLimit } from "@/lib/import";
 import { sourceRect, type Frame, type Layout } from "@/lib/layout";
 import { exportPixels, sizeProblem, type Size } from "@/lib/size";
-import type { Settings, Storage } from "@/lib/storage";
+import { enoughDiskSpace, type Settings, type Storage } from "@/lib/storage";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -33,26 +33,45 @@ export function framePixels(frame: Frame, canvas: Size): PixelBox {
   };
 }
 
-export type ExportProblem = "no-layout" | "too-big";
+export type ExportProblem = "no-layout" | "too-big" | "disk-full";
 
 export type ExportResult = { ok: true; file: string } | { ok: false; reason: ExportProblem };
 
-type Limits = { maxExportMp?: number; maxPhotoMp?: number };
+type Limits = { maxExportMp?: number; maxPhotoMp?: number; minFreeDiskMb?: number };
 
-function problemOf(settings: Settings, layout: Layout | null, limits: Limits): ExportProblem | null {
+/** Counted per canvas pixel when checking the disk (M75): a quality-95 JPG of photos takes less. */
+const EXPORT_BYTES_PER_PIXEL = 1;
+
+/** About how many bytes the export of a canvas this size writes, at most (M75). */
+export function exportWriteBytes(canvas: Size): number {
+  return canvas.width * canvas.height * EXPORT_BYTES_PER_PIXEL;
+}
+
+/**
+ * No layout (M52), size or DPI over the limits (M68, M69), or too little disk space left after the
+ * file is written (`minFreeDiskMb`, M75; the disk is read only when the rest is fine).
+ */
+async function problemOf(storage: Storage, settings: Settings, layout: Layout | null, limits: Limits): Promise<ExportProblem | null> {
   if (!layout) return "no-layout";
   if (sizeProblem(settings, limits.maxExportMp ?? Infinity)) return "too-big";
+  if (
+    limits.minFreeDiskMb !== undefined &&
+    !enoughDiskSpace(await storage.freeSpace(), exportWriteBytes(exportPixels(settings)), limits.minFreeDiskMb)
+  ) {
+    return "disk-full";
+  }
   return null;
 }
 
 /**
- * Why the project can't be exported now (no layout M52, size or DPI over the limits M68, M69), or
+ * Why the project can't be exported now (no layout M52, size or DPI over the limits M68, M69, too
+ * little disk space M75), or
  * null: checked before an export waits its turn (M72), so the answer comes at once. Writes nothing.
  * Throws `StorageError` `not-found` for an unknown project.
  */
 export async function exportProblem(storage: Storage, project: string, limits: Limits = {}): Promise<ExportProblem | null> {
   const [settings, layout] = await Promise.all([storage.readSettings(project), storage.readLayout(project)]);
-  return problemOf(settings, layout, limits);
+  return problemOf(storage, settings, layout, limits);
 }
 
 /**
@@ -60,7 +79,9 @@ export async function exportProblem(storage: Storage, project: string, limits: L
  * (EXIF orientation applied), resized to its frame's pixels, on a canvas at the settings' pixel
  * size; JPG quality 95, sRGB, with the DPI. Saved as `exports/exported_<date>_<time>.jpg` for
  * `now`; earlier exports are kept. Returns the file name, `no-layout` (M52), or `too-big` when the
- * size or DPI breaks the limits (`maxExportMp`, none when missing; M68, M69): nothing is drawn then.
+ * size or DPI breaks the limits (`maxExportMp`, none when missing; M68, M69), or `disk-full` when the
+ * file would leave less free disk space than `minFreeDiskMb` (none when missing; M75): nothing is
+ * drawn then.
  * `maxPhotoMp`: sharp refuses to open an original with more pixels and this throws (M70, a second
  * guard: the import already skipped such photos); sharp's own default when missing.
  * Throws `StorageError` `not-found` for an unknown project.
@@ -76,7 +97,7 @@ export async function exportProject(
     storage.readLayout(project),
     storage.readPhotos(project),
   ]);
-  const problem = problemOf(settings, layout, options);
+  const problem = await problemOf(storage, settings, layout, options);
   if (problem || !layout) return { ok: false, reason: problem ?? "no-layout" };
 
   const canvas = exportPixels(settings);

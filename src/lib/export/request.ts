@@ -8,6 +8,9 @@ import { readExportEvents } from "./events";
 /** The export couldn't be made: network error, no layout, unknown project, or an error on the server. */
 export class ExportFailed extends Error {}
 
+/** The server refused the export: the file would leave too little free disk space (507, M75). */
+export class ExportDiskFull extends ExportFailed {}
+
 const projectUrl = (project: string) => `/api/projects/${encodeURIComponent(project)}`;
 
 export type RequestExportOptions = {
@@ -27,6 +30,7 @@ export async function requestExport(project: string, options: RequestExportOptio
   } catch (error) {
     throw new ExportFailed("The export request failed", { cause: error });
   }
+  if (response.status === 507) throw new ExportDiskFull("Not enough disk space");
   if (!response.ok) throw new ExportFailed(`The export answered ${response.status}`);
   if (!response.body) throw new ExportFailed("The export answered nothing");
   try {
@@ -34,6 +38,7 @@ export async function requestExport(project: string, options: RequestExportOptio
       if (event.type === "waiting") options.onWaiting?.();
       else if (event.type === "started") options.onStarted?.();
       else if (event.type === "result" && typeof event.file === "string") return event.file;
+      else if (event.type === "error" && event.reason === "disk-full") throw new ExportDiskFull("Not enough disk space");
       else if (event.type === "error") throw new ExportFailed(`The export failed: ${event.reason}`);
     }
   } catch (error) {

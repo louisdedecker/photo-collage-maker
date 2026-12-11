@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ExportDiskFull } from "@/lib/export/request";
 import type { ImportResult } from "@/lib/import";
 import type { PickedFile } from "@/lib/import/drop";
 import { DropTooBig } from "@/lib/import/upload";
@@ -157,6 +158,16 @@ describe("project store: duplicates (M23)", () => {
       tooBig: { files: 2, limitMb: 10 },
       tooManyPixels: { files: 1, limitMp: 100 },
     });
+  });
+
+  it("an overwrite refused for too little disk space shows that message (M75)", async () => {
+    const { upload } = scriptedUpload([firstAnswer, { ok: false, reason: "disk-full", skipped: 0 }]);
+    const store = createProjectStore("P", { upload });
+    await store.getState().importFiles(drop);
+    await store.getState().answerDuplicate("overwrite");
+    await store.getState().answerDuplicate("ignore");
+    expect(store.getState().lastImport).toMatchObject({ ok: false, reason: "disk-full" });
+    expect(store.getState().thumbnailVersions).toEqual({});
   });
 
   it("ignoring every duplicate sends nothing more", async () => {
@@ -745,6 +756,21 @@ describe("project store: export (M50, M51)", () => {
     fail(new Error("network"));
     expect(await running).toBeNull();
     expect(store.getState()).toMatchObject({ exporting: false, exported: null, exportFailed: true });
+  });
+
+  it("too little disk space is flagged apart from a failed export, and cleared by the next one (M75)", async () => {
+    let calls = 0;
+    const store = createProjectStore("P", {
+      exportCollage: async () => {
+        if (++calls === 1) throw new ExportDiskFull("Not enough disk space");
+        return "a.jpg";
+      },
+    });
+    expect(store.getState().exportDiskFull).toBe(false);
+    expect(await store.getState().exportCollage()).toBeNull();
+    expect(store.getState()).toMatchObject({ exporting: false, exportFailed: false, exportDiskFull: true });
+    await store.getState().exportCollage();
+    expect(store.getState()).toMatchObject({ exportFailed: false, exportDiskFull: false, exported: "a.jpg" });
   });
 
   it("waiting for another export, then exporting as usual (M72)", async () => {

@@ -4,7 +4,8 @@
  * server, across all projects: the answer is a stream of `ExportEvent`s, one JSON object per line:
  * `waiting` (only when another export runs), `started`, then `result` with the file name written
  * (or `error`). Before any stream: 404 for an unknown project, 409 when the project has no layout
- * (M52), 422 when its size or DPI breaks the limits (M68, M69).
+ * (M52), 422 when its size or DPI breaks the limits (M68, M69), 507 when the file would leave less
+ * free disk space than `MIN_FREE_DISK_MB` (M75; checked again when its turn comes).
  * Leaving the page cancels nothing: the export still runs and lands in `exports/` (§6 Waiting export).
  */
 import { config } from "@/lib/config";
@@ -16,9 +17,10 @@ import { storage, StorageError } from "@/lib/storage";
 
 export async function POST(_request: Request, ctx: RouteContext<"/api/projects/[name]/export">) {
   const { name } = await ctx.params;
-  const limits = { maxExportMp: config.maxExportMp, maxPhotoMp: config.maxPhotoMp };
+  const limits = { maxExportMp: config.maxExportMp, maxPhotoMp: config.maxPhotoMp, minFreeDiskMb: config.minFreeDiskMb };
   try {
     const problem = await exportProblem(storage, name, limits);
+    if (problem === "disk-full") return Response.json({ error: "Not enough disk space" }, { status: 507 });
     if (problem === "too-big") return Response.json({ error: "The export size breaks the limits" }, { status: 422 });
     if (problem) return Response.json({ error: "The project has no layout" }, { status: 409 });
   } catch (error) {

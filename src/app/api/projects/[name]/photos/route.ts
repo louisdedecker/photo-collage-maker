@@ -6,7 +6,8 @@
  * Answers with a stream of `ImportEvent`s, one JSON object per line: progress (M22), then the
  * `ImportResult` (or an error). An unknown project is a 404, a bad request a 400, before any stream.
  * A request without a `Content-Length`, or bigger than `MAX_PHOTOS` × `MAX_PHOTO_MB` + 10 MB, is a 413,
- * before its body is read (M71).
+ * before its body is read (M71). A drop that would leave less free disk space than `MIN_FREE_DISK_MB`
+ * is answered `disk-full` and nothing is written (M75).
  */
 import { placeImported } from "@/lib/arrange";
 import { config } from "@/lib/config";
@@ -53,6 +54,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/projects/[n
           maxPhotos: config.maxPhotos,
           maxPhotoMb: config.maxPhotoMb,
           maxPhotoMp: config.maxPhotoMp,
+          minFreeDiskMb: config.minFreeDiskMb,
           overwrite,
           onProgress: (done, total) => send({ type: "progress", done, total }),
         });

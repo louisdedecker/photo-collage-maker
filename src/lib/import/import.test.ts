@@ -5,7 +5,7 @@ import { crc32 } from "node:zlib";
 import sharp from "sharp";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createStorage, type Settings, type Storage } from "@/lib/storage";
-import { importPhotos, type DroppedFile } from "./index";
+import { importPhotos, importWriteBytes, type DroppedFile } from "./index";
 
 let root: string;
 let storage: Storage;
@@ -343,5 +343,57 @@ describe("importPhotos", () => {
     const steps: number[] = [];
     await importPhotos(storage, project, [file("IMG_1.jpg", fixtures.webp)], { maxPhotos: 0, onProgress: (done) => steps.push(done) });
     expect(steps).toEqual([]);
+  });
+
+  describe("disk-space guard (M75)", () => {
+    const MB = 1_000_000;
+    /** The test storage, with the disk's free space faked. */
+    const withFree = (free: number): Storage => ({ ...storage, freeSpace: async () => free });
+    const guarded = (free: number, files: DroppedFile[], overwrite?: string[]) =>
+      importPhotos(withFree(free), project, files, { maxPhotos: 100, minFreeDiskMb: 1000, overwrite });
+
+    it("refuses the drop when free space minus what it writes is under the limit: nothing written", async () => {
+      const steps: number[] = [];
+      const result = await importPhotos(withFree(1000 * MB), project, [file("IMG_1.jpg", fixtures.webp), file("a.txt", fixtures.txt)], {
+        maxPhotos: 100,
+        minFreeDiskMb: 1000,
+        onProgress: (done) => steps.push(done),
+      });
+      expect(result).toEqual({ ok: false, reason: "disk-full", skipped: 1 });
+      expect(await listFolder("sources")).toEqual([]);
+      expect(await storage.readPhotos(project)).toEqual([]);
+      expect(steps).toEqual([]);
+    });
+
+    it("imports when enough space is left after the photos are written", async () => {
+      const result = await guarded(2000 * MB, [file("IMG_1.jpg", fixtures.webp)]);
+      expect(result).toMatchObject({ ok: true, imported: ["IMG_1.jpg"] });
+    });
+
+    it("counts only the files it will write: skipped files and duplicates are left out (§6 Disk and project checks)", async () => {
+      await run([file("IMG_1.jpg", fixtures.png)]);
+      const free = 1000 * MB + importWriteBytes([{ size: fixtures.webp.byteLength, kind: "webp" }]);
+      const result = await guarded(free, [file("IMG_1.jpg", fixtures.png), file("IMG_2.jpg", fixtures.webp), file("a.txt", fixtures.txt)]);
+      expect(result).toMatchObject({ ok: true, imported: ["IMG_2.jpg"], duplicates: [{ name: "IMG_1.jpg" }], skipped: 1 });
+    });
+
+    it("checks an overwrite too", async () => {
+      await run([file("IMG_1.jpg", fixtures.webp)]);
+      const result = await guarded(1000 * MB, [file("IMG_1.jpg", fixtures.png)], ["IMG_1.jpg"]);
+      expect(result).toMatchObject({ ok: false, reason: "disk-full" });
+    });
+
+    it("doesn't check the disk for a drop with nothing to write", async () => {
+      const result = await guarded(0, [file("a.txt", fixtures.txt)]);
+      expect(result).toEqual({ ok: true, imported: [], duplicates: [], skipped: 1 });
+    });
+  });
+});
+
+describe("importWriteBytes (M75)", () => {
+  it("counts each photo's bytes plus room for its thumbnail; a HEIC as three times its size, for the JPG it becomes", () => {
+    expect(importWriteBytes([])).toBe(0);
+    expect(importWriteBytes([{ size: 4_000_000, kind: "jpeg" }])).toBe(4_000_000 + 1_000_000);
+    expect(importWriteBytes([{ size: 2_000_000, kind: "heic" }, { size: 1_000_000, kind: "png" }])).toBe(6_000_000 + 1_000_000 + 2_000_000);
   });
 });

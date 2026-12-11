@@ -530,3 +530,13 @@ describe("safe file names (M74)", () => {
     expect((await readdir(join(root, "A"))).sort()).toEqual(["exports", "layout.json", "settings.json", "sources", "thumbnails"]);
   });
 });
+
+describe("free space (M75)", () => {
+  it("answers the free bytes on the disk holding the projects folder, creating the folder when missing", async () => {
+    const nested = createStorage(join(root, "not-yet"));
+    const free = await nested.freeSpace();
+    expect(Number.isFinite(free)).toBe(true);
+    expect(free).toBeGreaterThan(0);
+    expect((await stat(join(root, "not-yet"))).isDirectory()).toBe(true);
+  });
+});
