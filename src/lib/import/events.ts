@@ -6,6 +6,10 @@ import { encodeLine, NDJSON_TYPE, readLines } from "@/lib/ndjson";
 import type { ImportResult } from "./index";
 
 export type ImportEvent =
+  /** Another import runs on the server: this one waits its turn (M77). Sent only when it has to wait. */
+  | { type: "waiting" }
+  /** This import's turn came: its photos are being prepared now. */
+  | { type: "started" }
   /** `done` of `total` photos written; skipped files and duplicates aren't counted. */
   | { type: "progress"; done: number; total: number }
   /** The last event of a successful import. */

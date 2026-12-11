@@ -100,6 +100,7 @@
     "bigDropZone": "Déposez des photos ou un dossier ici",
     "choosePhotos": "ou cliquez pour choisir des photos",
     "chooseFolder": "Choisir un dossier",
+    "importWaiting": "En attente d’un autre import…",
     "importingStart": "Import en cours…",
     "importing": "Import {done} / {total}…",
     "importProgress": "Progression de l’import",

@@ -1,7 +1,7 @@
 /**
  * Browser side of the import (spec M15–M24, M71): leaves out the files that can't be imported, sends
  * the rest of the drop as one request to the import route (the photo limit is checked per request,
- * M24) and follows its progress.
+ * M24) and follows its progress, after waiting for another import when the server runs one (M77).
  */
 import { readEvents } from "./events";
 import { filterDrop, withBrowserSkips } from "./filter";
@@ -19,6 +19,10 @@ export async function uploadDrop(
   files: readonly PickedFile[],
   options: {
     onProgress?: (done: number, total: number) => void;
+    /** Another import runs on the server: this one waits its turn (M77). */
+    onWaiting?: () => void;
+    /** This import's turn came. */
+    onStarted?: () => void;
     /** Stored names the user chose to replace (M23). */
     overwrite?: readonly string[];
     /**
@@ -49,7 +53,9 @@ export async function uploadDrop(
   if (!response.ok || !response.body) throw new ImportFailed(`The import answered ${response.status}`);
 
   for await (const event of readEvents(response.body)) {
-    if (event.type === "progress") options.onProgress?.(event.done, event.total);
+    if (event.type === "waiting") options.onWaiting?.();
+    else if (event.type === "started") options.onStarted?.();
+    else if (event.type === "progress") options.onProgress?.(event.done, event.total);
     else if (event.type === "error") throw new ImportFailed(event.message);
     else return withLeftOut(event.result);
   }

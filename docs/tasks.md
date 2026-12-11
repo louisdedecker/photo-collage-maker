@@ -560,8 +560,8 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 
 ### Task 43: One import at a time
 - Spec: M77, M22, §6 Queues
-- 🔲 Reuse Task 38's queue (one slot for imports, separate from exports) around the import's prepare-and-save loop
-- 🔲 The import route streams a "waiting" step; the left pane shows "Waiting for another import…" (en, fr, nl), then the usual progress
-- 🔲 Unit tests: two imports run one after the other; a failed import frees the slot; an import and an export run side by side
+- ✅ Reuse Task 38's queue (one slot for imports, separate from exports) around the import's prepare-and-save loop
+- ✅ The import route streams a "waiting" step; the left pane shows "Waiting for another import…" (en, fr, nl), then the usual progress
+- ✅ Unit tests: two imports run one after the other; a failed import frees the slot; an import and an export run side by side
 - **STOP**:
-  - 🔲 in two tabs on two projects, drop 40 photos in each at once: the second shows "Waiting for another import…", then imports
+  - ✅ (Playwright, not kept, through the file picker) in two tabs on two projects, drop 40 photos in each at once: the second shows "Waiting for another import…", then imports

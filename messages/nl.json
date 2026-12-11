@@ -100,6 +100,7 @@
     "bigDropZone": "Sleep foto’s of een map hierheen",
     "choosePhotos": "of klik om foto’s te kiezen",
     "chooseFolder": "Kies een map",
+    "importWaiting": "Wachten op een andere import…",
     "importingStart": "Bezig met importeren…",
     "importing": "Importeren {done} / {total}…",
     "importProgress": "Voortgang van het importeren",

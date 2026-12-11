@@ -15,17 +15,36 @@ function controlledUpload() {
   let finish!: (result: ImportResult) => void;
   let fail!: (error: Error) => void;
   let progress!: (done: number, total: number) => void;
+  let waiting!: () => void;
+  let started!: () => void;
   const upload: Upload = (_project, _files, options) => {
     progress = options!.onProgress!;
+    waiting = options!.onWaiting!;
+    started = options!.onStarted!;
     return new Promise((resolve, reject) => {
       finish = resolve;
       fail = reject;
     });
   };
-  return { upload, finish: (r: ImportResult) => finish(r), fail: (e: Error) => fail(e), progress: (d: number, t: number) => progress(d, t) };
+  return { upload, finish: (r: ImportResult) => finish(r), fail: (e: Error) => fail(e), progress: (d: number, t: number) => progress(d, t), waiting: () => waiting(), started: () => started() };
 }
 
 describe("project store: import", () => {
+  it("shows waiting for another import, then the usual progress once it starts (M77)", async () => {
+    const control = controlledUpload();
+    const store = createProjectStore("P", { upload: control.upload });
+    const running = store.getState().importFiles(files);
+    control.waiting();
+    expect(store.getState().importing).toEqual({ done: 0, total: null, waiting: true });
+    control.started();
+    expect(store.getState().importing).toEqual({ done: 0, total: null });
+    control.progress(1, 1);
+    expect(store.getState().importing).toEqual({ done: 1, total: 1 });
+    control.finish({ ok: true, imported: ["a.jpg"], duplicates: [], skipped: 0 });
+    await running;
+    expect(store.getState().importing).toBeNull();
+  });
+
   it("follows the progress, then keeps the answer and shows Saved (M22, M46)", async () => {
     const control = controlledUpload();
     const store = createProjectStore("P", { upload: control.upload });

@@ -3,8 +3,9 @@
  * `files` (one entry per dropped file; its file name may hold folders) and `overwrite`
  * (one entry per stored name the user chose to replace, M23). Overwritten photos in the collage
  * then keep their place (M23c); new photos stay in the library until the user adds them (M29, M38).
- * Answers with a stream of `ImportEvent`s, one JSON object per line: progress (M22), then the
- * `ImportResult` (or an error). An unknown project is a 404, a bad request a 400, before any stream.
+ * Answers with a stream of `ImportEvent`s, one JSON object per line: `waiting` (only when another
+ * import runs: one import is prepared at a time on the server, across all projects, M77), `started`,
+ * progress (M22), then the `ImportResult` (or an error). An unknown project is a 404, a bad request a 400, before any stream.
  * A request without a `Content-Length`, or bigger than `MAX_PHOTOS` × `MAX_PHOTO_MB` + 10 MB, is a 413,
  * before its body is read (M71). A drop that would leave less free disk space than `MIN_FREE_DISK_MB`
  * is answered `disk-full`, one that would take the project over `MAX_PROJECT_MB` `project-full`; nothing
@@ -16,6 +17,8 @@ import type { Photo } from "@/lib/layout";
 import { importPhotos, type DroppedFile } from "@/lib/import";
 import { uploadCap, uploadTooBig } from "@/lib/import/filter";
 import { encodeEvent, IMPORT_EVENTS_TYPE, type ImportEvent } from "@/lib/import/events";
+import { importInTurn } from "@/lib/import/queued";
+import { sharedSlot } from "@/lib/queue";
 import { storage, StorageError } from "@/lib/storage";
 
 export async function POST(request: Request, ctx: RouteContext<"/api/projects/[name]/photos">) {
@@ -23,9 +26,8 @@ export async function POST(request: Request, ctx: RouteContext<"/api/projects/[n
     return Response.json({ error: "Request too big" }, { status: 413 });
   }
   const { name } = await ctx.params;
-  let before: Photo[];
   try {
-    before = await storage.readPhotos(name);
+    await storage.readPhotos(name);
   } catch (error) {
     if (error instanceof StorageError && error.kind === "not-found") {
       return Response.json({ error: error.message }, { status: 404 });
@@ -49,8 +51,17 @@ export async function POST(request: Request, ctx: RouteContext<"/api/projects/[n
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
-      const send = (event: ImportEvent) => controller.enqueue(encoder.encode(encodeEvent(event)));
-      try {
+      const send = (event: ImportEvent) => {
+        try {
+          controller.enqueue(encoder.encode(encodeEvent(event)));
+        } catch {
+          // The browser left: the import still runs to the end.
+        }
+      };
+      // The limits and the photos already there are read when its turn comes: another import may have
+      // changed the project while this one waited.
+      await importInTurn(sharedSlot("import"), async () => {
+        const before: Photo[] = await storage.readPhotos(name);
         const result = await importPhotos(storage, name, files, {
           maxPhotos: config.maxPhotos,
           maxPhotoMb: config.maxPhotoMb,
@@ -63,12 +74,13 @@ export async function POST(request: Request, ctx: RouteContext<"/api/projects/[n
         if (result.ok && result.imported.length > 0) {
           await placeImported(storage, name, before, result.imported, Math.floor(Math.random() * 2 ** 31));
         }
-        send({ type: "result", result });
-      } catch (error) {
-        console.error("Import failed", error);
-        send({ type: "error", message: error instanceof Error ? error.message : "Import failed" });
+        return result;
+      }, send);
+      try {
+        controller.close();
+      } catch {
+        // The browser left: nothing to close.
       }
-      controller.close();
     },
   });
   return new Response(stream, { headers: { "Content-Type": IMPORT_EVENTS_TYPE, "Cache-Control": "no-store" } });

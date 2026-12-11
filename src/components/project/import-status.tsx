@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useProjectStore } from "./project-store-provider";
 
-/** Import progress "Importing 12 / 40…" (M22), the messages of the last import (M18, M18b, M24, M70, M71, M75, M76), a failed removal (M28), swap (M36), crop (M41) or settings change (M13). */
+/** Import progress "Importing 12 / 40…" (M22), after "Waiting for another import…" (M77), the messages of the last import (M18, M18b, M24, M70, M71, M75, M76), a failed removal (M28), swap (M36), crop (M41) or settings change (M13). */
 export function ImportStatus() {
   const t = useTranslations("Project");
   const importing = useProjectStore((s) => s.importing);
@@ -16,9 +16,9 @@ export function ImportStatus() {
   const settingsFailed = useProjectStore((s) => s.settingsFailed);
 
   if (importing) {
-    const { done, total } = importing;
+    const { done, total, waiting } = importing;
     const percent = total ? Math.round((done / total) * 100) : 0;
-    const label = total === null ? t("importingStart") : t("importing", { done, total });
+    const label = waiting ? t("importWaiting") : total === null ? t("importingStart") : t("importing", { done, total });
     return (
       <div className="flex flex-col gap-1.5 text-xs">
         <span aria-live="polite" className="tabular-nums">

@@ -69,6 +69,24 @@ describe("uploadDrop", () => {
     expect(files.map((f) => f.name)).toEqual(["trip/day 1/a.jpg", "b.png"]);
   });
 
+  it("passes on waiting for another import, then its start, before the progress (M77)", async () => {
+    const body = [
+      encodeEvent({ type: "waiting" }),
+      encodeEvent({ type: "started" }),
+      encodeEvent({ type: "progress", done: 0, total: 1 }),
+      encodeEvent({ type: "result", result }),
+    ].join("");
+    const { fetch } = fakeFetch(() => new Response(streamOf(body)));
+    const log: string[] = [];
+    await uploadDrop("P", [picked("a.jpg")], {
+      fetch,
+      onWaiting: () => log.push("waiting"),
+      onStarted: () => log.push("started"),
+      onProgress: (done, total) => log.push(`${done}/${total}`),
+    });
+    expect(log).toEqual(["waiting", "started", "0/1"]);
+  });
+
   it("sends the stored names to overwrite (M23)", async () => {
     const { fetch, calls } = fakeFetch(() => new Response(streamOf(encodeEvent({ type: "result", result }))));
     await uploadDrop("P", [picked("a.jpg"), picked("IMG_1.heic")], { fetch, overwrite: ["a.jpg", "IMG_1.jpg"] });

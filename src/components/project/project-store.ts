@@ -89,7 +89,8 @@ export type ProjectStoreDeps = {
 };
 
 /** `total` is null until the server has planned the drop. */
-export type ImportProgress = { done: number; total: number | null };
+/** `waiting`: another import runs on the server, this one waits its turn (M77). */
+export type ImportProgress = { done: number; total: number | null; waiting?: true };
 
 export type SaveStatus = "idle" | "saving" | "saved";
 
@@ -314,6 +315,8 @@ export function createProjectStore(
         const result = await deps.upload(get().project, files, {
           overwrite,
           maxPhotoMb: limits.maxPhotoMb,
+          onWaiting: () => set({ importing: { done: 0, total: null, waiting: true } }),
+          onStarted: () => set({ importing: { done: 0, total: null } }),
           onProgress: (done, total) => set({ importing: { done, total } }),
         });
         const stored = result.ok && result.imported.length > 0;
