@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useProjectStore } from "./project-store-provider";
 
-/** Import progress "Importing 12 / 40…" (M22), the messages of the last import (M18, M18b, M24), a failed removal (M28), swap (M36), crop (M41) or settings change (M13). */
+/** Import progress "Importing 12 / 40…" (M22), the messages of the last import (M18, M18b, M24, M70), a failed removal (M28), swap (M36), crop (M41) or settings change (M13). */
 export function ImportStatus() {
   const t = useTranslations("Project");
   const importing = useProjectStore((s) => s.importing);
@@ -49,6 +49,9 @@ export function ImportStatus() {
   if (last && !last.ok) messages.push(t("limit", { fit: last.fit, limit: last.limit, photos: last.photos }));
   if (last && last.skipped > 0) messages.push(t("skipped", { count: last.skipped }));
   if (last?.tooBig) messages.push(t("tooBig", { count: last.tooBig.files, limit: last.tooBig.limitMb }));
+  if (last?.tooManyPixels) {
+    messages.push(t("tooManyPixels", { count: last.tooManyPixels.files, limit: last.tooManyPixels.limitMp }));
+  }
   if (messages.length === 0) return null;
 
   return (

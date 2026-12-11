@@ -46,6 +46,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/projects/[n
         const result = await importPhotos(storage, name, files, {
           maxPhotos: config.maxPhotos,
           maxPhotoMb: config.maxPhotoMb,
+          maxPhotoMp: config.maxPhotoMp,
           overwrite,
           onProgress: (done, total) => send({ type: "progress", done, total }),
         });

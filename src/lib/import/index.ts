@@ -1,12 +1,12 @@
 /**
- * Photo import (spec M18–M24): plans a drop on names, prepares each photo (HEIC → JPG, thumbnail,
+ * Photo import (spec M18–M24, M70): plans a drop on names, file sizes and header pixel counts, prepares each photo (HEIC → JPG, thumbnail,
  * size after EXIF orientation) and stores it through the storage layer. Server only.
  */
-import { preparePhoto } from "@/lib/images";
+import { preparePhoto, readPixelCount } from "@/lib/images";
 import type { Storage } from "@/lib/storage";
-import { planImport } from "./plan";
+import { BYTES_PER_MB, photoPixelLimit, planImport, storedName } from "./plan";
 
-export { storedName } from "./plan";
+export { photoPixelLimit, storedName } from "./plan";
 
 /** One dropped file: its name (folders allowed, e.g. `holiday/IMG_1.jpg`) and its bytes. */
 export type DroppedFile = { name: string; data: Uint8Array };
@@ -22,19 +22,51 @@ export type ImportResult =
       skipped: number;
       /** Photos over the size limit, not read (M18b); only there when some were. */
       tooBig?: TooBig;
+      /** Photos over the pixel limit, read from their header and not decoded (M70); only there when some were. */
+      tooManyPixels?: TooManyPixels;
     }
   /** The new photos don't fit under the limit: nothing was imported (M24). */
-  | { ok: false; reason: "limit"; limit: number; fit: number; photos: number; skipped: number; tooBig?: TooBig };
+  | {
+      ok: false;
+      reason: "limit";
+      limit: number;
+      fit: number;
+      photos: number;
+      skipped: number;
+      tooBig?: TooBig;
+      tooManyPixels?: TooManyPixels;
+    };
 
 /** How many photos were over the size limit, and that limit in MB, for the message (M18b). */
 export type TooBig = { files: number; limitMb: number };
 
+/** How many photos were over the pixel limit, and that limit in megapixels, for the message (M70). */
+export type TooManyPixels = { files: number; limitMp: number };
+
 const tooBigPart = (files: number, limitMb: number | undefined) =>
   files > 0 && limitMb !== undefined ? { tooBig: { files, limitMb } } : {};
+
+const tooManyPixelsPart = (files: number, limitMp: number | undefined) =>
+  files > 0 && limitMp !== undefined ? { tooManyPixels: { files, limitMp } } : {};
+
+/**
+ * Width × height of each file that could be imported, from its header (M70); files that aren't a
+ * photo, are over the size limit or have no readable header are left unread (undefined).
+ */
+async function pixelCounts(files: readonly DroppedFile[], maxPhotoMb: number | undefined): Promise<(number | undefined)[]> {
+  const maxBytes = maxPhotoMb === undefined ? Infinity : maxPhotoMb * BYTES_PER_MB;
+  return Promise.all(
+    files.map(async (f) =>
+      storedName(f.name) && f.data.byteLength <= maxBytes ? ((await readPixelCount(f.data)) ?? undefined) : undefined,
+    ),
+  );
+}
 
 /**
  * Imports a drop into a project. `overwrite`: stored names the user chose to replace (M23).
  * `maxPhotoMb`: files bigger than this are skipped before they're read (M18b); none when missing.
+ * `maxPhotoMp`: photos whose header declares more pixels are skipped before they're decoded, and sharp
+ * refuses to open them (M70); none when missing.
  * `onProgress(done, total)`: called with 0 before the first photo, then after each photo written or
  * found unreadable; `total` counts the photos to write, so skipped files and duplicates aren't in it (M22).
  * Throws `StorageError` `not-found` when the project doesn't exist.
@@ -46,25 +78,34 @@ export async function importPhotos(
   options: {
     maxPhotos: number;
     maxPhotoMb?: number;
+    maxPhotoMp?: number;
     overwrite?: readonly string[];
     onProgress?: (done: number, total: number) => void;
   },
 ): Promise<ImportResult> {
   const existing = (await storage.readPhotos(project)).map((p) => p.id);
+  const pixels = options.maxPhotoMp === undefined ? [] : await pixelCounts(files, options.maxPhotoMb);
   const plan = planImport(
-    files.map((f) => ({ name: f.name, size: f.data.byteLength })),
+    files.map((f, i) => ({ name: f.name, size: f.data.byteLength, pixels: pixels[i] })),
     existing,
     options,
   );
   if (!plan.ok) {
-    const { tooBig, ...refused } = plan;
-    return { reason: "limit", ...refused, ...tooBigPart(tooBig, options.maxPhotoMb) };
+    const { tooBig, tooManyPixels, ...refused } = plan;
+    return {
+      reason: "limit",
+      ...refused,
+      ...tooBigPart(tooBig, options.maxPhotoMb),
+      ...tooManyPixelsPart(tooManyPixels, options.maxPhotoMp),
+    };
   }
+  const maxPixels = options.maxPhotoMp === undefined ? undefined : photoPixelLimit(options.maxPhotoMp);
 
   const imported: string[] = [];
   const duplicates: { file: string; name: string }[] = [];
   let skipped = 0;
   let tooBig = 0;
+  let tooManyPixels = 0;
   const total = plan.files.filter((p) => p.action === "write").length;
   let done = 0;
   if (total > 0) options.onProgress?.(0, total);
@@ -74,11 +115,13 @@ export async function importPhotos(
       skipped++;
     } else if (planned.action === "too-big") {
       tooBig++;
+    } else if (planned.action === "too-many-pixels") {
+      tooManyPixels++;
     } else if (planned.action === "duplicate") {
       duplicates.push({ file: file.name, name: planned.name });
     } else {
       const { kind } = planned;
-      const photo = await preparePhoto(file.data, { heic: kind === "heic", format: kind === "heic" ? "jpeg" : kind });
+      const photo = await preparePhoto(file.data, { heic: kind === "heic", format: kind === "heic" ? "jpeg" : kind, maxPixels });
       if (photo) {
         await storage.savePhoto(project, { name: planned.name, ...photo });
         imported.push(planned.name);
@@ -88,5 +131,12 @@ export async function importPhotos(
       options.onProgress?.(++done, total);
     }
   }
-  return { ok: true, imported, duplicates, skipped, ...tooBigPart(tooBig, options.maxPhotoMb) };
+  return {
+    ok: true,
+    imported,
+    duplicates,
+    skipped,
+    ...tooBigPart(tooBig, options.maxPhotoMb),
+    ...tooManyPixelsPart(tooManyPixels, options.maxPhotoMp),
+  };
 }

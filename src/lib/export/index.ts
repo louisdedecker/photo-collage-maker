@@ -5,6 +5,7 @@
  */
 import { canvasRatio } from "@/lib/arrange";
 import { renderCollage, type CollagePiece, type PixelBox } from "@/lib/images";
+import { photoPixelLimit } from "@/lib/import";
 import { sourceRect, type Frame } from "@/lib/layout";
 import { exportPixels, sizeProblem, type Size } from "@/lib/size";
 import type { Storage } from "@/lib/storage";
@@ -40,13 +41,15 @@ export type ExportResult = { ok: true; file: string } | { ok: false; reason: "no
  * size; JPG quality 95, sRGB, with the DPI. Saved as `exports/exported_<date>_<time>.jpg` for
  * `now`; earlier exports are kept. Returns the file name, `no-layout` (M52), or `too-big` when the
  * size or DPI breaks the limits (`maxExportMp`, none when missing; M68, M69): nothing is drawn then.
+ * `maxPhotoMp`: sharp refuses to open an original with more pixels and this throws (M70, a second
+ * guard: the import already skipped such photos); sharp's own default when missing.
  * Throws `StorageError` `not-found` for an unknown project.
  */
 export async function exportProject(
   storage: Storage,
   project: string,
   now: Date = new Date(),
-  options: { maxExportMp?: number } = {},
+  options: { maxExportMp?: number; maxPhotoMp?: number } = {},
 ): Promise<ExportResult> {
   const [settings, layout, photos] = await Promise.all([
     storage.readSettings(project),
@@ -68,6 +71,7 @@ export async function exportProject(
       box: framePixels(frame, canvas),
     });
   }
-  const jpg = await renderCollage({ ...canvas, dpi: settings.dpi }, pieces);
+  const maxPixels = options.maxPhotoMp === undefined ? undefined : photoPixelLimit(options.maxPhotoMp);
+  const jpg = await renderCollage({ ...canvas, dpi: settings.dpi }, pieces, { maxPixels });
   return { ok: true, file: await storage.saveExport(project, exportFileName(now), jpg) };
 }

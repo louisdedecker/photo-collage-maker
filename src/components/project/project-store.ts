@@ -415,7 +415,7 @@ export function createProjectStore(project: string, overrides: Partial<ProjectSt
         const { lastImport, thumbnailVersions } = get();
         const versions = { ...thumbnailVersions };
         for (const name of result.imported) versions[name] = (versions[name] ?? 0) + 1;
-        // Keep the first answer's messages (skipped files, files too big); count the overwritten photos as imported.
+        // Keep the first answer's messages (skipped files, files too big, too many pixels); count the overwritten photos as imported.
         const merged: ImportResult = lastImport?.ok
           ? {
               ok: true,
@@ -423,6 +423,7 @@ export function createProjectStore(project: string, overrides: Partial<ProjectSt
               duplicates: [],
               skipped: lastImport.skipped + result.skipped,
               ...(lastImport.tooBig ? { tooBig: lastImport.tooBig } : {}),
+              ...(lastImport.tooManyPixels ? { tooManyPixels: lastImport.tooManyPixels } : {}),
             }
           : result;
         set({ lastImport: merged, thumbnailVersions: versions });

@@ -99,6 +99,7 @@
     "importProgress": "Progression de l’import",
     "skipped": "{count, plural, one {# fichier ignoré} other {# fichiers ignorés}} (format de photo non pris en charge).",
     "tooBig": "{count, plural, one {# fichier ignoré} other {# fichiers ignorés}} (plus de {limit} Mo).",
+    "tooManyPixels": "{count, plural, one {# fichier ignoré} other {# fichiers ignorés}} (plus de {limit} mégapixels).",
     "limit": "{fit, plural, =0 {Plus aucune photo ne peut être ajoutée} one {Encore # photo seulement} other {Encore # photos seulement}} (limite {limit}). Ce dépôt en contient {photos}.",
     "importFailed": "L’import a échoué. Réessayez.",
     "saving": "Enregistrement…",

@@ -487,13 +487,15 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 
 ### Task 36: Photo pixel limit
 - Spec: M70, §6 Photo pixel limit
-- 🔲 `MAX_PHOTO_MP` in `src/lib/config.ts` (default 100), documented in `.env.example`
-- 🔲 Import reads each photo's width × height from its header (sharp `metadata()`, no decode) before converting or making the thumbnail, and skips it as `too-many-pixels` when over the limit; not counted against `MAX_PHOTOS`
-- 🔲 sharp gets `limitInputPixels` set from `MAX_PHOTO_MP` wherever it opens a photo (import, thumbnails, export), as a second guard
-- 🔲 Left pane message through next-intl (en, fr, nl): "1 file skipped (over 100 megapixels).", next to the other skipped messages
-- 🔲 Unit tests: a small PNG declaring a huge size is skipped without being decoded; a photo at the limit is imported
+- ✅ `MAX_PHOTO_MP` in `src/lib/config.ts` (default 100), documented in `.env.example`
+- ✅ Import reads each photo's width × height from its header (sharp `metadata()`, no decode) before converting or making the thumbnail, and skips it as `too-many-pixels` when over the limit; not counted against `MAX_PHOTOS`
+- ✅ sharp gets `limitInputPixels` set from `MAX_PHOTO_MP` wherever it opens a photo (import, thumbnails, export), as a second guard
+- ✅ Left pane message through next-intl (en, fr, nl): "1 file skipped (over 100 megapixels).", next to the other skipped messages
+- ✅ Unit tests: a small PNG declaring a huge size is skipped without being decoded; a photo at the limit is imported
 - **STOP**:
-  - 🔲 (`MAX_PHOTO_MP=1` in `.env`, restart) drop a 12 MP photo and a small one: the small one is imported, "1 file skipped (over 1 megapixels)." shows
+  - ✅ (Playwright, not kept, through the file picker) (`MAX_PHOTO_MP=1` in `.env`, restart) drop a 12 MP photo and a small one: the small one is imported, "1 file skipped (over 1 megapixels)." shows
+- ⚠️ **Questions**:
+  - 🔲 Export opens each original with the same pixel limit (second guard). A photo imported before the limit, or before `MAX_PHOTO_MP` was lowered, that is over it makes the export fail ("Export failed"), with no message naming the photo. Ok as a rare case, or should export skip the limit for photos already in the project?
 
 ### Task 37: Upload cap
 - Spec: M71, M18, M18b

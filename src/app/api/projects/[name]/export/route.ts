@@ -11,7 +11,10 @@ import { storage, StorageError } from "@/lib/storage";
 export async function POST(_request: Request, ctx: RouteContext<"/api/projects/[name]/export">) {
   const { name } = await ctx.params;
   try {
-    const result = await exportProject(storage, name, new Date(), { maxExportMp: config.maxExportMp });
+    const result = await exportProject(storage, name, new Date(), {
+      maxExportMp: config.maxExportMp,
+      maxPhotoMp: config.maxPhotoMp,
+    });
     if (!result.ok && result.reason === "too-big") {
       return Response.json({ error: "The export size breaks the limits" }, { status: 422 });
     }

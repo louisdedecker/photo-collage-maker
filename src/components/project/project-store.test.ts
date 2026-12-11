@@ -118,16 +118,20 @@ describe("project store: duplicates (M23)", () => {
     expect(store.getState().thumbnailVersions).toEqual({ "IMG_1.jpg": 1 });
   });
 
-  it("keeps the files-too-big message of the first drop after overwriting (M18b)", async () => {
+  it("keeps the files-too-big and too-many-pixels messages of the first drop after overwriting (M18b, M70)", async () => {
     const { upload } = scriptedUpload([
-      { ...firstAnswer, tooBig: { files: 2, limitMb: 10 } },
+      { ...firstAnswer, tooBig: { files: 2, limitMb: 10 }, tooManyPixels: { files: 1, limitMp: 100 } },
       { ok: true, imported: ["IMG_1.jpg"], duplicates: [], skipped: 0 },
     ]);
     const store = createProjectStore("P", { upload });
     await store.getState().importFiles(drop);
     await store.getState().answerDuplicate("overwrite");
     await store.getState().answerDuplicate("ignore");
-    expect(store.getState().lastImport).toMatchObject({ skipped: 1, tooBig: { files: 2, limitMb: 10 } });
+    expect(store.getState().lastImport).toMatchObject({
+      skipped: 1,
+      tooBig: { files: 2, limitMb: 10 },
+      tooManyPixels: { files: 1, limitMp: 100 },
+    });
   });
 
   it("ignoring every duplicate sends nothing more", async () => {

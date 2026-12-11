@@ -99,6 +99,7 @@
     "importProgress": "Voortgang van het importeren",
     "skipped": "{count, plural, one {# bestand overgeslagen} other {# bestanden overgeslagen}} (geen ondersteunde foto).",
     "tooBig": "{count, plural, one {# bestand overgeslagen} other {# bestanden overgeslagen}} (groter dan {limit} MB).",
+    "tooManyPixels": "{count, plural, one {# bestand overgeslagen} other {# bestanden overgeslagen}} (meer dan {limit} megapixels).",
     "limit": "{fit, plural, =0 {Er passen geen foto’s meer bij} one {Er past nog maar # foto bij} other {Er passen nog maar # foto’s bij}} (limiet {limit}). Deze toevoeging bevat er {photos}.",
     "importFailed": "Het importeren is mislukt. Probeer het opnieuw.",
     "saving": "Bezig met bewaren…",

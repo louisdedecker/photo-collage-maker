@@ -46,6 +46,13 @@ describe("renderCollage (M47, M48)", () => {
     expectColour(await pixel(jpg, 150, 50), GREEN);
   });
 
+  it("refuses to open a photo over `maxPixels`, a second guard after the import's check (M70)", async () => {
+    const photo = await halves(200, 100, RED, GREEN);
+    const piece = { source: photo, rect: { x: 0, y: 0, w: 200, h: 100 }, box: { left: 0, top: 0, width: 20, height: 10 } };
+    await expect(renderCollage({ width: 20, height: 10, dpi: 72 }, [piece], { maxPixels: 19_999 })).rejects.toThrow(/pixel limit/);
+    await expect(renderCollage({ width: 20, height: 10, dpi: 72 }, [piece], { maxPixels: 20_000 })).resolves.toBeInstanceOf(Uint8Array);
+  });
+
   it("scales the source rectangle to the box; fractional rectangles are rounded inside the photo", async () => {
     const photo = await halves(200, 100, BLUE, WHITE);
     const jpg = await renderCollage({ width: 40, height: 80, dpi: 72 }, [

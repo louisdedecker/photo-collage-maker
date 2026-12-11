@@ -1,6 +1,7 @@
 import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { crc32 } from "node:zlib";
 import sharp from "sharp";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createStorage, type Settings, type Storage } from "@/lib/storage";
@@ -21,7 +22,20 @@ const settings: Settings = {
 };
 
 /** Fixture images, made once: a JPG stored 1200 × 900 with EXIF orientation 6 (shown 900 × 1200), a wide PNG, a small WebP, a HEIC. */
-const fixtures = {} as Record<"rotatedJpg" | "png" | "webp" | "heic" | "txt", Uint8Array>;
+const fixtures = {} as Record<"rotatedJpg" | "png" | "webp" | "heic" | "txt" | "hugePng", Uint8Array>;
+
+/**
+ * A tiny PNG whose header declares `width` × `height`: its IHDR is rewritten (with a new CRC) but its
+ * pixel data stays 1 × 1, so decoding it would fail. Only a check on the header can tell its size.
+ */
+async function pngDeclaring(width: number, height: number): Promise<Uint8Array> {
+  const png = Buffer.from(await image(1, 1).png().toBuffer());
+  // 8-byte signature, then IHDR: length (4), type (4), width (4), height (4), …, CRC over type + data.
+  png.writeUInt32BE(width, 16);
+  png.writeUInt32BE(height, 20);
+  png.writeUInt32BE(crc32(png.subarray(12, 29)), 29);
+  return png;
+}
 
 function image(width: number, height: number) {
   return sharp({ create: { width, height, channels: 3, background: { r: 120, g: 160, b: 200 } } });
@@ -33,6 +47,7 @@ beforeAll(async () => {
   fixtures.webp = await image(300, 200).webp().toBuffer();
   fixtures.heic = await readFile(join(__dirname, "fixtures", "photo.heic"));
   fixtures.txt = Buffer.from("not a photo");
+  fixtures.hugePng = await pngDeclaring(50_000, 50_000);
 });
 
 beforeEach(async () => {
@@ -46,10 +61,14 @@ afterEach(async () => {
 });
 
 const file = (name: string, data: Uint8Array): DroppedFile => ({ name, data });
-const run = (files: DroppedFile[], options: { maxPhotos?: number; maxPhotoMb?: number; overwrite?: string[] } = {}) =>
+const run = (
+  files: DroppedFile[],
+  options: { maxPhotos?: number; maxPhotoMb?: number; maxPhotoMp?: number; overwrite?: string[] } = {},
+) =>
   importPhotos(storage, project, files, {
     maxPhotos: options.maxPhotos ?? 100,
     maxPhotoMb: options.maxPhotoMb,
+    maxPhotoMp: options.maxPhotoMp,
     overwrite: options.overwrite,
   });
 
@@ -231,6 +250,71 @@ describe("importPhotos", () => {
       skipped: 0,
       tooBig: { files: 1, limitMb: 1 },
     });
+  });
+
+  it("skips a small file declaring a huge size from its header, without decoding it (M70)", async () => {
+    expect(fixtures.hugePng.length).toBeLessThan(1_000);
+    const result = await run([file("huge.png", fixtures.hugePng), file("IMG_1.jpg", fixtures.webp)], { maxPhotoMp: 100 });
+    // Decoded, the forged file would fail and count as `skipped`; the header check counts it apart.
+    expect(result).toEqual({
+      ok: true,
+      imported: ["IMG_1.jpg"],
+      duplicates: [],
+      skipped: 0,
+      tooManyPixels: { files: 1, limitMp: 100 },
+    });
+    expect(await listFolder("sources")).toEqual(["IMG_1.jpg"]);
+    expect(await listFolder("thumbnails")).toEqual(["IMG_1.jpg"]);
+    // Without the limit, the same file is decoded, fails, and is counted as not a photo.
+    expect(await run([file("huge2.png", fixtures.hugePng)])).toMatchObject({ imported: [], skipped: 1 });
+  });
+
+  it("imports a photo exactly at the pixel limit; one pixel over is skipped (M70)", async () => {
+    // wide.png is 1600 × 400 = 640,000 px.
+    expect(await run([file("at.png", fixtures.png)], { maxPhotoMp: 0.64 })).toEqual({
+      ok: true,
+      imported: ["at.png"],
+      duplicates: [],
+      skipped: 0,
+    });
+    expect(await run([file("over.png", fixtures.png)], { maxPhotoMp: 0.639999 })).toMatchObject({
+      imported: [],
+      skipped: 0,
+      tooManyPixels: { files: 1, limitMp: 0.639999 },
+    });
+  });
+
+  it("checks a HEIC on its own size, before converting it (M70)", async () => {
+    // photo.heic is 120 × 80 = 9,600 px.
+    expect(await run([file("IMG_2.heic", fixtures.heic)], { maxPhotoMp: 0.0096 })).toMatchObject({ imported: ["IMG_2.jpg"] });
+    expect(await run([file("IMG_3.heic", fixtures.heic)], { maxPhotoMp: 0.0095 })).toMatchObject({
+      imported: [],
+      tooManyPixels: { files: 1 },
+    });
+  });
+
+  it("doesn't count photos over the pixel limit against the photo limit, and names them in a refusal (M70, M24)", async () => {
+    const huge = file("huge.png", fixtures.hugePng);
+    expect(await run([huge, file("IMG_1.jpg", fixtures.webp)], { maxPhotos: 1, maxPhotoMp: 100 })).toMatchObject({
+      ok: true,
+      imported: ["IMG_1.jpg"],
+      tooManyPixels: { files: 1, limitMp: 100 },
+    });
+    expect(await run([huge, file("IMG_2.jpg", fixtures.webp)], { maxPhotos: 1, maxPhotoMp: 100 })).toEqual({
+      ok: false,
+      reason: "limit",
+      limit: 1,
+      fit: 0,
+      photos: 1,
+      skipped: 0,
+      tooManyPixels: { files: 1, limitMp: 100 },
+    });
+  });
+
+  it("leaves a file over the size limit unread, so it counts as too big only (M18b, M70)", async () => {
+    const result = await run([file("huge.png", fixtures.hugePng)], { maxPhotoMb: fixtures.hugePng.length / 2_000_000, maxPhotoMp: 1 });
+    expect(result).toMatchObject({ imported: [], tooBig: { files: 1 } });
+    expect(result).not.toHaveProperty("tooManyPixels");
   });
 
   it("reports progress over the photos it writes: 0 / n first, then one step per photo (M22)", async () => {

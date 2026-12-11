@@ -3,7 +3,7 @@ import { readConfig } from "./config";
 
 describe("readConfig", () => {
   it("uses the defaults when nothing is set", () => {
-    expect(readConfig({})).toEqual({ projectsDir: "./projects", maxPhotos: 100, maxPhotoMb: 10, maxExportMp: 43, allowPrototype: false });
+    expect(readConfig({})).toEqual({ projectsDir: "./projects", maxPhotos: 100, maxPhotoMb: 10, maxPhotoMp: 100, maxExportMp: 43, allowPrototype: false });
   });
 
   it("reads PROJECTS_DIR and MAX_PHOTOS from the environment", () => {
@@ -11,6 +11,7 @@ describe("readConfig", () => {
       projectsDir: "/data/projects",
       maxPhotos: 25,
       maxPhotoMb: 10,
+      maxPhotoMp: 100,
       maxExportMp: 43,
       allowPrototype: false,
     });
@@ -29,6 +30,13 @@ describe("readConfig", () => {
     expect(readConfig({ MAX_PHOTO_MB: "abc" }).maxPhotoMb).toBe(10);
     expect(readConfig({ MAX_PHOTO_MB: "0" }).maxPhotoMb).toBe(10);
     expect(readConfig({ MAX_PHOTO_MB: "-3" }).maxPhotoMb).toBe(10);
+  });
+
+  it("reads MAX_PHOTO_MP, and falls back to 100 MP when it's missing or not a positive whole number (M70)", () => {
+    expect(readConfig({ MAX_PHOTO_MP: "1" }).maxPhotoMp).toBe(1);
+    expect(readConfig({ MAX_PHOTO_MP: "" }).maxPhotoMp).toBe(100);
+    expect(readConfig({ MAX_PHOTO_MP: "0" }).maxPhotoMp).toBe(100);
+    expect(readConfig({ MAX_PHOTO_MP: "2.5" }).maxPhotoMp).toBe(100);
   });
 
   it("reads MAX_EXPORT_MP, and falls back to 43 MP when it's missing or not a positive whole number (M68)", () => {
