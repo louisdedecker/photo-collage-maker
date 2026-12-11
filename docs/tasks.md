@@ -647,11 +647,11 @@ The hosted mode is `APP_MODE=hosted_single_session` (spec M80–M101, briefing `
 
 ### Task 51: Cleanup of expired sessions
 - Spec: M87, M86
-- 🔲 `src/instrumentation.ts` `register()` (only when `NEXT_RUNTIME === "nodejs"` and in hosted mode): deletes expired sessions' folders once at start, then every 15 minutes
-- 🔲 Unit tests: the sweep deletes expired sessions only and keeps going when a folder is deleted meanwhile (e.g. by [Delete now])
-- 🔲 An import or export still running when its session's folder is deleted (sweep or [Delete now]) ends with an error answer, no crash, and writes nothing back (no folder re-created); its queue slot is freed (§6 Hosted mode, expiry during work); unit test
+- ✅ `src/instrumentation.ts` `register()` (only when `NEXT_RUNTIME === "nodejs"` and in hosted mode): deletes expired sessions' folders once at start, then every 15 minutes
+- ✅ Unit tests: the sweep deletes expired sessions only and keeps going when a folder is deleted meanwhile (e.g. by [Delete now])
+- ✅ An import or export still running when its session's folder is deleted (sweep or [Delete now]) ends with an error answer, no crash, and writes nothing back (no folder re-created); its queue slot is freed (§6 Hosted mode, expiry during work); unit test
 - **STOP**:
-  - 🔲 (one session's `createdAt` set to 5 hours ago, restart the server) its folder is deleted at start; the other sessions stay
+  - ✅ (dev server in hosted mode, not kept) (one session's `createdAt` set to 5 hours ago, restart the server) its folder is deleted at start; the other sessions stay
 
 ### Task 52: Legal page and contact address
 - Spec: M97, M98, §4 Legal page (hosted mode)

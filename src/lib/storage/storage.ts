@@ -117,11 +117,28 @@ export function createStorage(root: string) {
     await rename(temp, path);
   }
 
-  /** Latest change to the folder or a file directly in it. */
-  async function modifiedAt(dir: string): Promise<number> {
-    let latest = (await stat(dir)).mtimeMs;
-    for (const entry of await readdir(dir)) {
-      latest = Math.max(latest, (await stat(join(dir, entry))).mtimeMs);
+  /** Answers undefined when `path` doesn't exist (any more). */
+  async function unlessGone<T>(work: () => Promise<T>): Promise<T | undefined> {
+    try {
+      return await work();
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
+      throw error;
+    }
+  }
+
+  /**
+   * Latest change to the folder or a file directly in it; undefined when the folder is deleted
+   * meanwhile (hosted mode: a session's cleanup or [Delete now], M87, M89). A file deleted meanwhile
+   * is left out.
+   */
+  async function modifiedAt(dir: string): Promise<number | undefined> {
+    const own = await unlessGone(() => stat(dir));
+    const entries = own && (await unlessGone(() => readdir(dir)));
+    if (!own || !entries) return undefined;
+    let latest = own.mtimeMs;
+    for (const entry of entries) {
+      latest = Math.max(latest, (await unlessGone(() => stat(join(dir, entry))))?.mtimeMs ?? latest);
     }
     return latest;
   }
@@ -134,7 +151,10 @@ export function createStorage(root: string) {
         .filter((e) => e.isDirectory() && !e.name.startsWith("."))
         .map(async (e) => ({ name: e.name, modified: await modifiedAt(join(root, e.name)) })),
     );
-    return projects.sort((a, b) => b.modified - a.modified || a.name.localeCompare(b.name)).map((p) => p.name);
+    return projects
+      .flatMap((p) => (p.modified === undefined ? [] : [{ name: p.name, modified: p.modified }]))
+      .sort((a, b) => b.modified - a.modified || a.name.localeCompare(b.name))
+      .map((p) => p.name);
   }
 
   /**
@@ -165,8 +185,12 @@ export function createStorage(root: string) {
     return { ok: true, name };
   }
 
+  /**
+   * Deletes a project's whole folder. Files that vanish meanwhile (another delete of the same folder)
+   * are fine; a file written into it meanwhile is retried, so the folder is gone in the end.
+   */
   async function deleteProject(name: string): Promise<void> {
-    await rm(await existingProject(name), { recursive: true });
+    await rm(await existingProject(name), { recursive: true, force: true, maxRetries: 3 });
   }
 
   /**
@@ -222,6 +246,23 @@ export function createStorage(root: string) {
     return Object.entries(photos).map(([id, size]) => ({ id, width: size.width, height: size.height }));
   }
 
+  /**
+   * `folder` inside the project folder `dir`, created when missing. Never creates `dir` itself: a
+   * project deleted meanwhile (hosted mode: cleanup or [Delete now] during an import or export, §6)
+   * is `not-found`, and nothing is written back.
+   */
+  async function subfolder(dir: string, folder: string): Promise<string> {
+    const path = join(/*turbopackIgnore: true*/ dir, folder);
+    try {
+      await mkdir(path);
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code;
+      if (code === "ENOENT") throw new StorageError("not-found", `The project folder ${dir} is gone`);
+      if (code !== "EEXIST") throw error;
+    }
+    return path;
+  }
+
   /** A photo or export file name, checked plain (M74); `not-found` otherwise. */
   function fileName(name: string): string {
     if (!isPlainFileName(name)) throw new StorageError("not-found", `Not a plain file name: ${JSON.stringify(name)}`);
@@ -239,8 +280,7 @@ export function createStorage(root: string) {
       ["sources", photo.source],
       ["thumbnails", photo.thumbnail],
     ] as const) {
-      await mkdir(join(/*turbopackIgnore: true*/ dir, folder), { recursive: true });
-      await writeFile(join(/*turbopackIgnore: true*/ dir, folder, file), bytes);
+      await writeFile(join(/*turbopackIgnore: true*/ await subfolder(dir, folder), file), bytes);
     }
     const layout = await readLayoutFile(dir);
     const photos = { ...layout.photos, [file]: { width: photo.width, height: photo.height } };
@@ -313,8 +353,7 @@ export function createStorage(root: string) {
    */
   async function saveExport(name: string, file: string, bytes: Uint8Array): Promise<string> {
     fileName(file);
-    const dir = join(/*turbopackIgnore: true*/ await existingProject(name), "exports");
-    await mkdir(dir, { recursive: true });
+    const dir = await subfolder(await existingProject(name), "exports");
     const dot = file.lastIndexOf(".");
     const [base, ext] = dot > 0 ? [file.slice(0, dot), file.slice(dot)] : [file, ""];
     for (let n = 1; ; n++) {
