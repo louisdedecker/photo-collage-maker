@@ -469,3 +469,101 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
   - 🔲 The default presets ("Puzzle landscape", …) are data in `presets.json`, so their names stay in English in French and Dutch: translate the defaults (only for new installs / "Restore default presets"), or leave them? → leave them
   - 🔲 The layout systems are translated ("Moulinet" / "Découpe", "Windmolen" / "Snijden"): keep that, or keep "Pinwheel" / "Slicing" as names in every language? → "Pinwheel" / "Slicing" in every language
   - 🔲 A browser set to "English, then French" opens in English: the first of English, French or Dutch in its list wins (a German-first browser with French second opens in French). Ok? → ok
+
+## Feature: Limits and protection
+
+### Task 35: Export size and DPI limits
+- Spec: M68, M69, §2 Limits in configuration, §2 Protected server, §6 Limits on the server
+- 🔲 `MAX_EXPORT_MP` in `src/lib/config.ts` (default 43, the default puzzle 64 × 48 cm at 300 dpi = 42.85 MP; like `MAX_PHOTO_MB`), documented in `.env.example`
+- 🔲 Size check in `src/lib/size/` (pure, test first): from width, height, unit and DPI → ok, or which rule broke (DPI outside 72–300, a side over 65,000 px, over `MAX_EXPORT_MP`) with the export pixels and megapixels for the message
+- 🔲 Settings form (new project and Settings section): messages under the size or DPI, through next-intl (en, fr, nl): "Too big to export: 11,811 × 8,268 px (98 MP). Max 43 MP.", "DPI must be between 72 and 300."; [Create] and saving stay unavailable while one shows; a too-big preset fills the form and shows the message; the [+] preset row can't save it
+- 🔲 Server: `createProject`, `changeSettings` and the preset actions refuse a size or DPI over the limits (the storage schema stays lenient, so old projects still open)
+- 🔲 Export: `exportProject` and the export route refuse a project over the limits; in the browser [Export] is unavailable with the message as its tooltip
+- 🔲 Unit tests: limits at, just under and just over each bound; 64 × 48 cm and 48 × 64 cm at 300 dpi pass, in cm and in px (7,559 × 5,669); px and cm give the same verdict
+- **STOP**:
+  - 🔲 new collage, 64 × 48 cm, DPI 400: "DPI must be between 72 and 300." shows, [Create] is unavailable; DPI 300: it's created
+  - 🔲 in Settings, type 100 × 70 cm at 300 dpi: "Too big to export: 11,811 × 8,268 px (98 MP). Max 43 MP." shows and the saved size stays after leaving the field
+  - 🔲 edit a project's `settings.json` by hand to 600 dpi, open it: the collage shows, Settings shows the message, [Export] is unavailable
+
+### Task 36: Photo pixel limit
+- Spec: M70, §6 Photo pixel limit
+- 🔲 `MAX_PHOTO_MP` in `src/lib/config.ts` (default 100), documented in `.env.example`
+- 🔲 Import reads each photo's width × height from its header (sharp `metadata()`, no decode) before converting or making the thumbnail, and skips it as `too-many-pixels` when over the limit; not counted against `MAX_PHOTOS`
+- 🔲 sharp gets `limitInputPixels` set from `MAX_PHOTO_MP` wherever it opens a photo (import, thumbnails, export), as a second guard
+- 🔲 Left pane message through next-intl (en, fr, nl): "1 file skipped (over 100 megapixels).", next to the other skipped messages
+- 🔲 Unit tests: a small PNG declaring a huge size is skipped without being decoded; a photo at the limit is imported
+- **STOP**:
+  - 🔲 (`MAX_PHOTO_MP=1` in `.env`, restart) drop a 12 MP photo and a small one: the small one is imported, "1 file skipped (over 1 megapixels)." shows
+
+### Task 37: Upload cap
+- Spec: M71, M18, M18b
+- 🔲 The browser leaves out unsupported files and files over `MAX_PHOTO_MB` before uploading (limit passed from the page), and adds them to the skipped counts shown after the import, as today
+- 🔲 The import route checks `Content-Length` before reading the body: missing, or over `MAX_PHOTOS` × `MAX_PHOTO_MB` + 10 MB → 413; the left pane shows "This drop is too big. Drop fewer photos at a time." (en, fr, nl)
+- 🔲 Unit tests: the browser filter (sizes, extensions, hidden files); the route answers 413 above the cap without reading the body
+- 🔲 E2E: a drop with a file over the size limit and a photo: only the photo is uploaded, the skipped message is the same as before
+- **STOP**:
+  - 🔲 drop a folder holding photos and a big video (> 100 MB): the import starts at once (the video isn't uploaded), the photos are imported, "1 file skipped" shows
+
+### Task 38: One export at a time
+- Spec: M72, M50, §6 Waiting export
+- 🔲 An in-memory queue on the server (one slot, all projects) around `exportProject`; the export route streams a "waiting" step before the progress, `requestExport` passes it on
+- 🔲 The export button shows "Waiting for another export…" (en, fr, nl) while waiting, then the progress bar as today
+- 🔲 Unit tests: two exports started together run one after the other; a failed export frees the slot
+- **STOP**:
+  - 🔲 open two projects in two tabs with big collages, click [Export] in both: the second shows "Waiting for another export…", then exports; both files are in their `exports/`
+
+### Task 39: Name length
+- Spec: M73, M3, M4, M10
+- 🔲 Max 100 characters in the name rules (`src/lib/storage/names.ts`) for projects, and in the preset name check; new rule `too-long` with the message "Name is too long (max 100 characters)." (en, fr, nl)
+- 🔲 Checked on create, rename (home dialog and Settings section) and preset save, in the browser and in the server actions
+- 🔲 Unit tests: 100 characters accepted, 101 refused, spaces around the name not counted
+- **STOP**:
+  - 🔲 (E2E) new collage with a 101-character name: the message shows, nothing is created; same in the Rename dialog and the preset name row
+
+### Task 40: Safe file names in routes
+- Spec: M74, §2 Protected server
+- 🔲 Audit every route and server action that takes a photo, export or project name from the request (`src/app/api/`, `src/app/actions/`): list what each checks today
+- 🔲 One check in the storage layer (test first): a file name is plain (no `/`, `\`, `..`, leading `.`, no NUL) and every resolved path stays inside `PROJECTS_DIR`, else `StorageError` `not-found`
+- 🔲 Thumbnail route: only photos in the project's photo list; export download route: only files in `exports/`; both answer 404 otherwise
+- 🔲 Unit tests: `../settings.json`, `..%2Fsettings.json`, `.hidden`, an absolute path, a name not in the list → not found; a real photo and a real export still served
+- **STOP**:
+  - 🔲 (E2E) open `/api/projects/<name>/thumbnails/..%2Fsettings.json` and `/api/projects/<name>/exports/..%2F..%2Fpresets.json`: both answer 404
+
+### Task 41: Disk-space guard
+- Spec: M75, §6 Disk and project checks
+- 🔲 `MIN_FREE_DISK_MB` in `src/lib/config.ts` (default 1000), documented in `.env.example`
+- 🔲 `storage.freeSpace()` (Node `fs.statfs` on `PROJECTS_DIR`, no new library)
+- 🔲 Import route and export refuse before writing when free space minus what they'll write is under the limit; message "Not enough disk space. Free some space and try again." (en, fr, nl) in the left pane / export toast
+- 🔲 Unit tests: with a fake free space under and over the limit
+- **STOP**:
+  - 🔲 (`MIN_FREE_DISK_MB` set above the disk's free space in `.env`, restart) drop a photo: the message shows, nothing is imported; click [Export]: the same message
+
+### Task 42: Project storage limit
+- Spec: M76, §6 Project storage, §6 Disk and project checks
+- 🔲 `MAX_PROJECT_MB` in `src/lib/config.ts` (default 1500), documented in `.env.example`
+- 🔲 `storage.projectSize(name)`: bytes in `sources/` and `exports/`
+- 🔲 `planImport` (pure, test first) refuses a drop whose new bytes (overwrites by difference) would go over, as a whole, like the photo limit; export refused when the project is already over
+- 🔲 Messages (en, fr, nl): "Only 120 MB left in this project (limit 1,500 MB). This drop is 300 MB.", "This project is full (limit 1,500 MB). Delete photos or old exports."
+- **STOP**:
+  - 🔲 (`MAX_PROJECT_MB=20`, restart) drop photos for 30 MB: refused with the message, nothing imported; drop 5 MB: imported
+
+### Task 43: One import at a time
+- Spec: M77, M22, §6 Queues
+- 🔲 Reuse Task 38's queue (one slot for imports, separate from exports) around the import's prepare-and-save loop
+- 🔲 The import route streams a "waiting" step; the left pane shows "Waiting for another import…" (en, fr, nl), then the usual progress
+- 🔲 Unit tests: two imports run one after the other; a failed import frees the slot; an import and an export run side by side
+- **STOP**:
+  - 🔲 in two tabs on two projects, drop 40 photos in each at once: the second shows "Waiting for another import…", then imports
+
+### Task 44: Optional password and sign-in attempts
+- Spec: M78, M79, §6 Password
+- 🔲 `APP_PASSWORD` in `src/lib/config.ts` (optional, no default), documented in `.env.example`; with it unset the app works as today
+- 🔲 Sign-in logic (pure, test first, Node `crypto`, no new library): constant-time compare; cookie value = HMAC of a fixed text keyed with the password, so changing it signs everyone out; attempts per address in memory: 5 wrong in 15 min → blocked 15 min
+- 🔲 Guard for pages, server actions and API routes (read `node_modules/next/dist/docs/` for the Next.js 16 way: proxy / middleware); the sign-in page, its action, the logo and static files stay open; API routes answer 401
+- 🔲 Sign-in page: one password field, [Sign in], "Wrong password.", "Too many attempts. Try again in 15 minutes." (en, fr, nl); after signing in, back to the page asked for
+- 🔲 E2E runs without `APP_PASSWORD`; one E2E file sets it for its own server or tests the guard through unit tests
+- **STOP**:
+  - 🔲 set `APP_PASSWORD` in `.env`, restart, open the app: the sign-in page shows; a wrong password: "Wrong password."; the right one: the home screen, still signed in after a restart of the browser
+  - 🔲 open a thumbnail address in a private window: refused (401)
+  - 🔲 type 6 wrong passwords: "Too many attempts. Try again in 15 minutes."
+  - 🔲 change `APP_PASSWORD`, restart: the sign-in page shows again

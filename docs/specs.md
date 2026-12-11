@@ -24,7 +24,8 @@ Source: [briefing.md](briefing.md), plus the answers given during step 2 (marked
 - **Files, not a database**: everything is saved as files under `/projects/`, one folder per project, plus one shared presets file. All file access goes through one storage layer, so it can move to cloud storage later.
 - **Runs locally, stays hostable**: nothing may depend on the app running on the user's own machine (e.g. no "open in Finder").
 - **Autosave**: every change is saved immediately. There is no Save button.
-- **Limits in configuration**: the max number of photos per project (100) and the max size of one photo (10 MB) are set in the environment configuration, not in the code.
+- **Limits in configuration**: the max number of photos per project (100), the max size of one photo (10 MB), the max pixels of one photo (100 MP), the max size of the export (43 MP), the max MB per project (1,500 MB), the min free disk (1,000 MB) and the optional password are set in the environment configuration, not in the code.
+- **Protected server**: nothing the user types or drops can make the server run out of memory or disk: sizes, DPI, photos, uploads, names and exports all have limits, checked on the server, never only in the browser. *(answer)*
 - **Translatable interface**: English, French and Dutch; every interface text, number and unit (cm, px, dpi) goes through translation files, never written directly in the interface. *(answer)*
 - **Quiet tool**: minimalist light theme, neutral greys, the photos are the only colourful part (see Design in the briefing).
 
@@ -104,6 +105,18 @@ Source: [briefing.md](briefing.md), plus the answers given during step 2 (marked
 | M65 | Select several photos | In the source pane, a click selects one thumbnail, Cmd-click adds or takes one out of the selection, Shift-click selects the range from the last clicked one; selected thumbnails are outlined in blue. Dragging a selected thumbnail onto the work area adds every selected photo that isn't in the collage yet (M38). Escape or a click on empty space in the pane clears the selection. *(answer)* |
 | M66 | Language | A footer at the bottom of every screen has a language dropdown: "English", "Français", "Nederlands" (each name in its own language). Picking one switches every text on the screen at once, without losing the work on it, and is remembered in a cookie for the next visits. Before any pick, the browser's language decides: French or Dutch → that language, anything else → English. The page's `lang` attribute follows the language. *(answer)* |
 | M67 | App version | The footer shows the app's version, e.g. "v0.1.42", read from `package.json`. Every commit raises the patch number by one (a git pre-commit hook), so the version tells which build is running. *(answer)* |
+| M68 | Export size limit | The export is at most 43 megapixels (configurable, `MAX_EXPORT_MP`) and 65,000 px on each side (the JPG limit). The settings form (new project and Settings section) refuses a size above it with a message under the size, e.g. "Too big to export: 11,811 × 8,268 px (98 MP). Max 43 MP.", and keeps the saved value; a preset that is too big fills the form and shows the same message. The limit is the default puzzle: 64 × 48 cm at 300 dpi = 7,559 × 5,669 px (42.85 MP) fits; 100 × 70 cm at 300 dpi doesn't. *(answer)* |
+| M69 | DPI range | DPI is a whole number from 72 to 300, fixed in the app. Outside the range the form shows "DPI must be between 72 and 300." and keeps the saved value. 300 dpi is the usual print value and the most a print needs. *(answer)* |
+| M70 | Photo pixel limit | A photo with more than 100 megapixels (configurable, `MAX_PHOTO_MP`; width × height read from the file's header, before decoding it) is skipped, with its own count in the message, e.g. "1 file skipped (over 100 megapixels)." It doesn't count against the photo limit (M24). Protects against small files that decode to huge images. *(answer)* |
+| M71 | Upload cap | The browser sends only the files that can be imported: unsupported files (M18) and files over the size limit (M18b) are counted as skipped in the browser and never uploaded. The import route refuses a request bigger than `MAX_PHOTOS` × `MAX_PHOTO_MB` plus 10 MB before reading it, and the left pane shows "This drop is too big. Drop fewer photos at a time." *(answer)* |
+| M72 | One export at a time | Only one export runs at a time on the server, across all projects. A second export waits its turn: its progress bar shows "Waiting for another export…", then runs as usual (M50). *(answer)* |
+| M73 | Name length | Project names (M3, M4) and preset names (M10) are at most 100 characters; a longer name is refused with "Name is too long (max 100 characters)." *(answer)* |
+| M74 | Safe file names | The routes that serve or take a file (thumbnails, exports, import) accept only a plain file name: one with `/`, `\`, `..` or a leading `.` is answered "not found", as is a photo not in the project's photo list or an export not in its `exports/`. The storage layer also refuses any path that would land outside `PROJECTS_DIR`. *(answer)* |
+| M75 | Disk-space guard | Import and export are refused when the disk holding `PROJECTS_DIR` has less than 1,000 MB free (configurable, `MIN_FREE_DISK_MB`): "Not enough disk space. Free some space and try again." Nothing is written. *(answer)* |
+| M76 | Project storage limit | A project's photos and exports take at most 1,500 MB (configurable, `MAX_PROJECT_MB`). A drop that would go over is refused as a whole, like M24: "Only 120 MB left in this project (limit 1,500 MB). This drop is 300 MB." An export that would go over is refused: "This project is full (limit 1,500 MB). Delete photos or old exports." *(answer)* |
+| M77 | One import at a time | Only one import is prepared at a time on the server, across all projects (HEIC conversion and thumbnails are CPU heavy). A second one waits: the left pane shows "Waiting for another import…", then the usual progress (M22). *(answer)* |
+| M78 | Optional password | When `APP_PASSWORD` is set in `.env`, every page, server action and route asks for it first: a sign-in page with one password field. A right password keeps the browser signed in (cookie, 30 days); changing the password signs everyone out. Without `APP_PASSWORD` the app opens as today. *(answer)* |
+| M79 | Sign-in attempts | After 5 wrong passwords from one address within 15 minutes, the sign-in page refuses further tries from it for 15 minutes: "Too many attempts. Try again in 15 minutes." *(answer)* |
 
 ### Should
 
@@ -354,12 +367,23 @@ All data lives under `/projects/`:
 - Offer after an import (M29, M38): it counts only the photos of the import that aren't in the collage; overwritten photos in the collage keep their place (M23c) and aren't asked about. With an empty collage, [Arrange] builds a layout with those photos only (Task 28).
 - Thumbnails in the left pane (M64, M65): a thumbnail in the collage can't be dragged; with the keyboard, Space picks a thumbnail up, an arrow key moves it onto the work area, Space drops it. A successful add clears the selection (Task 28).
 - Undo rearrange (M45, M58): restored only while the collage holds the same photos as the layout it brings back (Task 28).
+- Limits on the server (M68–M79): the server actions (settings, presets, projects) and the routes (import, export) check the same limits as the browser and refuse what's over them; the browser's checks only give the message sooner.
+- A project saved before the limits (size or DPI over them): it still opens and its layout still shows; the Settings section shows the message (M68, M69) and Export is unavailable, with the message as its tooltip, until the size or DPI is changed.
+- Export size (M68): counted on the export pixels (M8), so a change of unit never changes the verdict.
+- Photo pixel limit (M70): checked before the photo is converted or decoded; a HEIC is checked on its own size.
+- Waiting export (M72): leaving the project while it waits cancels nothing; the export still runs and lands in `exports/`.
+- Project storage (M76): counted on `sources/` and `exports/`; thumbnails and the JSON files don't count. Overwritten photos (M23) count by the size difference.
+- Disk and project checks (M75, M76): an import is checked on the files that will really be written, after skipped files and duplicates are left out.
+- Queues (M72, M77): imports and exports have one slot each, so an import and an export can run side by side.
+- Password (M78): the sign-in page, the logo and the language cookie work without it; everything else, thumbnails and downloads included, needs it. The password is compared in constant time and never written into the cookie as it is.
 - Settings section (M13): a dropdown or preset is saved when picked; the name, the size pair (width and height together) and DPI when the field (or the pair) loses focus, or on Enter, so 64 × 48 → 32 × 24 is one same-ratio change. An empty or invalid size or DPI goes back to the saved value (Task 22).
 - Same ratio (M14, M14b): two sizes have the same ratio when their width ÷ height differ by at most 0.5%, so the rounding of a unit switch (whole px, 0.01 cm) never asks (Task 22).
 - Renaming in the Settings section moves the page to the new address; "Saved" and the open Settings section stay (Task 22).
 
 ## 7. Open questions
 
+- ✅ More protection (2026-12-11) → safe file names in routes, disk-space guard, 1,500 MB per project, one import at a time, optional password with a limit on sign-in attempts (M74–M79).
+- ✅ Limits and protection (2026-12-11) → export max 43 MP (64 × 48 cm at 300 dpi) and 65,000 px a side, DPI 72–300, photos max 100 MP, upload cap, one export at a time, names max 100 characters, all checked on the server (M68–M73).
 - ✅ Library vs collage (feedback round, 2026-12-10) → the collage is a selection from the library; imports ask before adding; × on a collage photo only removes it from the collage (M29–M31, M38, M60, M62–M65).
 - ✅ Drop point when adding a photo → where it fits best; landing near the drop point is a later feature (M64).
 
