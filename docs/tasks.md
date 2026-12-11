@@ -496,7 +496,7 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
   - ✅ (Playwright, not kept, through the file picker) (`MAX_PHOTO_MP=1` in `.env`, restart) drop a 12 MP photo and a small one: the small one is imported, "1 file skipped (over 1 megapixels)." shows
 - ⏱️ Agent time: 4 min
 - ⚠️ **Questions**:
-  - 🔲 Export opens each original with the same pixel limit (second guard). A photo imported before the limit, or before `MAX_PHOTO_MP` was lowered, that is over it makes the export fail ("Export failed"), with no message naming the photo. Ok as a rare case, or should export skip the limit for photos already in the project?
+  - ✅ Export opens each original with the same pixel limit (second guard). A photo imported before the limit, or before `MAX_PHOTO_MP` was lowered, that is over it makes the export fail ("Export failed"), with no message naming the photo. Ok as a rare case, or should export skip the limit for photos already in the project? → ok as a rare case, keep it as built
 
 ### Task 37: Upload cap
 - Spec: M71, M18, M18b
@@ -556,7 +556,7 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
   - ✅ (Playwright, not kept, through the file picker) (`MAX_PROJECT_MB=20`, restart) drop photos for 30 MB: refused with the message, nothing imported; drop 5 MB: imported
 - ⏱️ Agent time: 6 min
 - ⚠️ **Questions**:
-  - 🔲 M76 says an export "that would go over" is refused; the task said "when the project is already over", and that's what was built: an export is refused only once `sources/` + `exports/` reach the limit, so the last export can take a project up to one export (≤ ~43 MB) over it. Ok, or should export also count the file it's about to write (as the disk guard does, 1 byte per pixel)?
+  - ✅ M76 says an export "that would go over" is refused; the task said "when the project is already over", and that's what was built: an export is refused only once `sources/` + `exports/` reach the limit, so the last export can take a project up to one export (≤ ~43 MB) over it. Ok, or should export also count the file it's about to write (as the disk guard does, 1 byte per pixel)? → ok as built
 
 ### Task 43: One import at a time
 - Spec: M77, M22, §6 Queues
