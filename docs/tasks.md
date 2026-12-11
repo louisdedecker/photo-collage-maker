@@ -606,6 +606,7 @@ The hosted mode is `APP_MODE=hosted_single_session` (spec M80–M101, briefing `
 - **STOP**:
   - ✅ (E2E: e2e/hosted.spec.ts) open a started session's address in another browser: the same collage shows
   - ✅ (E2E: e2e/hosted.spec.ts) (edit its `session.json` `createdAt` to 5 hours ago) reload: the gone page shows
+- ⏱️ Agent time: 4 min
 
 ### Task 48: Session-scoped server, local features refused
 - Spec: M91, M92, M95, M96, §2 Switched off means refused
