@@ -610,12 +610,12 @@ The hosted mode is `APP_MODE=hosted_single_session` (spec M80–M101, briefing `
 
 ### Task 48: Session-scoped server, local features refused
 - Spec: M91, M92, M95, M96, §2 Switched off means refused
-- 🔲 In hosted mode every route and server action that takes a project (import, thumbnails, export, download, settings, photos, arrange) works only on an alive session (`findSession`), else "not found"
-- 🔲 In hosted mode the server actions create, rename and delete project, and save, delete and restore presets, are refused
-- 🔲 Limits per session (M96): the photo, size, pixel, export, upload and storage limits count on the session's project; the queues and the disk guard stay shared (no change expected: tests only)
-- 🔲 Unit tests: each route / action answers "not found" for an expired session; each switched-off action is refused in hosted mode and still works in local mode
+- ✅ In hosted mode every route and server action that takes a project (import, thumbnails, export, download, settings, photos, arrange) works only on an alive session (`findSession`), else "not found"
+- ✅ In hosted mode the server actions create, rename and delete project, and save, delete and restore presets, are refused
+- ✅ Limits per session (M96): the photo, size, pixel, export, upload and storage limits count on the session's project; the queues and the disk guard stay shared (no change expected: tests only)
+- ✅ Unit tests: each route / action answers "not found" for an expired session; each switched-off action is refused in hosted mode and still works in local mode
 - **STOP**:
-  - 🔲 (E2E) with an expired session's ID, `POST /api/projects/<sessionId>/photos` and its thumbnail address answer 404
+  - ✅ (E2E: e2e/hosted.spec.ts) with an expired session's ID, `POST /api/projects/<sessionId>/photos` and its thumbnail address answer 404
 
 ### Task 49: Hosted project screen
 - Spec: M85, M92, M93, M94, §4 Project screen (hosted mode)
@@ -624,6 +624,7 @@ The hosted mode is `APP_MODE=hosted_single_session` (spec M80–M101, briefing `
 - 🔲 In hosted mode the presets come from the built-in list (`DEFAULT_PRESETS`); `presets.json` is never read or written (M92); unit test: a session's settings form never creates `presets.json`
 - 🔲 Link notice under the top bar: "Anyone with this link can see your photos. Don't share it." (M85), in en / fr / nl
 - 🔲 Latest export only: in hosted mode a new export deletes the session's previous one after it's saved (M94); unit test
+- 🔲 Without the Name field, the hosted settings form still sends the session ID as the name: `saveSettings` refuses any other name in hosted mode (M91, M93, from Task 48)
 - **STOP**:
   - 🔲 (E2E) the project screen shows the link notice, no name, no "← Projects", no Name field; the preset list holds the two puzzle presets only
   - 🔲 (E2E) export twice: `exports/` holds one file, the latest

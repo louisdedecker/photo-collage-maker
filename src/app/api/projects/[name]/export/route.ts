@@ -3,7 +3,8 @@
  * originals at full size and saves it in the project's `exports/`. One export runs at a time on the
  * server, across all projects: the answer is a stream of `ExportEvent`s, one JSON object per line:
  * `waiting` (only when another export runs), `started`, then `result` with the file name written
- * (or `error`). Before any stream: 404 for an unknown project, 409 when the project has no layout
+ * (or `error`). Before any stream: 404 for an unknown project (in the hosted
+ * mode, one that isn't an alive session, M95), 409 when the project has no layout
  * (M52), 422 when its size or DPI breaks the limits (M68, M69), 507 when the file would leave less
  * free disk space than `MIN_FREE_DISK_MB` (M75), or when the project's photos and exports already take
  * `MAX_PROJECT_MB` (M76); the 507's `reason` says which (`disk-full`, `project-full`); checked again
@@ -15,10 +16,12 @@ import { exportProblem, exportProject } from "@/lib/export";
 import { encodeExportEvent, EXPORT_EVENTS_TYPE, type ExportEvent } from "@/lib/export/events";
 import { exportInTurn } from "@/lib/export/queued";
 import { sharedSlot } from "@/lib/queue";
+import { projectReachable } from "@/lib/sessions/guard";
 import { storage, StorageError } from "@/lib/storage";
 
 export async function POST(_request: Request, ctx: RouteContext<"/api/projects/[name]/export">) {
   const { name } = await ctx.params;
+  if (!(await projectReachable(name))) return Response.json({ error: "Project not found" }, { status: 404 });
   const limits = {
     maxExportMp: config.maxExportMp,
     maxPhotoMp: config.maxPhotoMp,

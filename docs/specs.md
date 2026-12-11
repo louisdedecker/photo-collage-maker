@@ -550,6 +550,7 @@ All data lives under `/projects/`:
 - Hosted mode, expiry during work: an import or export already running when the session expires may finish, but its result is deleted with the session; the page then shows the gone page.
 - Hosted mode, time left (M88): rounded down to the minute, updated while the page is open.
 - Hosted mode, unknown address: a session ID that isn't a well-formed ID is the gone page too (M90), never an error.
+- Hosted mode, settings (M91, M93): a settings change whose name isn't the session ID is refused by the server, so a session's folder can't be renamed (Task 48).
 - Hosted mode, language (M66): the `locale` cookie is the only cookie; it is functional, not tracking.
 - Hosted set-up (outside the app, from the briefing): Docker container as a non-root user with only `sessions/` writable, limited to 2 CPUs and 3 GB of memory; image work uses one thread per job; Caddy in front (HTTPS, request body limit, `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`, `frame-ancestors 'none'`) and logging no session IDs; alerts on disk, CPU and RAM; the benchmark run on the VPS before the site opens.
 

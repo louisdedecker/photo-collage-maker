@@ -2,10 +2,11 @@
 
 /**
  * Server actions for a project's photos (spec §4 Project screen). Local single-user app: no auth,
- * but every value from the client is checked.
+ * but every value from the client is checked. Hosted mode: an alive session's project only (M95).
  */
 import { refresh } from "next/cache";
 import { addToCollage as addToProjectCollage, cropProjectPhoto, removeFromCollage as removeFromProjectCollage, removeProjectPhoto, swapProjectPhotos } from "@/lib/arrange";
+import { assertProjectReachable } from "@/lib/sessions/guard";
 import { storage } from "@/lib/storage";
 
 const newSeed = () => Math.floor(Math.random() * 2 ** 31);
@@ -18,6 +19,7 @@ const newSeed = () => Math.floor(Math.random() * 2 ** 31);
 export async function addToCollage(name: string, photos: readonly string[]): Promise<boolean> {
   if (typeof name !== "string") throw new TypeError("name must be a string");
   if (!Array.isArray(photos) || !photos.every((p) => typeof p === "string")) throw new TypeError("photos must be strings");
+  await assertProjectReachable(name);
   const layout = await addToProjectCollage(storage, name, photos, newSeed());
   if (!layout) return false;
   refresh();
@@ -32,6 +34,7 @@ export async function addToCollage(name: string, photos: readonly string[]): Pro
 export async function removeFromCollage(name: string, photo: string): Promise<boolean> {
   if (typeof name !== "string") throw new TypeError("name must be a string");
   if (typeof photo !== "string") throw new TypeError("photo must be a string");
+  await assertProjectReachable(name);
   const removed = await removeFromProjectCollage(storage, name, photo, newSeed());
   if (removed) refresh();
   return removed;
@@ -44,6 +47,7 @@ export async function removeFromCollage(name: string, photo: string): Promise<bo
 export async function removePhoto(name: string, photo: string): Promise<void> {
   if (typeof name !== "string") throw new TypeError("name must be a string");
   if (typeof photo !== "string") throw new TypeError("photo must be a string");
+  await assertProjectReachable(name);
   await removeProjectPhoto(storage, name, photo, newSeed());
   refresh();
 }
@@ -56,6 +60,7 @@ export async function removePhoto(name: string, photo: string): Promise<void> {
 export async function swapPhotos(name: string, a: string, b: string): Promise<boolean> {
   if (typeof name !== "string") throw new TypeError("name must be a string");
   if (typeof a !== "string" || typeof b !== "string") throw new TypeError("photos must be strings");
+  await assertProjectReachable(name);
   const layout = await swapProjectPhotos(storage, name, a, b, newSeed());
   if (!layout) return false;
   refresh();
@@ -70,6 +75,7 @@ export async function cropPhoto(name: string, photo: string, cropX: number, crop
   if (typeof name !== "string") throw new TypeError("name must be a string");
   if (typeof photo !== "string") throw new TypeError("photo must be a string");
   if (!Number.isFinite(cropX) || !Number.isFinite(cropY)) throw new TypeError("crop must be finite numbers");
+  await assertProjectReachable(name);
   const layout = await cropProjectPhoto(storage, name, photo, cropX, cropY);
   if (!layout) return false;
   refresh();

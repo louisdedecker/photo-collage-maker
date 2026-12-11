@@ -98,3 +98,27 @@ test("a session whose hours are up shows the gone page (M86, M90)", async ({ pag
   expect(response?.status()).toBe(404);
   await expect(page.getByText(GONE)).toBeVisible();
 });
+
+test("an expired session's import and thumbnail addresses answer 404 (M95)", async ({ page, request }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Start a collage" }).click();
+  await expect(page).toHaveURL(UUID);
+  const id = page.url().match(UUID)![1];
+  const photo = await sharp({ create: { width: 400, height: 300, channels: 3, background: { r: 90, g: 200, b: 120 } } })
+    .jpeg()
+    .toBuffer();
+  await page.waitForLoadState("networkidle");
+  await page.getByTestId("big-files-input").setInputFiles({ name: "IMG_3.jpg", mimeType: "image/jpeg", buffer: photo });
+  await expect(page.getByRole("alertdialog").getByText("Arrange 1 photo automatically?")).toBeVisible();
+  const thumbnail = `/api/projects/${id}/thumbnails/IMG_3.jpg`;
+  expect((await request.get(thumbnail)).status()).toBe(200);
+
+  await setSessionCreatedAt(id, new Date(Date.now() - 5 * 60 * 60 * 1000));
+  const upload = await request.post(`/api/projects/${id}/photos`, {
+    multipart: { files: { name: "IMG_4.jpg", mimeType: "image/jpeg", buffer: photo } },
+  });
+  expect(upload.status()).toBe(404);
+  expect((await request.get(thumbnail)).status()).toBe(404);
+  // The folder is still on disk (no cleanup yet): only the expiry refuses.
+  expect(await listSessionFolders()).toEqual([id]);
+});
