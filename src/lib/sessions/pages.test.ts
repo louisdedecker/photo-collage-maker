@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pageAnswer } from "./pages";
+import { pageAnswer, pageHeaders } from "./pages";
 
 const ID = "0b7f4c6e-3a1d-4f2b-9c8e-5d6a7b8c9d0e";
 const alive = async (id: string) => id === ID;
@@ -48,5 +48,15 @@ describe("pageAnswer in the hosted mode (M84, M90, M91)", () => {
     expect(await hosted("/")).toBe("ok");
     expect(await hosted("/projectsX")).toBe("ok");
     expect(await hosted("/legal")).toBe("ok");
+  });
+});
+
+describe("pageHeaders (M101)", () => {
+  it("tells the browser to send no referrer in the hosted mode", () => {
+    expect(pageHeaders("hosted_single_session")).toEqual({ "Referrer-Policy": "no-referrer" });
+  });
+
+  it("adds nothing in the local mode (M80)", () => {
+    expect(pageHeaders("local")).toEqual({});
   });
 });

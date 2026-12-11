@@ -304,3 +304,20 @@ test("the footer's Legal link opens the legal page; the contact address is a mai
   await expect(statusBar.getByRole("link", { name: HOSTED_CONTACT_EMAIL })).toBeVisible();
   await page.screenshot({ path: "test-results/hosted-footer.png" });
 });
+
+test("every page tells the browser to send no referrer: the start page, a session, the legal page, the gone page (M101)", async ({
+  page,
+}) => {
+  const start = await page.goto("/");
+  expect(start?.headers()["referrer-policy"]).toBe("no-referrer");
+  await page.getByRole("button", { name: "Start a collage" }).click();
+  await expect(page).toHaveURL(UUID);
+
+  const session = await page.goto(page.url());
+  expect(session?.status()).toBe(200);
+  expect(session?.headers()["referrer-policy"]).toBe("no-referrer");
+  for (const path of ["/legal", `/s/${crypto.randomUUID()}`]) {
+    const response = await page.goto(path);
+    expect(response?.headers()["referrer-policy"]).toBe("no-referrer");
+  }
+});

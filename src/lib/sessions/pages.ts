@@ -28,3 +28,12 @@ export async function pageAnswer(
   const id = pathname.match(SESSION_ID_SEGMENT)?.[1];
   return id !== undefined && (await isAlive(id)) ? "ok" : "gone";
 }
+
+/**
+ * Headers every page answers with (M101, §2 The address is the key). Hosted mode: no referrer, so a
+ * link or a resource on another site never gets the session's address. Local mode: none (M80). Set
+ * per request by the proxy, so the mode is read when the server runs, not baked in at build.
+ */
+export function pageHeaders(mode: AppMode): Record<string, string> {
+  return mode === "hosted_single_session" ? { "Referrer-Policy": "no-referrer" } : {};
+}

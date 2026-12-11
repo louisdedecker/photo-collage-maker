@@ -31,7 +31,7 @@ export async function sweepExpiredSessions(storage: Storage, clock: SessionClock
       await deleteSession(storage, id);
       deleted.push(id);
     } catch (error) {
-      log(`Could not delete the expired session ${id}`, error);
+      log("Could not delete an expired session", error);
     }
   }
   return deleted;
