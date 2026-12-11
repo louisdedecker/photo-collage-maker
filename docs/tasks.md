@@ -664,6 +664,7 @@ The hosted mode is `APP_MODE=hosted_single_session` (spec M80–M101, briefing `
 - **STOP**:
   - 🔲 read the legal page in English, French and Dutch: complete, nothing odd
   - 🔲 click the contact address: the mail app opens with `photo-collage@supertoaster.be`
+- ⏱️ Agent time: 5 min
 - ⚠️ **Questions**:
   - 🔲 M97 asks for "who runs the site"; no name is in the spec or the config, so the page says "Photo Collage Maker is a free, non-commercial demo, run as a personal project." with the contact address, and no person's or company's name (Belgian law asks for the operator's name). Ok as is, or which name should it show (a fixed text in the messages, or a new setting such as `OPERATOR_NAME`)?
 
