@@ -35,7 +35,7 @@ export default function HomePage() {
   );
 }
 
-/** [+ New project] with the shared presets, read fresh on every request (M9, M10). */
+/** [+ New collage] with the shared presets, read fresh on every request (M9, M10). */
 async function NewProject() {
   await connection();
   const presets = await storage.readPresets();

@@ -13,7 +13,7 @@ test.beforeEach(async () => {
 test("with no projects, the home screen shows 'No projects yet' (M54)", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByText("No projects yet")).toBeVisible();
-  await expect(page.getByRole("button", { name: "New project" })).toHaveCount(2);
+  await expect(page.getByRole("button", { name: "New collage" })).toHaveCount(2);
 });
 
 test("projects on disk are listed newest first and open the project screen (M1)", async ({ page }) => {
@@ -79,11 +79,11 @@ test("delete asks first, then removes the row and the folder (M6)", async ({ pag
   expect(await listProjectFolders()).toEqual(["Keep"]);
 });
 
-test("New project: name rules, then Create makes the folder and opens the project (M2, M3)", async ({ page }) => {
+test("New collage: name rules, then Create makes the folder and opens the project (M2, M3)", async ({ page }) => {
   await addProject("Summer");
   await page.goto("/");
-  await page.getByRole("button", { name: "New project" }).click();
-  const dialog = page.getByRole("dialog", { name: "New project" });
+  await page.getByRole("button", { name: "New collage" }).click();
+  const dialog = page.getByRole("dialog", { name: "New collage" });
   const name = dialog.getByLabel("Name");
   const create = dialog.getByRole("button", { name: "Create" });
 
@@ -125,25 +125,25 @@ test("New project: name rules, then Create makes the folder and opens the projec
   });
 });
 
-test("New project: back to the home screen with [Projects], the dialog is closed", async ({ page }) => {
+test("New collage: back to the home screen with [Projects], the dialog is closed", async ({ page }) => {
   await addProject("Summer");
   await page.goto("/");
-  await page.getByRole("button", { name: "New project" }).click();
-  const dialog = page.getByRole("dialog", { name: "New project" });
+  await page.getByRole("button", { name: "New collage" }).click();
+  const dialog = page.getByRole("dialog", { name: "New collage" });
   await dialog.getByLabel("Name").fill("Test");
   await dialog.getByRole("button", { name: "Create" }).click();
   await expect(page).toHaveURL(/\/projects\/Test$/);
 
   await page.getByRole("link", { name: "Projects" }).filter({ visible: true }).click();
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole("button", { name: "New project" }).filter({ visible: true })).toBeVisible();
-  await expect(page.getByRole("dialog", { name: "New project" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "New collage" }).filter({ visible: true })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "New collage" })).toHaveCount(0);
 });
 
-test("New project: switching the unit converts the size; Cancel creates nothing (M7)", async ({ page }) => {
+test("New collage: switching the unit converts the size; Cancel creates nothing (M7)", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "New project" }).first().click();
-  const dialog = page.getByRole("dialog", { name: "New project" });
+  await page.getByRole("button", { name: "New collage" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "New collage" });
 
   await dialog.getByLabel("Unit").click();
   await page.getByRole("option", { name: "px" }).click();

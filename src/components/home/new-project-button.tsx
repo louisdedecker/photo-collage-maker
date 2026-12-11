@@ -24,7 +24,7 @@ type NewProjectButtonProps = {
   presets?: readonly Preset[];
 };
 
-/** [+ New project]: the settings form as a dialog; [Create] makes the project and opens it (M2, M3). */
+/** [+ New collage]: the settings form as a dialog; [Create] makes the project and opens it (M2, M3). */
 export function NewProjectButton({ defaultValues, choices, presets }: NewProjectButtonProps) {
   const t = useTranslations();
   const router = useRouter();

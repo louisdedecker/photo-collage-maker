@@ -430,11 +430,11 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 
 ### Task 32: "New collage" button
 - Spec: M2, M54, §Home screen
-- 🔲 The home screen's top button and the empty-state button read "+ New collage", the dialog's title reads "New collage" (`messages/en.json`); "Projects", "No projects yet" and the other texts stay
-- 🔲 E2E tests that look for "New project" updated (`e2e/home.spec.ts` and the others)
+- ✅ The home screen's top button and the empty-state button read "+ New collage", the dialog's title reads "New collage" (`messages/en.json`); "Projects", "No projects yet" and the other texts stay
+- ✅ E2E tests that look for "New project" updated (`e2e/home.spec.ts` and the others)
 - **STOP**:
-  - 🔲 open the home screen: the top button reads [+ New collage]; click it: the dialog is titled "New collage"; create a project: it opens as before
-  - 🔲 with no projects: "No projects yet" and [+ New collage]
+  - ✅ (E2E: e2e/home.spec.ts) open the home screen: the top button reads [+ New collage]; click it: the dialog is titled "New collage"; create a project: it opens as before
+  - ✅ (E2E: e2e/home.spec.ts) with no projects: "No projects yet" and [+ New collage]
 
 ### Task 33: App version in the footer
 - Spec: M67, §Home screen, §Project screen

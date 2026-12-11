@@ -3,7 +3,7 @@
     "title": "Photo Collage Maker"
   },
   "Home": {
-    "newProject": "New project",
+    "newProject": "New collage",
     "empty": "No projects yet",
     "projectsLabel": "Projects",
     "projectActions": "Actions for {name}",
@@ -29,7 +29,7 @@
   },
   "Settings": {
     "title": "Settings",
-    "newProjectTitle": "New project",
+    "newProjectTitle": "New collage",
     "newProjectDescription": "Choose a name and the export size.",
     "name": "Name",
     "preset": "Preset",
