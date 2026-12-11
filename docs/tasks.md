@@ -458,13 +458,14 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - ✅ Language dropdown in the footer next to the version (Task 33), on both screens: "English", "Français", "Nederlands"; picking one saves the `locale` cookie (server action, ~1 year) and refreshes the page in place: the collage, the selection, the open Settings section and any open dialog stay
 - ✅ Numbers and units shown through next-intl follow the language (e.g. "64 × 48 cm", decimals with a comma in French and Dutch); the size and DPI inputs keep working as today
 - ✅ E2E test `e2e/language.spec.ts`: pick "Français" on the home screen → French texts, still French after a reload and in a project; a browser in Dutch (Playwright `locale: "nl-BE"`) without the cookie → Dutch at the first visit
+- 🔲 The layout systems are named "Pinwheel" and "Slicing" in every language (`fr.json`, `nl.json`) (from Task 34 question)
 - **STOP**:
-  - 🔲 on the home screen, pick "Français" in the footer: every text is in French, e.g. [+ Nouveau collage]; reload: still French
-  - 🔲 open a project with a collage, open Settings, pick "Nederlands": every text is in Dutch, the collage and the open Settings section stay as they were
-  - 🔲 read through the French and Dutch texts on both screens and in the dialogs (import, rename, delete, ratio, export toast): nothing left in English, nothing that reads oddly
+  - ✅ on the home screen, pick "Français" in the footer: every text is in French, e.g. [+ Nouveau collage]; reload: still French
+  - ✅ open a project with a collage, open Settings, pick "Nederlands": every text is in Dutch, the collage and the open Settings section stay as they were
+  - ✅ read through the French and Dutch texts on both screens and in the dialogs (import, rename, delete, ratio, export toast): nothing left in English, nothing that reads oddly
   - ✅ (E2E: e2e/language.spec.ts) clear the cookie, set the browser's language to French: the app opens in French; to German: in English
 - ⏱️ Agent time: 9 min
 - ⚠️ **Questions**:
-  - 🔲 The default presets ("Puzzle landscape", …) are data in `presets.json`, so their names stay in English in French and Dutch: translate the defaults (only for new installs / "Restore default presets"), or leave them?
-  - 🔲 The layout systems are translated ("Moulinet" / "Découpe", "Windmolen" / "Snijden"): keep that, or keep "Pinwheel" / "Slicing" as names in every language?
-  - 🔲 A browser set to "English, then French" opens in English: the first of English, French or Dutch in its list wins (a German-first browser with French second opens in French). Ok?
+  - 🔲 The default presets ("Puzzle landscape", …) are data in `presets.json`, so their names stay in English in French and Dutch: translate the defaults (only for new installs / "Restore default presets"), or leave them? → leave them
+  - 🔲 The layout systems are translated ("Moulinet" / "Découpe", "Windmolen" / "Snijden"): keep that, or keep "Pinwheel" / "Slicing" as names in every language? → "Pinwheel" / "Slicing" in every language
+  - 🔲 A browser set to "English, then French" opens in English: the first of English, French or Dutch in its list wins (a German-first browser with French second opens in French). Ok? → ok
