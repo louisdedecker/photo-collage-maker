@@ -702,3 +702,4 @@ The hosted mode is `APP_MODE=hosted_single_session` (spec M80–M101, briefing `
   - 🔲 a short video or GIF of the app (import, arrange, swap, export)
 - **STOP**:
   - 🔲 read the README on GitHub (or in a Markdown preview): clear for someone who has never seen the project; every link works
+- ⏱️ Agent time: 1 min
