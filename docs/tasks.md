@@ -684,6 +684,7 @@ The hosted mode is `APP_MODE=hosted_single_session` (spec M80–M101, briefing `
 - ✅ Unit test or E2E: the header is on `/`, `/s/<id>` and `/legal`
 - **STOP**:
   - ✅ (E2E: e2e/hosted.spec.ts) the response of `/s/<id>` has `Referrer-Policy: no-referrer`
+- ⏱️ Agent time: 5 min
 - ⚠️ **Questions**:
   - 🔲 Seen while checking the header on a production build (`npm run build` + `next start`), and already so before this task: the proxy's 404 rewrite isn't applied there, so `/s/abc`, `/projects/x` (hosted) and `/legal` (local) answer HTTP 200 (the pages still show the gone / not-found content); in the dev server, where the E2E tests run, they answer 404 (M90, M91). Fix it now (a fix task), or leave it?
 
