@@ -435,6 +435,7 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - **STOP**:
   - ✅ (E2E: e2e/home.spec.ts) open the home screen: the top button reads [+ New collage]; click it: the dialog is titled "New collage"; create a project: it opens as before
   - ✅ (E2E: e2e/home.spec.ts) with no projects: "No projects yet" and [+ New collage]
+- ⏱️ Agent time: 1 min
 
 ### Task 33: App version in the footer
 - Spec: M67, §Home screen, §Project screen
