@@ -577,6 +577,9 @@ The hosted mode is `APP_MODE=hosted_single_session` (spec M80–M101, briefing [
 - 🔲 In hosted mode `PROJECTS_DIR` holds one folder per session (`./sessions` on the server); a session's collage is the project named after its session ID, so `sessions/<sessionId>/` holds `settings.json`, `layout.json`, `sources/`, `thumbnails/`, `exports/` and the existing storage, arrange, import and export are reused
 - 🔲 `src/lib/sessions/` (test first, all file access through `src/lib/storage/`): `createSession` (ID from `crypto.randomUUID()`, `session.json` with `createdAt`, the project with the default settings: "Puzzle landscape" 64 × 48 cm, 300 dpi, Pinwheel, by file name), `findSession` (a well-formed ID whose folder and `session.json` exist and whose `SESSION_HOURS` aren't up, else gone), `countAliveSessions`, `deleteSession`, `expiredSessions`
 - 🔲 Unit tests: a malformed ID, a missing folder, a session one minute before and one minute after its hours are up; the count ignores expired sessions whose folder is still there; delete removes the whole folder
+- **STOP**:
+  - 🔲 (`APP_MODE` missing from `.env`, restart) `npm test` and `npm run e2e` pass: the local app works as before
+  - 🔲 (`APP_MODE=nonsense`, restart) the home screen with the project list shows: an unknown value is the local mode
 
 ### Task 46: Start page and starting a session
 - Spec: M81, M82, M83, §4 Start page (hosted mode)
@@ -584,7 +587,7 @@ The hosted mode is `APP_MODE=hosted_single_session` (spec M80–M101, briefing [
 - 🔲 Server action `startSession`: refused with "The site is busy. Try again later." when `MAX_SESSIONS` sessions are alive or the disk-space guard (M75) trips; otherwise creates the session and redirects to `/s/<sessionId>`
 - 🔲 All texts in `messages/en.json`, `fr.json`, `nl.json`
 - 🔲 Unit tests: the cap at 19, 20 and 21 alive sessions; the disk guard refuses
-- 🔲 E2E test (hosted mode: a second Playwright project with its own dev server, port and projects folder, `APP_MODE=hosted_single_session`): open `/`, no session folder exists; click [Start a collage]: the address is `/s/<uuid>`, the project screen shows, drop a photo and [Arrange]: the collage shows
+- 🔲 E2E test `e2e/hosted.spec.ts`, the hosted mode's one E2E file (a second Playwright project with its own dev server, port and projects folder, `APP_MODE=hosted_single_session`); later hosted tasks add their cases to it: open `/`, no session folder exists; click [Start a collage]: the address is `/s/<uuid>`, the project screen shows, drop a photo and [Arrange]: the collage shows
 - **STOP**:
   - 🔲 (`APP_MODE=hosted_single_session`, restart) open `/`: the start page shows; nothing new in the projects folder
   - 🔲 click [Start a collage]: the project screen at `/s/<id>`, 64 × 48 cm · 300 dpi
@@ -593,9 +596,9 @@ The hosted mode is `APP_MODE=hosted_single_session` (spec M80–M101, briefing [
 ### Task 47: Session page, gone page, local pages off
 - Spec: M84, M90, M91, §4 Gone page (hosted mode)
 - 🔲 `/s/[sessionId]`: the project screen of the session's collage (the project screen's components reused), only in hosted mode; in local mode it answers "not found"
-- 🔲 Gone page for an expired, deleted, unknown or malformed session ID: "This collage doesn't exist or was deleted. Collages are deleted 4 hours after they're started." [Start a new collage] → `/`, HTTP 404, texts in en / fr / nl
+- 🔲 Gone page for an expired, deleted, unknown or malformed session ID: "This collage doesn't exist or was deleted. Collages are deleted 4 hours after they're started." (the hours from `SESSION_HOURS`) [Start a new collage] → `/`, HTTP 404, texts in en / fr / nl
 - 🔲 In hosted mode the home screen's project list and `/projects/...` answer "not found"
-- 🔲 E2E (hosted): `/s/<random uuid>` and `/s/abc` show the gone page; `/projects/<name>` answers 404; reloading a started session's address shows it again
+- 🔲 E2E cases in `e2e/hosted.spec.ts`: `/s/<random uuid>` and `/s/abc` show the gone page; `/projects/<name>` answers 404; reloading a started session's address shows it again
 - **STOP**:
   - 🔲 open a started session's address in another browser: the same collage shows
   - 🔲 (edit its `session.json` `createdAt` to 5 hours ago) reload: the gone page shows
@@ -613,6 +616,7 @@ The hosted mode is `APP_MODE=hosted_single_session` (spec M80–M101, briefing [
 - Spec: M85, M92, M93, M94, §4 Project screen (hosted mode)
 - 🔲 Top bar without "← Projects" and the name; Settings section without the Name field (M93)
 - 🔲 Preset picker read-only: the two puzzle presets, no [+], no bin, no "Save current size as preset…", no "Restore default presets" (M92)
+- 🔲 In hosted mode the presets come from the built-in list (`DEFAULT_PRESETS`); `presets.json` is never read or written (M92); unit test: a session's settings form never creates `presets.json`
 - 🔲 Link notice under the top bar: "Anyone with this link can see your photos. Don't share it." (M85), in en / fr / nl
 - 🔲 Latest export only: in hosted mode a new export deletes the session's previous one after it's saved (M94); unit test
 - **STOP**:
@@ -625,7 +629,7 @@ The hosted mode is `APP_MODE=hosted_single_session` (spec M80–M101, briefing [
 - 🔲 [Delete now] → "Delete your collage and photos now? This can't be undone." [Delete] [Cancel]; server action `deleteSessionNow` deletes the session folder, then opens `/` with "Your collage and photos were deleted."
 - 🔲 When the session expires with the page open, the next action or reload shows the gone page
 - 🔲 Unit tests: countdown texts at 4 h, 3 h 20 min, 31 min, 30 min, 1 min; the action deletes only its own session
-- 🔲 E2E test (hosted): start a session, [Delete now], [Delete]: the start page with the message; the old address shows the gone page; the session folder is gone
+- 🔲 E2E case in `e2e/hosted.spec.ts`: start a session, [Delete now], [Delete]: the start page with the message; the old address shows the gone page; the session folder is gone
 - **STOP**:
   - 🔲 the time left reads well in the top bar next to [Delete now]
   - 🔲 (`createdAt` set to 3 h 45 min ago) reload: amber time left and the export warning
@@ -634,13 +638,14 @@ The hosted mode is `APP_MODE=hosted_single_session` (spec M80–M101, briefing [
 - Spec: M87, M86
 - 🔲 `src/instrumentation.ts` `register()` (only when `NEXT_RUNTIME === "nodejs"` and in hosted mode): deletes expired sessions' folders once at start, then every 15 minutes
 - 🔲 Unit tests: the sweep deletes expired sessions only and keeps going when a folder is deleted meanwhile (e.g. by [Delete now])
+- 🔲 An import or export still running when its session's folder is deleted (sweep or [Delete now]) ends with an error answer, no crash, and writes nothing back (no folder re-created); its queue slot is freed (§6 Hosted mode, expiry during work); unit test
 - **STOP**:
   - 🔲 (one session's `createdAt` set to 5 hours ago, restart the server) its folder is deleted at start; the other sessions stay
 
 ### Task 52: Legal page and contact address
 - Spec: M97, M98, §4 Legal page (hosted mode)
 - 🔲 `CONTACT_EMAIL` in `src/lib/config.ts`, empty in `.env.example`
-- 🔲 `/legal` in hosted mode ("not found" in local mode): "Legal notice and privacy" with the texts of M97, through next-intl (en, fr, nl), its own translated title
+- 🔲 `/legal` in hosted mode ("not found" in local mode): "Legal notice and privacy" with the texts of M97, through next-intl (en, fr, nl), its own translated title; the deletion delay comes from `SESSION_HOURS`
 - 🔲 Contact address: the server sends it in pieces, a small client component puts it together into a `mailto:` link; not shown when `CONTACT_EMAIL` is empty
 - 🔲 Footer in hosted mode (start page, project screen, gone page, legal page): "Legal" link and the contact address, next to the version and language
 - 🔲 Unit test: the page's HTML never holds the full address
