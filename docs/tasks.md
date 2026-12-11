@@ -616,6 +616,7 @@ The hosted mode is `APP_MODE=hosted_single_session` (spec M80–M101, briefing `
 - ✅ Unit tests: each route / action answers "not found" for an expired session; each switched-off action is refused in hosted mode and still works in local mode
 - **STOP**:
   - ✅ (E2E: e2e/hosted.spec.ts) with an expired session's ID, `POST /api/projects/<sessionId>/photos` and its thumbnail address answer 404
+- ⏱️ Agent time: 6 min
 
 ### Task 49: Hosted project screen
 - Spec: M85, M92, M93, M94, §4 Project screen (hosted mode)
