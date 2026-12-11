@@ -534,6 +534,7 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - ✅ Unit tests: `../settings.json`, `..%2Fsettings.json`, `.hidden`, an absolute path, a name not in the list → not found; a real photo and a real export still served
 - **STOP**:
   - ✅ (E2E: e2e/routes.spec.ts) open `/api/projects/<name>/thumbnails/..%2Fsettings.json` and `/api/projects/<name>/exports/..%2F..%2Fpresets.json`: both answer 404
+- ⏱️ Agent time: 3 min
 
 ### Task 41: Disk-space guard
 - Spec: M75, §6 Disk and project checks
