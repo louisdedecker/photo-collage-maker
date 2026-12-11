@@ -506,6 +506,7 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - ✅ E2E: a drop with a file over the size limit and a photo: only the photo is uploaded, the skipped message is the same as before
 - **STOP**:
   - ✅ (Playwright, not kept, through the folder picker) drop a folder holding photos and a big video (> 100 MB): the import starts at once (the video isn't uploaded), the photos are imported, "1 file skipped" shows
+- ⏱️ Agent time: 5 min
 
 ### Task 38: One export at a time
 - Spec: M72, M50, §6 Waiting export
