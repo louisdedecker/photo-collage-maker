@@ -652,6 +652,7 @@ The hosted mode is `APP_MODE=hosted_single_session` (spec M80–M101, briefing `
 - ✅ An import or export still running when its session's folder is deleted (sweep or [Delete now]) ends with an error answer, no crash, and writes nothing back (no folder re-created); its queue slot is freed (§6 Hosted mode, expiry during work); unit test
 - **STOP**:
   - ✅ (dev server in hosted mode, not kept) (one session's `createdAt` set to 5 hours ago, restart the server) its folder is deleted at start; the other sessions stay
+- ⏱️ Agent time: 7 min
 
 ### Task 52: Legal page and contact address
 - Spec: M97, M98, §4 Legal page (hosted mode)
