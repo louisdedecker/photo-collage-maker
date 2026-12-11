@@ -629,6 +629,7 @@ The hosted mode is `APP_MODE=hosted_single_session` (spec M80–M101, briefing `
 - **STOP**:
   - ✅ (E2E: e2e/hosted.spec.ts) the project screen shows the link notice, no name, no "← Projects", no Name field; the preset list holds the two puzzle presets only
   - ✅ (E2E: e2e/hosted.spec.ts) export twice: `exports/` holds one file, the latest
+- ⏱️ Agent time: 5 min
 
 ### Task 50: Time left and Delete now
 - Spec: M86, M88, M89, §4 Project screen (hosted mode), §6 Hosted mode
