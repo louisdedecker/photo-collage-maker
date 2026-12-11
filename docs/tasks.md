@@ -692,11 +692,11 @@ The hosted mode is `APP_MODE=hosted_single_session` (spec M80–M101, briefing `
 
 ### Task 55: README
 - Spec: none (the repository goes public on GitHub, also as a portfolio)
-- 🔲 `README.md` at the root, written for people (the docs in `docs/` are written for the agent):
-  - 🔲 what the app does, in 3 lines
-  - 🔲 how the project was made: the method (briefing → specs → tasks → cross-check → implementation with STOP checks, with Claude Code), with links to `docs/project_methodology.md`, `docs/briefing.md`, `docs/specs.md`, `docs/tasks.md`
-  - 🔲 the layout engine in a few lines, with a link to `docs/layout-algorithm.md`
-  - 🔲 tech stack and the commands to run it (`npm install`, `.env.example` → `.env`, `npm run dev`, `npm test`, `npm run e2e`)
+- ✅ `README.md` at the root, written for people (the docs in `docs/` are written for the agent):
+  - ✅ what the app does, in 3 lines
+  - ✅ how the project was made: the method (briefing → specs → tasks → cross-check → implementation with STOP checks, with Claude Code), with links to `docs/project_methodology.md`, `docs/briefing.md`, `docs/specs.md`, `docs/tasks.md`
+  - ✅ the layout engine in a few lines, with a link to `docs/layout-algorithm.md`
+  - ✅ tech stack and the commands to run it (`npm install`, `.env.example` → `.env`, `npm run dev`, `npm test`, `npm run e2e`)
 - 🔲 Later, once the hosted mode is online:
   - 🔲 a link to the hosted version
   - 🔲 a short video or GIF of the app (import, arrange, swap, export)
