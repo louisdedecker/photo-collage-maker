@@ -554,6 +554,7 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - ✅ Messages (en, fr, nl): "Only 120 MB left in this project (limit 1,500 MB). This drop is 300 MB.", "This project is full (limit 1,500 MB). Delete photos or old exports."
 - **STOP**:
   - ✅ (Playwright, not kept, through the file picker) (`MAX_PROJECT_MB=20`, restart) drop photos for 30 MB: refused with the message, nothing imported; drop 5 MB: imported
+- ⏱️ Agent time: 6 min
 - ⚠️ **Questions**:
   - 🔲 M76 says an export "that would go over" is refused; the task said "when the project is already over", and that's what was built: an export is refused only once `sources/` + `exports/` reach the limit, so the last export can take a project up to one export (≤ ~43 MB) over it. Ok, or should export also count the file it's about to write (as the disk guard does, 1 byte per pixel)?
 
