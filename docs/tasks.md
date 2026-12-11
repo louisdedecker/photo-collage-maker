@@ -675,6 +675,7 @@ The hosted mode is `APP_MODE=hosted_single_session` (spec M80–M101, briefing `
 - ✅ Unit tests: the address rewrite on `/s/<uuid>` and `/s/<uuid>?x`; no tag in local mode or with an empty value
 - **STOP**:
   - 🔲 (on the VPS, with Umami running) use the site for a session: Umami's dashboard shows `/` and `/s/[session]`, the five events, and no session ID anywhere
+- ⏱️ Agent time: 5 min
 
 ### Task 54: Address never leaks
 - Spec: M101, §2 The address is the key
