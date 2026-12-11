@@ -36,6 +36,8 @@ The principles in the spec and the rules in `CLAUDE.md` take the place of Spec K
 
 Each step skill reads `CLAUDE.md` and this file first, does its step, asks for approval, makes one commit, then stops. Exception: `/implement-task` commits automatically when the task is done, without asking; the user tests at the STOP afterwards, but only the STOP steps an E2E test can't cover (the others are ticked ✅ with an `(E2E: …)` mark).
 
+- **App version**: a git pre-commit hook (`.githooks/pre-commit`, turned on by `npm install`) raises the patch number in `package.json` and `package-lock.json` at every commit, manual ones included, and stages both. Never bump the version by hand; those two files in each commit are expected.
+
 ### Step skills (in `./.claude/skills/`)
 
 | Step | Skill | Reads | Writes |

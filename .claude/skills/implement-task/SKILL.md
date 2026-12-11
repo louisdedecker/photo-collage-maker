@@ -73,6 +73,7 @@ Follow `CLAUDE.md` and the docs it links to. Load the skill for each kind of wor
 5. Update `CLAUDE.md` if the task changed something it describes (status, commands, architecture).
 6. **Commit automatically, without asking**: one commit for the task, on the current branch, message `Task N: <what it does>`. Stage only the files this task touched (`git add <paths>`, not `git add -A`). No secrets, no `.env.local`, no user data. Don't push.
    - Checks failing: still commit the work, but say so in the message (`Task N (WIP): …`) and in the report.
+   - **App version**: the git pre-commit hook (`.githooks/pre-commit`) raises the patch number in `package.json` and `package-lock.json` and stages both at every commit. Never bump the version by hand; those two files in the commit are expected.
 7. Report, then **stop**:
    - what was built
    - checks run, with their result

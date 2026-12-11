@@ -24,7 +24,7 @@ const PANORAMA_AND_PORTRAIT = [
   [400, 600],
 ] as const;
 
-const statusBar = (page: Page) => page.locator("footer[role=status]");
+const statusBar = (page: Page) => page.locator("footer [role=status]");
 const layoutFile = async () => JSON.parse(await readFile(join(projectPath("Trip"), "layout.json"), "utf8"));
 
 /** The photo's visible image (inside the frame) and the frame, on screen. */

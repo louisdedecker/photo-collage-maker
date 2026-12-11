@@ -25,7 +25,7 @@ async function photos() {
   );
 }
 
-const statusBar = (page: Page) => page.locator("footer[role=status]");
+const statusBar = (page: Page) => page.locator("footer [role=status]");
 const exportButton = (page: Page) => page.getByRole("button", { name: "Export" });
 
 test.beforeEach(async () => {

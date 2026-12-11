@@ -40,6 +40,7 @@ Give it nothing else from this session: the skill and the docs are its brief. On
 ### 2. Check the report, don't just trust it
 
 - `git log -1` shows a commit `Task N: …` (or `Task N (WIP): …`).
+- `package.json` / `package-lock.json` in that commit (and in the `agent time` and `STOP checked` commits) are expected: the pre-commit hook raises the version at every commit. Never bump it by hand.
 - `git status` is clean.
 - The task's items in `docs/tasks.md` are ✅, and the STOP steps the subagent says it ran are ✅.
 - Items under "Added to later tasks" are in those tasks' lists, marked `(from Task N)`; items `(from Task K)` in this task's list are ✅ like the others. Questions under "Questions for the user" are in the task's `⚠️ **Questions**` list. Missing → treat it as a mismatch.

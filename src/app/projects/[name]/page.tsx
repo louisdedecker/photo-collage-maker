@@ -8,6 +8,7 @@ import { TopBar } from "@/components/project/top-bar";
 import { LeftPane } from "@/components/project/left-pane";
 import { WorkArea } from "@/components/project/work-area";
 import { StatusBar } from "@/components/project/status-bar";
+import { FooterInfo } from "@/components/footer-info";
 import { DuplicateDialog } from "@/components/project/duplicate-dialog";
 import { ArrangeDialog } from "@/components/project/arrange-dialog";
 import { RemoveDialog } from "@/components/project/remove-dialog";
@@ -66,7 +67,7 @@ async function ProjectScreen({ params }: { params: PageProps<"/projects/[name]">
           />
         </div>
       </LibraryDrag>
-      <StatusBar lastExport={project.lastExport} />
+      <StatusBar lastExport={project.lastExport} end={<FooterInfo />} />
       <DuplicateDialog />
       <ArrangeDialog photos={photoNames} placed={placed} />
       <RemoveDialog />

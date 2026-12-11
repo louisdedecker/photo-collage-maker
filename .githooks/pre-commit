@@ -1,0 +1,8 @@
+#!/bin/sh
+# Every commit carries a new app version (spec M67): raise the patch number in
+# package.json and package-lock.json and stage both into this commit.
+# Turned on by `npm install` ("prepare": git config core.hooksPath .githooks).
+set -e
+
+npm version patch --no-git-tag-version --ignore-scripts >/dev/null
+git add package.json package-lock.json

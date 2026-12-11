@@ -206,5 +206,8 @@
     "rebuildTime": "Rebuild time",
     "rebuilt": "Rebuilt",
     "frameLabel": "Photo {number}"
+  },
+  "Footer": {
+    "version": "v{version}"
   }
 }

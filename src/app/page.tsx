@@ -3,6 +3,7 @@ import Image from "next/image";
 import { connection } from "next/server";
 import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
+import { FooterInfo } from "@/components/footer-info";
 import { NewProjectButton } from "@/components/home/new-project-button";
 import { ProjectRow } from "@/components/home/project-row";
 import { NEW_PROJECT_SETTINGS, SETTINGS_CHOICES } from "@/components/settings/choices";
@@ -31,6 +32,9 @@ export default function HomePage() {
           <ProjectList newProject={newProject} />
         </Suspense>
       </main>
+      <footer className="flex min-h-[25px] items-center justify-end gap-3 border-t bg-panel px-3 py-1 text-xs text-muted-foreground">
+        <FooterInfo />
+      </footer>
     </div>
   );
 }

@@ -41,6 +41,7 @@ This file guides Claude Code when working in this repository.
 - ✅ Task 30: photo size limit: `MAX_PHOTO_MB` in `src/lib/config.ts` (default 10, 1 MB = 1,000,000 bytes); `planImport` skips bigger files as `too-big` before reading them, not counted against `MAX_PHOTOS`; `ImportResult.tooBig` → "N files skipped (over 10 MB)." in the left pane.
 - ✅ Task 31: top bar summary ends with the photos in the collage ("· 12 photos used", plural in `messages/en.json` `Project.sizeSummary`), from the page's `placed` list, so it follows every add, removal and Rearrange.
 - ✅ Task 32: "New collage": the home screen's [+ New collage] button and its dialog title (`messages/en.json` `Home.newProject`, `Settings.newProjectTitle`; keys unchanged).
+- ✅ Task 33: app version in the footer: `.githooks/pre-commit` raises the patch number in `package.json` / `package-lock.json` at every commit (turned on by `npm install`'s `prepare`; never bump it by hand); `FooterInfo` (`src/components/footer-info.tsx`, version from `src/lib/version.ts`, server only) in the home footer bar and at the right of the project status bar (passed as its `end` slot; only the left part is the `role=status` live region, E2E locator `footer [role=status]`).
 - Next.js 16 has breaking changes: read `AGENTS.md` and the docs in `node_modules/next/dist/docs/` before using a framework API. `cacheComponents` is on.
 
 ## Commands

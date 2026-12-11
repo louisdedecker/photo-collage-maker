@@ -73,7 +73,7 @@ async function later(page: Page) {
 async function openEmptyProject(page: Page) {
   await open(page);
   await expect(page.getByText("Drop photos or a folder here")).toBeVisible();
-  await expect(page.locator("footer[role=status]")).toHaveText("");
+  await expect(page.locator("footer [role=status]")).toHaveText("");
 }
 
 test("a picked folder imports the photos of its subfolders, with progress and the skipped count (M16, M17, M18, M22, M46)", async ({
@@ -87,7 +87,7 @@ test("a picked folder imports the photos of its subfolders, with progress and th
   await expect(page.getByRole("progressbar", { name: "Import progress" })).toBeVisible();
   await expect(page.getByText("1 file skipped (not a supported photo).")).toBeVisible();
   await later(page);
-  await expect(page.locator("footer[role=status]")).toHaveText("Saved");
+  await expect(page.locator("footer [role=status]")).toHaveText("Saved");
   expect(await list("sources")).toEqual(expected);
   expect(await list("thumbnails")).toEqual(expected);
   // The project isn't empty any more: the big drop zone gives way to the canvas.
@@ -138,7 +138,7 @@ test("a photo dropped again asks per file: Ignore keeps the old one, Overwrite r
   await expect.poll(async () => (await stored()).equals(second)).toBe(true);
   // Still no layout: the overwritten photo is offered for arranging again.
   await later(page);
-  await expect(page.locator("footer[role=status]")).toHaveText("Saved");
+  await expect(page.locator("footer [role=status]")).toHaveText("Saved");
   await expect(page.getByText("1 / 100")).toBeVisible();
   // The grid loads the new (portrait) thumbnail.
   const img = page.getByRole("list", { name: "Imported photos" }).getByRole("img", { name: "IMG_1.jpg" });
@@ -177,7 +177,7 @@ test("files dropped on the left pane's drop zone are imported (M15)", async ({ p
 
   await expect(page.getByText("1 file skipped (not a supported photo).")).toBeVisible();
   await later(page);
-  await expect(page.locator("footer[role=status]")).toHaveText("Saved");
+  await expect(page.locator("footer [role=status]")).toHaveText("Saved");
   expect(await list("sources")).toEqual(["beach.jpg"]);
 });
 
@@ -191,6 +191,6 @@ test("a drop over the photo limit is refused with the limit message (M24)", asyn
 
   await expect(page.getByText("No more photos fit (limit 100). This drop has 8.")).toBeVisible();
   await expect(page.getByText("1 file skipped (not a supported photo).")).toBeVisible();
-  await expect(page.locator("footer[role=status]")).toHaveText("");
+  await expect(page.locator("footer [role=status]")).toHaveText("");
   expect(await readdir(join(projectPath("Trip"), "sources")).catch(() => [])).toEqual([]);
 });

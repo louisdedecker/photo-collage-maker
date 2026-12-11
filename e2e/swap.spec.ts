@@ -19,7 +19,7 @@ async function photos(count = 40) {
   );
 }
 
-const statusBar = (page: Page) => page.locator("footer[role=status]");
+const statusBar = (page: Page) => page.locator("footer [role=status]");
 const layoutFile = async () => JSON.parse(await readFile(join(projectPath("Trip"), "layout.json"), "utf8"));
 const centre = (f: Frame) => ({ x: f.x + f.w / 2, y: f.y + f.h / 2 });
 const distance = (p: { x: number; y: number }, q: { x: number; y: number }) => Math.hypot(p.x - q.x, p.y - q.y);

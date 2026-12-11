@@ -30,7 +30,7 @@ async function photos(count = 40) {
 }
 
 /** The app's status bar (the dev server's own indicator also has role status). */
-const statusBar = (page: Page) => page.locator("footer[role=status]");
+const statusBar = (page: Page) => page.locator("footer [role=status]");
 
 const layoutFile = async () => JSON.parse(await readFile(join(projectPath("Trip"), "layout.json"), "utf8"));
 

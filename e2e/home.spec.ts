@@ -28,6 +28,17 @@ test("projects on disk are listed newest first and open the project screen (M1)"
   await expect(page).toHaveURL(/\/projects\/Older$/);
 });
 
+test("the footer shows the app version from package.json on the home and project screens (M67)", async ({ page }) => {
+  const { version } = JSON.parse(await readFile("package.json", "utf8")) as { version: string };
+  await addProject("Summer");
+  await page.goto("/");
+  await expect(page.getByTestId("app-version")).toHaveText(`v${version}`);
+
+  await page.getByRole("link", { name: "Summer" }).click();
+  await expect(page).toHaveURL(/\/projects\/Summer$/);
+  await expect(page.getByTestId("app-version").filter({ visible: true })).toHaveText(`v${version}`);
+});
+
 test("rename shows name rule errors, then renames the folder (M3, M4)", async ({ page }) => {
   await addProject("Summer");
   await addProject("Winter", 10);
