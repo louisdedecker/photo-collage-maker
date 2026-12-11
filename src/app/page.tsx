@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import Image from "next/image";
 import { connection } from "next/server";
 import { useTranslations } from "next-intl";
@@ -8,6 +9,12 @@ import { NewProjectButton } from "@/components/home/new-project-button";
 import { ProjectRow } from "@/components/home/project-row";
 import { NEW_PROJECT_SETTINGS, SETTINGS_CHOICES } from "@/components/settings/choices";
 import { storage } from "@/lib/storage";
+
+/** The tab title in the interface language (M66); the root layout's is a static fallback. */
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("App");
+  return { title: t("title") };
+}
 
 /** Home screen (spec §4): the projects on disk, most recently modified first (M1), or the empty state (M54). */
 export default function HomePage() {

@@ -452,14 +452,18 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 
 ### Task 34: Language selection (en / fr / nl)
 - Spec: M53, M66, §2 Translatable interface, §5 Data
-- 🔲 `messages/fr.json` and `messages/nl.json` with every key of `en.json`, plurals included; unit test: the three files have the same keys and the same placeholders (`{count}`, …)
-- 🔲 Pick the language (pure function, test first): the `locale` cookie when it holds `en`, `fr` or `nl`; else the browser's `Accept-Language` (first of French or Dutch, by its order and weights); else English
-- 🔲 `src/i18n/request.ts` reads the cookie and the header and uses that function (check the Next.js docs in `node_modules/next/dist/docs/` for `cookies()` / `headers()` with `cacheComponents`); `<html lang>` follows the language
-- 🔲 Language dropdown in the footer next to the version (Task 33), on both screens: "English", "Français", "Nederlands"; picking one saves the `locale` cookie (server action, ~1 year) and refreshes the page in place: the collage, the selection, the open Settings section and any open dialog stay
-- 🔲 Numbers and units shown through next-intl follow the language (e.g. "64 × 48 cm", decimals with a comma in French and Dutch); the size and DPI inputs keep working as today
-- 🔲 E2E test `e2e/language.spec.ts`: pick "Français" on the home screen → French texts, still French after a reload and in a project; a browser in Dutch (Playwright `locale: "nl-BE"`) without the cookie → Dutch at the first visit
+- ✅ `messages/fr.json` and `messages/nl.json` with every key of `en.json`, plurals included; unit test: the three files have the same keys and the same placeholders (`{count}`, …)
+- ✅ Pick the language (pure function, test first): the `locale` cookie when it holds `en`, `fr` or `nl`; else the browser's `Accept-Language` (first of French or Dutch, by its order and weights); else English
+- ✅ `src/i18n/request.ts` reads the cookie and the header and uses that function (check the Next.js docs in `node_modules/next/dist/docs/` for `cookies()` / `headers()` with `cacheComponents`); `<html lang>` follows the language
+- ✅ Language dropdown in the footer next to the version (Task 33), on both screens: "English", "Français", "Nederlands"; picking one saves the `locale` cookie (server action, ~1 year) and refreshes the page in place: the collage, the selection, the open Settings section and any open dialog stay
+- ✅ Numbers and units shown through next-intl follow the language (e.g. "64 × 48 cm", decimals with a comma in French and Dutch); the size and DPI inputs keep working as today
+- ✅ E2E test `e2e/language.spec.ts`: pick "Français" on the home screen → French texts, still French after a reload and in a project; a browser in Dutch (Playwright `locale: "nl-BE"`) without the cookie → Dutch at the first visit
 - **STOP**:
   - 🔲 on the home screen, pick "Français" in the footer: every text is in French, e.g. [+ Nouveau collage]; reload: still French
   - 🔲 open a project with a collage, open Settings, pick "Nederlands": every text is in Dutch, the collage and the open Settings section stay as they were
   - 🔲 read through the French and Dutch texts on both screens and in the dialogs (import, rename, delete, ratio, export toast): nothing left in English, nothing that reads oddly
-  - 🔲 clear the cookie, set the browser's language to French: the app opens in French; to German: in English
+  - ✅ (E2E: e2e/language.spec.ts) clear the cookie, set the browser's language to French: the app opens in French; to German: in English
+- ⚠️ **Questions**:
+  - 🔲 The default presets ("Puzzle landscape", …) are data in `presets.json`, so their names stay in English in French and Dutch: translate the defaults (only for new installs / "Restore default presets"), or leave them?
+  - 🔲 The layout systems are translated ("Moulinet" / "Découpe", "Windmolen" / "Snijden"): keep that, or keep "Pinwheel" / "Slicing" as names in every language?
+  - 🔲 A browser set to "English, then French" opens in English: the first of English, French or Dutch in its list wins (a German-first browser with French second opens in French). Ok?

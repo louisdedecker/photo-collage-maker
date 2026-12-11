@@ -1,4 +1,6 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { config } from "@/lib/config";
 import { canvasRatio } from "@/lib/arrange";
@@ -18,6 +20,12 @@ import { collageTiles } from "@/components/project/tiles";
 import { ProjectStoreProvider } from "@/components/project/project-store-provider";
 import { LibraryDrag } from "@/components/project/library-drag";
 import { SETTINGS_CHOICES } from "@/components/settings/choices";
+
+/** The tab title in the interface language (M66); the root layout's is a static fallback. */
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("App");
+  return { title: t("title") };
+}
 
 /**
  * Project screen (spec §4). Wired up from Task 12 on: import, photo grid and counter, duplicate

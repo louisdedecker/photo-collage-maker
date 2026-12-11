@@ -13,7 +13,7 @@
 - **Layout algorithm**: our own code. The canvas is split recursively (horizontal and vertical cuts) until each photo has its own frame. No library.
 - **UI components**: [shadcn/ui](https://ui.shadcn.com/) (Radix + Tailwind CSS), icons from [lucide](https://lucide.dev/). Minimalist, light theme.
 - **Toasts**: [Sonner](https://sonner.emilkowal.ski/) through shadcn/ui's `sonner` component, for short one-time messages (the export toast, spec M50).
-- **Translations (i18n)**: [next-intl](https://next-intl.dev/). English only for now; messages in `/messages/en.json`.
+- **Translations (i18n)**: [next-intl](https://next-intl.dev/). English, French and Dutch (`/messages/en.json`, `fr.json`, `nl.json`); no locale routing: the language comes from the `locale` cookie, else `Accept-Language` (`src/i18n/`).
 - **Fonts**: Geist Sans and Geist Mono.
 - **Configuration**: limits such as the max number of images (100) live in a `.env` file.
 - **Tests**: mostly [Vitest](https://vitest.dev/) unit tests; keep logic out of components so it can be unit tested. Most important: the layout algorithm (recursive split, local rebuild on swap, crop threshold). This is the riskiest part of the app.

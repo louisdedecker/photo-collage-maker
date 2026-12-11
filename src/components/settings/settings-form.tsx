@@ -216,7 +216,7 @@ export function SettingsForm({ mode, defaultValues, choices, presets: savedPrese
 
   return (
     <form onSubmit={handleSubmit} onKeyDown={mode === "edit" ? saveOnEnter : undefined} className="grid gap-3 text-sm">
-      <div className="grid grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-2">
+      <div className="grid grid-cols-[minmax(3.5rem,auto)_minmax(0,1fr)] items-center gap-2">
         <Label htmlFor={`${id}-name`}>{t("name")}</Label>
         <Input
           id={`${id}-name`}

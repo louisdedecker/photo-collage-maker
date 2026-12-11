@@ -42,6 +42,7 @@ This file guides Claude Code when working in this repository.
 - ✅ Task 31: top bar summary ends with the photos in the collage ("· 12 photos used", plural in `messages/en.json` `Project.sizeSummary`), from the page's `placed` list, so it follows every add, removal and Rearrange.
 - ✅ Task 32: "New collage": the home screen's [+ New collage] button and its dialog title (`messages/en.json` `Home.newProject`, `Settings.newProjectTitle`; keys unchanged).
 - ✅ Task 33: app version in the footer: `.githooks/pre-commit` raises the patch number in `package.json` / `package-lock.json` at every commit (turned on by `npm install`'s `prepare`; never bump it by hand); `FooterInfo` (`src/components/footer-info.tsx`, version from `src/lib/version.ts`, server only) in the home footer bar and at the right of the project status bar (passed as its `end` slot; only the left part is the `role=status` live region, E2E locator `footer [role=status]`).
+- ✅ Task 34: languages en / fr / nl: `messages/fr.json`, `nl.json` (same keys and placeholders, tested); `pickLocale` (`src/i18n/locale.ts`: `locale` cookie, else `Accept-Language`, else English) used by `src/i18n/request.ts`; the root layout renders the app inside `<Suspense>` (the language is per request) and sets `<html lang>` with an inline script + `HtmlLang`; dropdown `LanguageSelect` in the footer (`FooterInfo`), server action `chooseLocale` (`src/app/actions/locale.ts`) saves the cookie and refreshes in place; E2E in `e2e/language.spec.ts` (Playwright runs in `en-US`).
 - Next.js 16 has breaking changes: read `AGENTS.md` and the docs in `node_modules/next/dist/docs/` before using a framework API. `cacheComponents` is on.
 
 ## Commands
@@ -67,7 +68,7 @@ This file guides Claude Code when working in this repository.
 - `src/lib/images/`: sharp / heic-convert, bytes in, bytes out: `preparePhoto` (HEIC → JPG q95, thumbnail ~800 px with EXIF orientation applied, real size after orientation); export later.
 - `src/lib/import/`: `importPhotos(storage, project, files, { maxPhotos, maxPhotoMb, overwrite })`: plans the drop on names and sizes (`plan.ts`, pure: skip, too big, `-2` renames, duplicates, limit), prepares each photo, stores it with `storage.savePhoto`. Photos are listed with `storage.readPhotos` (sizes in `layout.json` under `photos`).
 - `src/app/api/projects/[name]/photos/route.ts`: the import route (multipart `files`, `overwrite`), answers with an `ImportResult`.
-- `src/i18n/request.ts` + `messages/en.json`: every UI text goes through next-intl.
+- `src/i18n/request.ts` + `messages/en.json`, `fr.json`, `nl.json`: every UI text goes through next-intl; a new key goes into all three files. Each page sets its translated title in `generateMetadata` (the root layout's `metadata` is static: `/_not-found` must prerender).
 - `src/components/ui/`: shadcn/ui components. shadcn now ships **Base UI** primitives (not Radix): use the `render` prop instead of `asChild`. For links styled as buttons use `<Link className={buttonVariants(...)}>` (Base UI's Button forces `role="button"`).
 - `src/components/home/`, `src/components/project/`, `src/components/settings/`: screen components (spec §4).
 

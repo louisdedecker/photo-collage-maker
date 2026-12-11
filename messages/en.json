@@ -208,6 +208,12 @@
     "frameLabel": "Photo {number}"
   },
   "Footer": {
-    "version": "v{version}"
+    "version": "v{version}",
+    "language": "Language",
+    "languages": {
+      "en": "English",
+      "fr": "Français",
+      "nl": "Nederlands"
+    }
   }
 }
