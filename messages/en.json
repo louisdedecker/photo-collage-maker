@@ -233,10 +233,20 @@
     "tagline": "Turn your photos into one collage, ready to print.",
     "deletedAfter": "Your photos are deleted {hours, plural, one {# hour} other {# hours}} after you start.",
     "start": "Start a collage",
-    "busy": "The site is busy. Try again later."
+    "busy": "The site is busy. Try again later.",
+    "deleted": "Your collage and photos were deleted."
   },
   "Gone": {
     "message": "This collage doesn’t exist or was deleted. Collages are deleted {hours, plural, one {# hour} other {# hours}} after they’re started.",
     "startNew": "Start a new collage"
+  },
+  "Session": {
+    "timeLeft": "{form, select, hoursMinutes {Deleted in {hours} h {minutes} min} hours {Deleted in {hours} h} minutes {Deleted in {minutes} min} other {Deleted in less than a minute}}",
+    "exportWarning": "Export your collage before it’s deleted.",
+    "deleteNow": "Delete now",
+    "deleteTitle": "Delete your collage and photos now? This can’t be undone.",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "deleteFailed": "The collage couldn’t be deleted. Try again."
   }
 }

@@ -233,10 +233,20 @@
     "tagline": "Maak van je foto’s één collage, klaar om te printen.",
     "deletedAfter": "Je foto’s worden {hours} uur na de start verwijderd.",
     "start": "Start een collage",
-    "busy": "De site is bezet. Probeer het later opnieuw."
+    "busy": "De site is bezet. Probeer het later opnieuw.",
+    "deleted": "Je collage en foto’s zijn verwijderd."
   },
   "Gone": {
     "message": "Deze collage bestaat niet of is verwijderd. Collages worden {hours} uur na de start verwijderd.",
     "startNew": "Start een nieuwe collage"
+  },
+  "Session": {
+    "timeLeft": "{form, select, hoursMinutes {Verwijderd over {hours} u {minutes} min} hours {Verwijderd over {hours} u} minutes {Verwijderd over {minutes} min} other {Verwijderd over minder dan een minuut}}",
+    "exportWarning": "Exporteer je collage voordat hij wordt verwijderd.",
+    "deleteNow": "Nu verwijderen",
+    "deleteTitle": "Je collage en foto’s nu verwijderen? Dit kan niet ongedaan worden gemaakt.",
+    "delete": "Verwijderen",
+    "cancel": "Annuleren",
+    "deleteFailed": "De collage kon niet worden verwijderd. Probeer het opnieuw."
   }
 }

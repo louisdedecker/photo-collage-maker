@@ -51,3 +51,42 @@ describe("startSession (M82, M83)", () => {
     expect(await readdir(root)).toEqual([]);
   });
 });
+
+describe("deleteSessionNow (M89)", () => {
+  /** Starts `count` sessions; their IDs. */
+  async function start(startSession: (s: { busy: boolean }) => Promise<unknown>, count: number) {
+    for (let i = 0; i < count; i++) await startSession({ busy: false });
+    redirect.mockClear();
+    return readdir(root);
+  }
+
+  it("deletes its own session's folder only, then opens the start page with the message", async () => {
+    const { startSession, deleteSessionNow } = await actions({ APP_MODE: "hosted_single_session" });
+    const [mine, other] = await start(startSession, 2);
+    await deleteSessionNow(mine);
+    expect(await readdir(root)).toEqual([other]);
+    expect(redirect).toHaveBeenCalledWith("/?deleted");
+  });
+
+  it("a session already gone, or a malformed ID, deletes nothing and still opens the start page", async () => {
+    const { startSession, deleteSessionNow } = await actions({ APP_MODE: "hosted_single_session" });
+    const ids = await start(startSession, 1);
+    for (const id of [crypto.randomUUID(), "..", "abc", ""]) await deleteSessionNow(id);
+    expect(await readdir(root)).toEqual(ids);
+    expect(redirect).toHaveBeenCalledWith("/?deleted");
+  });
+
+  it("is refused in the local mode (switched off means refused)", async () => {
+    const { deleteSessionNow } = await actions({ APP_MODE: "local" });
+    const { mkdir } = await import("node:fs/promises");
+    const id = crypto.randomUUID();
+    await mkdir(join(root, id));
+    await expect(deleteSessionNow(id)).rejects.toThrow();
+    expect(await readdir(root)).toEqual([id]);
+  });
+
+  it("refuses a value that isn't a string", async () => {
+    const { deleteSessionNow } = await actions({ APP_MODE: "hosted_single_session" });
+    await expect(deleteSessionNow(42 as unknown as string)).rejects.toThrow(TypeError);
+  });
+});

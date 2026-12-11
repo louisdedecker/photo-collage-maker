@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { ProjectScreen } from "@/components/project/project-screen";
 import { GonePage } from "@/components/start/gone-page";
 import { config } from "@/lib/config";
@@ -32,7 +33,10 @@ export default function SessionPage({ params }: PageProps<"/s/[sessionId]">) {
 async function Session({ params }: { params: PageProps<"/s/[sessionId]">["params"] }) {
   const { sessionId } = await params;
   if (config.appMode !== "hosted_single_session") notFound();
-  const session = await findSession(storage, sessionId, { sessionHours: config.sessionHours });
+  await connection(); // the clock below is per request, never prerendered
+  const now = new Date();
+  const session = await findSession(storage, sessionId, { sessionHours: config.sessionHours, now });
   if (!session) return <GonePage sessionHours={config.sessionHours} />;
-  return <ProjectScreen name={session.id} />;
+  // The time left in the top bar starts from this render's clock (M88).
+  return <ProjectScreen name={session.id} session={{ expiresAt: session.expiresAt.getTime(), renderedAt: now.getTime() }} />;
 }

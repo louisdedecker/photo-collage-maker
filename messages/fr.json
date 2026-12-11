@@ -233,10 +233,20 @@
     "tagline": "Transformez vos photos en un seul collage, prêt à imprimer.",
     "deletedAfter": "Vos photos sont supprimées {hours, plural, one {# heure} other {# heures}} après le début.",
     "start": "Commencer un collage",
-    "busy": "Le site est occupé. Réessayez plus tard."
+    "busy": "Le site est occupé. Réessayez plus tard.",
+    "deleted": "Votre collage et vos photos ont été supprimés."
   },
   "Gone": {
     "message": "Ce collage n’existe pas ou a été supprimé. Les collages sont supprimés {hours, plural, one {# heure} other {# heures}} après leur début.",
     "startNew": "Commencer un nouveau collage"
+  },
+  "Session": {
+    "timeLeft": "{form, select, hoursMinutes {Supprimé dans {hours} h {minutes} min} hours {Supprimé dans {hours} h} minutes {Supprimé dans {minutes} min} other {Supprimé dans moins d’une minute}}",
+    "exportWarning": "Exportez votre collage avant qu’il soit supprimé.",
+    "deleteNow": "Supprimer maintenant",
+    "deleteTitle": "Supprimer votre collage et vos photos maintenant ? Cette action est irréversible.",
+    "delete": "Supprimer",
+    "cancel": "Annuler",
+    "deleteFailed": "Le collage n’a pas pu être supprimé. Réessayez."
   }
 }

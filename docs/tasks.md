@@ -633,14 +633,16 @@ The hosted mode is `APP_MODE=hosted_single_session` (spec M80–M101, briefing `
 
 ### Task 50: Time left and Delete now
 - Spec: M86, M88, M89, §4 Project screen (hosted mode), §6 Hosted mode
-- 🔲 Time left in the top bar, from `createdAt` + `SESSION_HOURS`: "Deleted in 3 h 20 min", rounded down to the minute, updated while the page is open; in the last 30 minutes amber (`warning` token) with "Export your collage before it's deleted." (pure countdown text, test first)
-- 🔲 [Delete now] → "Delete your collage and photos now? This can't be undone." [Delete] [Cancel]; server action `deleteSessionNow` deletes the session folder, then opens `/` with "Your collage and photos were deleted."
-- 🔲 When the session expires with the page open, the next action or reload shows the gone page
-- 🔲 Unit tests: countdown texts at 4 h, 3 h 20 min, 31 min, 30 min, 1 min; the action deletes only its own session
-- 🔲 E2E case in `e2e/hosted.spec.ts`: start a session, [Delete now], [Delete]: the start page with the message; the old address shows the gone page; the session folder is gone
+- ✅ Time left in the top bar, from `createdAt` + `SESSION_HOURS`: "Deleted in 3 h 20 min", rounded down to the minute, updated while the page is open; in the last 30 minutes amber (`warning` token) with "Export your collage before it's deleted." (pure countdown text, test first)
+- ✅ [Delete now] → "Delete your collage and photos now? This can't be undone." [Delete] [Cancel]; server action `deleteSessionNow` deletes the session folder, then opens `/` with "Your collage and photos were deleted."
+- ✅ When the session expires with the page open, the next action or reload shows the gone page
+- ✅ Unit tests: countdown texts at 4 h, 3 h 20 min, 31 min, 30 min, 1 min; the action deletes only its own session
+- ✅ E2E case in `e2e/hosted.spec.ts`: start a session, [Delete now], [Delete]: the start page with the message; the old address shows the gone page; the session folder is gone
 - **STOP**:
   - 🔲 the time left reads well in the top bar next to [Delete now]
-  - 🔲 (`createdAt` set to 3 h 45 min ago) reload: amber time left and the export warning
+  - ✅ (E2E: e2e/hosted.spec.ts) (`createdAt` set to 3 h 45 min ago) reload: amber time left and the export warning
+- ⚠️ **Questions**:
+  - 🔲 When the hours run out with the page open and nothing is clicked, the top bar stays at "Deleted in less than a minute" until the next action or reload, which then shows the gone page (as the task says). Ok, or should the page switch to the gone page on its own when the time is up?
 
 ### Task 51: Cleanup of expired sessions
 - Spec: M87, M86

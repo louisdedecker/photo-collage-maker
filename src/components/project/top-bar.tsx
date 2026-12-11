@@ -8,12 +8,16 @@ import type { Settings } from "@/lib/storage";
 import { useSizeProblemMessage } from "@/components/settings/use-size-problem-message";
 import { ExportButton } from "./export-button";
 import { RearrangeButton } from "./rearrange-button";
+import { SessionBar, type SessionTimes } from "./session-bar";
 import { UndoRearrangeButton } from "./undo-rearrange-button";
 
 type TopBarProps = {
   name: string;
-  /** Hosted mode: no "← Projects" and no name (M93); the session ID is never shown. */
-  hosted?: boolean;
+  /**
+   * Hosted mode: the session's times. The time left and [Delete now] take the place of "← Projects"
+   * and the name (M88, M89, M93); the session ID is never shown.
+   */
+  session?: SessionTimes;
   /** The export size for the summary "64×48 cm · 300 dpi" (S3). */
   size: Pick<Settings, "width" | "height" | "unit" | "dpi">;
   /** Photos in the collage, ending the summary "· 12 photos used" (S4). */
@@ -28,7 +32,7 @@ type TopBarProps = {
 };
 
 /** Project top bar (spec §4 Project screen): back, name, size, [Undo rearrange], [Rearrange], [Export]. */
-export function TopBar({ name, hosted = false, size, photosUsed, hasLayout, sizeProblem, maxExportMp, maxProjectMb }: TopBarProps) {
+export function TopBar({ name, session, size, photosUsed, hasLayout, sizeProblem, maxExportMp, maxProjectMb }: TopBarProps) {
   const t = useTranslations();
   const format = useFormatter();
   const problemMessage = useSizeProblemMessage(maxExportMp);
@@ -36,7 +40,9 @@ export function TopBar({ name, hosted = false, size, photosUsed, hasLayout, size
   return (
     <header className="flex items-center gap-3 border-b px-3 py-2">
       <Image src="/logo.png" alt="" width={24} height={24} priority className="shrink-0 rounded-md" />
-      {hosted ? null : (
+      {session ? (
+        <SessionBar times={session} />
+      ) : (
         <>
           <Link href="/" className={buttonVariants({ variant: "ghost", size: "sm" })}>
             <ArrowLeftIcon aria-hidden />

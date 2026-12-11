@@ -189,3 +189,71 @@ test("export twice: the session's exports/ holds one file, the latest (M94)", as
   expect(second).not.toBe(first);
   expect(await readdir(exports)).toEqual([second]);
 });
+
+test("the time left shows next to [Delete now]; [Delete] deletes the session and opens the start page (M88, M89)", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Start a collage" }).click();
+  await expect(page).toHaveURL(UUID);
+  const address = page.url();
+  const id = address.match(UUID)![1];
+  await page.waitForLoadState("networkidle");
+
+  const timeLeft = page.getByTestId("time-left");
+  await expect(timeLeft).toHaveText(/^Deleted in (4 h|3 h 59 min)$/);
+  await expect(timeLeft).not.toHaveAttribute("data-warning");
+  await page.screenshot({ path: "test-results/hosted-time-left.png" });
+
+  // [Cancel] keeps everything.
+  await page.getByRole("button", { name: "Delete now" }).click();
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog.getByText("Delete your collage and photos now? This can’t be undone.")).toBeVisible();
+  await page.screenshot({ path: "test-results/hosted-delete-dialog.png" });
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(await listSessionFolders()).toEqual([id]);
+
+  await page.getByRole("button", { name: "Delete now" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(page).toHaveURL(/\/\?deleted$/);
+  await expect(page.getByText("Your collage and photos were deleted.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start a collage" })).toBeVisible();
+  await expect(page.getByText("The collage couldn’t be deleted. Try again.")).toHaveCount(0);
+  await page.screenshot({ path: "test-results/hosted-deleted.png" });
+  expect(await listSessionFolders()).toEqual([]);
+
+  const response = await page.goto(address);
+  expect(response?.status()).toBe(404);
+  await expect(page.getByText(GONE)).toBeVisible();
+});
+
+test("in the last 30 minutes the time left is amber with the export warning (M88)", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Start a collage" }).click();
+  await expect(page).toHaveURL(UUID);
+  const id = page.url().match(UUID)![1];
+
+  await setSessionCreatedAt(id, new Date(Date.now() - (3 * 60 + 45) * 60 * 1000));
+  await page.reload();
+  await page.waitForLoadState("networkidle");
+  const timeLeft = page.getByTestId("time-left");
+  await expect(timeLeft).toHaveText(/^Deleted in 1[45] min/);
+  await expect(timeLeft).toContainText("Export your collage before it’s deleted.");
+  await expect(timeLeft).toHaveAttribute("data-warning", "true");
+  await expect(timeLeft).toHaveCSS("background-color", "rgb(217, 119, 6)");
+  await page.screenshot({ path: "test-results/hosted-time-left-warning.png" });
+});
+
+test("a session that expires with the page open: the next action shows the gone page (M86, M90)", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Start a collage" }).click();
+  await expect(page).toHaveURL(UUID);
+  const id = page.url().match(UUID)![1];
+  await page.waitForLoadState("networkidle");
+
+  await setSessionCreatedAt(id, new Date(Date.now() - 5 * 60 * 60 * 1000));
+  await page.getByRole("button", { name: "Settings" }).click();
+  await page.getByLabel("DPI").fill("200");
+  await page.getByLabel("DPI").press("Enter");
+  await expect(page.getByText(GONE)).toBeVisible();
+  await expect(page.getByTestId("time-left")).toHaveCount(0);
+});

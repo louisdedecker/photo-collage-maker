@@ -5,6 +5,7 @@ import { sortByFileName } from "@/lib/layout";
 import { presetsFor } from "@/lib/sessions/access";
 import { storage, StorageError } from "@/lib/storage";
 import { TopBar } from "@/components/project/top-bar";
+import type { SessionTimes } from "@/components/project/session-bar";
 import { LinkNotice } from "@/components/project/link-notice";
 import { LeftPane } from "@/components/project/left-pane";
 import { WorkArea } from "@/components/project/work-area";
@@ -24,9 +25,9 @@ import { SETTINGS_CHOICES } from "@/components/settings/choices";
 /**
  * The project screen of one project (spec §4), shared by `/projects/[name]` (local mode) and
  * `/s/[sessionId]` (hosted mode, the session's collage is the project named after its ID). An
- * unknown project is a 404.
+ * unknown project is a 404. `session`: the session's times, in the hosted mode (M88).
  */
-export async function ProjectScreen({ name }: { name: string }) {
+export async function ProjectScreen({ name, session }: { name: string; session?: SessionTimes }) {
   // Hosted mode: no name, a link notice, the built-in presets only, no presets.json (§5 Data, M85, M92, M93).
   const hosted = config.appMode === "hosted_single_session";
   const [presets, project] = await Promise.all([presetsFor(storage, config.appMode), readProject(name)]);
@@ -42,7 +43,7 @@ export async function ProjectScreen({ name }: { name: string }) {
     <ProjectStoreProvider key={name} project={name} maxPhotoMb={config.maxPhotoMb}>
       <TopBar
         name={name}
-        hosted={hosted}
+        session={hosted ? session : undefined}
         size={project.settings}
         photosUsed={placed.length}
         hasLayout={layout !== null}

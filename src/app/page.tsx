@@ -22,17 +22,21 @@ export async function generateMetadata(): Promise<Metadata> {
  * `/`: the home screen in the local mode, the start page in the hosted mode (M80, M81). The mode is
  * read per request, never at build time.
  */
-export default function HomePage() {
+export default function HomePage({ searchParams }: PageProps<"/">) {
   return (
     <Suspense fallback={null}>
-      <HomeForMode />
+      <HomeForMode searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function HomeForMode() {
+async function HomeForMode({ searchParams }: { searchParams: PageProps<"/">["searchParams"] }) {
   await connection();
-  if (config.appMode === "hosted_single_session") return <StartPage sessionHours={config.sessionHours} />;
+  if (config.appMode === "hosted_single_session") {
+    // `/?deleted`: [Delete now] just deleted a session (M89).
+    const deleted = (await searchParams).deleted !== undefined;
+    return <StartPage sessionHours={config.sessionHours} deleted={deleted} />;
+  }
   return <LocalHome />;
 }
 
