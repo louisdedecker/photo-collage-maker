@@ -440,7 +440,7 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 ### Task 33: App version in the footer
 - Spec: M67, §Home screen, §Project screen
 - ✅ Git pre-commit hook `.githooks/pre-commit` (no new library): raises the patch number in `package.json` and `package-lock.json` (`npm version patch --no-git-tag-version`) and stages both, so every commit, manual ones included, carries a new version
-- ✅ `npm install` turns the hook on (`"prepare": "git config core.hooksPath .githooks"` in `package.json`); turned on in this clone too
+- ✅ `npm install` turns the hook on (`"prepare": "git config core.hooksPath .githooks 2>/dev/null || true"` in `package.json`; does nothing outside a git clone, e.g. a Docker build); turned on in this clone too
 - ✅ `implement-task` and `implement-tasks` skills (`.claude/skills/`) and `docs/project_methodology.md`: the hook raises the version at each commit, never bump it by hand, `package.json` / `package-lock.json` in the commit are expected
 - ✅ Footer component shared by both screens: the version "v0.1.42" from `package.json`, in Geist Mono (S2), through next-intl
 - ✅ Home screen: a footer bar at the bottom with the version at the right; project screen: the version at the right of the status bar, after "Saved · last export"

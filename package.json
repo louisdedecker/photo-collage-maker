@@ -1,6 +1,6 @@
 {
   "name": "photo-collage-maker",
-  "version": "0.1.60",
+  "version": "0.1.61",
   "private": true,
   "license": "MIT",
   "scripts": {
@@ -11,7 +11,7 @@
     "test": "vitest run",
     "e2e": "playwright test",
     "typecheck": "next typegen && tsc --noEmit",
-    "prepare": "git config core.hooksPath .githooks"
+    "prepare": "git config core.hooksPath .githooks 2>/dev/null || true"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

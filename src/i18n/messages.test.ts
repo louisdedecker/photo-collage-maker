@@ -59,7 +59,8 @@ describe("translations (M53)", () => {
     const values = { count: 2, max: 500, name: "IMG_1.jpg", width: "64", height: "48", unit: "cm", dpi: 300, photos: 2,
       file: "a.jpg", percent: 100, done: 1, total: 2, limit: 10, fit: 1, chars: "/", crop: 0.2, photo: "a", target: "b",
       system: "Pinwheel", version: "0.1.0", value: 3, number: 1, type: "Portrait", min: 72, megapixels: "97.7", left: 120, drop: 300, hours: 4,
-      form: "hoursMinutes", minutes: 20, contact: () => "a@b.c" };
+      form: "hoursMinutes", minutes: 20, contact: () => "a@b.c", date: "11 December 2026", days: 30,
+      b: (chunks: unknown) => String(chunks), dpa: (chunks: unknown) => String(chunks) };
     for (const key of Object.keys(flatten(messages))) {
       expect(() => t(key as never, values as never)).not.toThrow();
     }

@@ -281,15 +281,23 @@ test("the footer's Legal link opens the legal page; the contact address is a mai
     "Deleted after 4 hours",
     "The link is the key",
     "No backups",
-    "Liability",
-    "What we store, and analytics",
     "Report illegal content",
+    "Liability",
+    "Privacy: what we process and why",
+    "Your rights",
     "Applicable law",
   ]) {
     await expect(page.getByRole("heading", { name: heading })).toBeVisible();
   }
   await expect(page.getByText("Belgian law applies.")).toBeVisible();
-  // The contact lines: who runs the site, questions about your data, reports, and the footer.
+  await expect(page.getByText("Last updated: December 11, 2026")).toBeVisible();
+  await expect(page.getByText("They are deleted after 30 days.")).toBeVisible();
+  await expect(page.getByText("The site is hosted by OVHcloud in France.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "dataprotectionauthority.be" })).toHaveAttribute(
+    "href",
+    "https://www.dataprotectionauthority.be",
+  );
+  // The contact lines: who runs the site, reports, your rights, and the footer.
   await expect(page.getByRole("link", { name: HOSTED_CONTACT_EMAIL })).toHaveCount(4);
   await page.screenshot({ path: "test-results/hosted-legal.png", fullPage: true });
 

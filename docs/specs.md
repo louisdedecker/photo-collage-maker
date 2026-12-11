@@ -128,7 +128,7 @@ Source: [briefing.md](briefing.md), plus the answers given during step 2 (marked
 | M85 | Link notice | The project screen shows "Anyone with this link can see your photos. Don't share it." |
 | M86 | Session lifetime | A session and all its files are deleted 4 hours after it was created (configurable, `SESSION_HOURS`). The creation time is stored in the session. From that moment, every page, route and action treats the session as gone, even if its files are still on disk. *(answer)* |
 | M87 | Cleanup | The server deletes the folders of expired sessions every 15 minutes, and once when it starts (sessions that expired while it was down). No cron job. |
-| M88 | Time left | The top bar shows the time left, e.g. "Deleted in 3 h 20 min", where the local mode has "← Projects" and the name. In the last 30 minutes it turns amber and adds "Export your collage before it's deleted." *(answer)* |
+| M88 | Time left | The top bar shows the time left, e.g. "Deleted in 3 h 20 min", after the size summary (the local mode has "← Projects" and the name instead). In the last 30 minutes it turns amber and adds "Export your collage before it's deleted." *(answer)* |
 | M89 | Delete now | A [Delete now] button next to the time left asks "Delete your collage and photos now? This can't be undone." [Delete] [Cancel]. [Delete] deletes the session and all its files at once and opens the start page with "Your collage and photos were deleted." *(answer)* |
 | M90 | Gone page | An address `/s/<sessionId>` whose session is expired, deleted or never existed shows "This collage doesn't exist or was deleted. Collages are deleted 4 hours after they're started." with a [Start a new collage] button (to the start page). One message for all cases (HTTP 404). *(answer)* |
 | M91 | Local features off | The home screen (project list, M1, M54) and `/projects/...` answer "not found". Creating, renaming and deleting a project (M2, M4, M6) are not offered and are refused by the server. |
@@ -137,8 +137,8 @@ Source: [briefing.md](briefing.md), plus the answers given during step 2 (marked
 | M94 | Latest export only | A new export replaces the session's previous one, to save disk; the status bar and the toast show it as in the local mode (M50, M51). |
 | M95 | Session-scoped access | Every page, route, server action and image address takes the session from the address and works only if that session exists and isn't expired; nothing can reach a file outside that session's folder (extends M74). |
 | M96 | Limits per session | The project limits apply per session: photos (M24), photo size and pixels (M18b, M70), export size and DPI (M68, M69), upload cap (M71), storage (M76). The queues (M72, M77) and the disk-space guard (M75) are shared by all sessions. |
-| M97 | Legal page | `/legal`, "Legal notice and privacy", linked in the footer of every screen, translated like every text (M53). It says: who runs the site and how to contact them; free demo, as is, no guarantee; only upload photos you may use, nothing illegal; deleted 4 hours after you start, nothing can be recovered; anyone with the link sees the photos; no backups, keep your own copies; no liability as far as the law allows; report illegal content by mail with the collage's link; what is stored and for how long, and the analytics (no cookies, no personal data); Belgian law applies. *(answer)* |
-| M98 | Contact address | The contact address (`CONTACT_EMAIL`, e.g. the alias `photo-collage@supertoaster.be`) shows in the footer and on the legal page as a normal `mailto:` link. It is never written as such in the page's HTML: the browser puts it together, so spam bots that don't run scripts never see it. Empty: not shown. |
+| M97 | Legal page | `/legal`, "Legal notice and privacy", linked in the footer of every screen, translated like every text (M53). It shows the date of its last update and says: who runs the site (a personal project from Belgium) and how to contact them; free demo, as is, no guarantee; only upload photos you may use, nothing illegal, your photos stay yours and are used only for your collage (never looked at, analysed, shared or used to train AI); deleted 4 hours after you start, nothing can be recovered; anyone with the link sees the photos; no backups, keep your own copies; report illegal content by mail with the link and the reason; no liability as far as the law allows (except intentional wrongdoing or gross negligence); what is processed and why (photos and settings, server logs kept 30 days, Umami analytics without cookies or IP addresses, the language cookie), hosted by OVHcloud in France, nothing sent outside the EU; your rights (see, correct, delete, object) and a complaint to the Belgian Data Protection Authority; Belgian law applies. *(answer)* |
+| M98 | Contact address | The contact address (`CONTACT_EMAIL`, e.g. the alias `privacy@supertoaster.be`) shows in the footer and on the legal page as a normal `mailto:` link. It is never written as such in the page's HTML: the browser puts it together, so spam bots that don't run scripts never see it. Empty: not shown. |
 | M99 | Analytics | Self-hosted Umami, in the hosted mode only and only when its script address and site ID are set in the environment configuration. No cookies, no personal data. |
 | M100 | What analytics sees | Page views of the start page, and of session pages sent as `/s/[session]`, never the real address. Events: session created, photos imported (count only), Rearrange, export done, Delete now. Never a session ID, file name, photo or anything the user typed. |
 | M101 | Address never leaks | Pages tell the browser to send no referrer, so the session address never reaches another site. The app's logs never hold a session ID. |
@@ -382,22 +382,22 @@ Used in two places: "New collage" (as a dialog) and the "Settings" section of th
 The project screen above, with these differences:
 
 ```
-┌────────────────────────────────────────────────────────────────────────────────────┐
-│ Deleted in 3 h 20 min [Delete now]  64×48 cm · 300 dpi  [Rearrange] [Export]       │
-├────────────────────────────────────────────────────────────────────────────────────┤
-│ Anyone with this link can see your photos. Don't share it.                         │
-├────────────────────┬───────────────────────────────────────────────────────────────┤
-│ ▸ Settings         │                                                               │
-│ Photos  42 / 100   │            (left pane and work area as in local mode)         │
-│ ...                │                                                               │
-├────────────────────┴───────────────────────────────────────────────────────────────┤
-│ Saved · last export: exported_…jpg   Legal notice · contact   v0.1.42  [English ▾] │
-└────────────────────────────────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────────────────────────────────────┐
+│ 64×48 cm · 300 dpi · 12 photos used  Deleted in 3 h 20 min [Delete now] [Rearrange] [Export] │
+├──────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Anyone with this link can see your photos. Don't share it.                                   │
+├────────────────────┬─────────────────────────────────────────────────────────────────────────┤
+│ ▸ Settings         │                                                                         │
+│ Photos  42 / 100   │            (left pane and work area as in local mode)                   │
+│ ...                │                                                                         │
+├────────────────────┴─────────────────────────────────────────────────────────────────────────┤
+│ Saved · last export: exported_…jpg   Legal notice · contact   v0.1.42  [English ▾]           │
+└──────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 #### Content
 
-- **Top bar**: the time left (M88) and [Delete now] (M89) replace "← Projects" and the name (M93); the rest as in local mode.
+- **Top bar**: no "← Projects" and no name (M93); the time left (M88) and [Delete now] (M89) come after the size summary, with some space before them; the rest as in local mode.
 - **Link notice** under the top bar (M85).
 - **Settings section**: no Name field (M93); the preset picker holds the two puzzle presets, read-only (M92).
 - **Status bar**: as in local mode, plus the legal page link (M97) and the contact address (M98).
@@ -458,7 +458,7 @@ The project screen above, with these differences:
 │  Who runs this site · Free demo, as is · │
 │  Your photos · Deleted after 4 hours ·   │
 │  The link is the key · No backups ·      │
-│  Liability · Analytics · Reports · Law   │
+│  Reports · Liability · Privacy · Rights  │
 ├──────────────────────────────────────────┤
 │ Legal · contact     v0.1.42  [English ▾] │
 └──────────────────────────────────────────┘
