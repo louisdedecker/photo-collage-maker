@@ -3,7 +3,7 @@ import { readConfig } from "./config";
 
 describe("readConfig", () => {
   it("uses the defaults when nothing is set", () => {
-    expect(readConfig({})).toEqual({ projectsDir: "./projects", maxPhotos: 100, maxPhotoMb: 10, maxPhotoMp: 100, maxExportMp: 43, minFreeDiskMb: 1000, maxProjectMb: 1500, allowPrototype: false, appMode: "local", sessionHours: 4, maxSessions: 20, contactEmail: "", umamiScriptUrl: "", umamiWebsiteId: "" });
+    expect(readConfig({})).toEqual({ projectsDir: "./projects", maxPhotos: 100, maxPhotoMb: 10, maxPhotoMp: 100, maxExportMp: 43, minFreeDiskMb: 1000, maxProjectMb: 1500, allowPrototype: false, appMode: "local", sessionHours: 4, maxSessions: 20, contactEmail: "", umamiScriptUrl: "", umamiWebsiteId: "", repositoryUrl: "" });
   });
 
   it("reads PROJECTS_DIR and MAX_PHOTOS from the environment", () => {
@@ -22,6 +22,7 @@ describe("readConfig", () => {
       contactEmail: "",
       umamiScriptUrl: "",
       umamiWebsiteId: "",
+      repositoryUrl: "",
     });
   });
 
@@ -96,6 +97,15 @@ describe("readConfig", () => {
     expect(readConfig({ MAX_SESSIONS: "" }).maxSessions).toBe(20);
     expect(readConfig({ MAX_SESSIONS: "0" }).maxSessions).toBe(20);
     expect(readConfig({ MAX_SESSIONS: "abc" }).maxSessions).toBe(20);
+  });
+
+  it("reads REPOSITORY_URL, trimmed; empty when missing or not an http / https address", () => {
+    const repo = "https://github.com/louisdedecker/photo-collage-maker";
+    expect(readConfig({ REPOSITORY_URL: ` ${repo} ` }).repositoryUrl).toBe(repo);
+    expect(readConfig({ REPOSITORY_URL: "" }).repositoryUrl).toBe("");
+    expect(readConfig({ REPOSITORY_URL: "javascript:alert(1)" }).repositoryUrl).toBe("");
+    expect(readConfig({ REPOSITORY_URL: "github.com/x" }).repositoryUrl).toBe("");
+    expect(readConfig({}).repositoryUrl).toBe("");
   });
 
   it("reads CONTACT_EMAIL, trimmed, empty when missing (M98)", () => {

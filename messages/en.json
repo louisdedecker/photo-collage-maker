@@ -229,7 +229,8 @@
       "fr": "Français",
       "nl": "Nederlands"
     },
-    "legal": "Legal"
+    "legal": "Legal",
+    "sourceCode": "Source code"
   },
   "Start": {
     "tagline": "Turn your photos into one collage, ready to print.",

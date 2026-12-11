@@ -60,3 +60,6 @@ export async function listSessionsEntries(): Promise<string[]> {
 export async function setSessionCreatedAt(id: string, createdAt: Date): Promise<void> {
   await writeFile(join(sessionsRoot, id, "session.json"), JSON.stringify({ createdAt: createdAt.toISOString() }));
 }
+
+/** The local E2E server's `REPOSITORY_URL`, linked in the footer. */
+export const E2E_REPOSITORY_URL = "https://github.com/louisdedecker/photo-collage-maker";

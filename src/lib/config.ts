@@ -38,6 +38,8 @@ export type AppConfig = {
   umamiScriptUrl: string;
   /** Hosted mode: the site's ID in Umami; empty: no analytics (M99). */
   umamiWebsiteId: string;
+  /** The source code's address, linked in the footer; empty (or not http / https): no link. */
+  repositoryUrl: string;
 };
 
 const DEFAULTS: AppConfig = {
@@ -56,6 +58,7 @@ const DEFAULTS: AppConfig = {
   contactEmail: "",
   umamiScriptUrl: "",
   umamiWebsiteId: "",
+  repositoryUrl: "",
 };
 
 function positiveInteger(value: string | undefined): number | undefined {
@@ -69,6 +72,18 @@ function flag(value: string | undefined): boolean | undefined {
   if (v === "true" || v === "1" || v === "yes") return true;
   if (v === "false" || v === "0" || v === "no") return false;
   return undefined;
+}
+
+/** An http or https address, else undefined (so no `javascript:` link ends up in the page). */
+function webAddress(value: string | undefined): string | undefined {
+  const v = value?.trim();
+  if (!v) return undefined;
+  try {
+    const url = new URL(v);
+    return url.protocol === "http:" || url.protocol === "https:" ? v : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /** A known mode, else `local` (M80: an unknown value is the local mode). */
@@ -93,6 +108,7 @@ export function readConfig(env: Record<string, string | undefined>): AppConfig {
     contactEmail: env.CONTACT_EMAIL?.trim() ?? DEFAULTS.contactEmail,
     umamiScriptUrl: env.UMAMI_SCRIPT_URL?.trim() ?? DEFAULTS.umamiScriptUrl,
     umamiWebsiteId: env.UMAMI_WEBSITE_ID?.trim() ?? DEFAULTS.umamiWebsiteId,
+    repositoryUrl: webAddress(env.REPOSITORY_URL) ?? DEFAULTS.repositoryUrl,
   };
 }
 

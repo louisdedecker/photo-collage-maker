@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { addProject, listProjectFolders, projectPath, resetProjects } from "./projects-dir";
+import { addProject, E2E_REPOSITORY_URL, listProjectFolders, projectPath, resetProjects } from "./projects-dir";
 
 // These tests share the test projects folder: run them one after another.
 test.describe.configure({ mode: "serial" });
@@ -37,6 +37,13 @@ test("the footer shows the app version from package.json on the home and project
   await page.getByRole("link", { name: "Summer" }).click();
   await expect(page).toHaveURL(/\/projects\/Summer$/);
   await expect(page.getByTestId("app-version").filter({ visible: true })).toHaveText(`v${version}`);
+});
+
+test("the footer links to the source code (REPOSITORY_URL), in a new tab", async ({ page }) => {
+  await page.goto("/");
+  const link = page.getByRole("link", { name: "Source code" });
+  await expect(link).toHaveAttribute("href", E2E_REPOSITORY_URL);
+  await expect(link).toHaveAttribute("target", "_blank");
 });
 
 test("rename shows name rule errors, then renames the folder (M3, M4)", async ({ page }) => {

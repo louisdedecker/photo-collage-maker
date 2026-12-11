@@ -229,7 +229,8 @@
       "fr": "Français",
       "nl": "Nederlands"
     },
-    "legal": "Mentions légales"
+    "legal": "Mentions légales",
+    "sourceCode": "Code source"
   },
   "Start": {
     "tagline": "Transformez vos photos en un seul collage, prêt à imprimer.",
