@@ -1,12 +1,27 @@
 import { describe, expect, it } from "vitest";
+import { encodeExportEvent, type ExportEvent } from "./events";
 import { downloadUrl, ExportFailed, requestExport } from "./request";
+
+/** The export route's streamed answer, in small chunks. */
+function streamed(...events: ExportEvent[]): Response {
+  const text = events.map(encodeExportEvent).join("");
+  const bytes = new TextEncoder().encode(text);
+  return new Response(
+    new ReadableStream<Uint8Array>({
+      start(controller) {
+        for (let i = 0; i < bytes.length; i += 7) controller.enqueue(bytes.subarray(i, i + 7));
+        controller.close();
+      },
+    }),
+  );
+}
 
 describe("export from the browser (M50)", () => {
   it("posts to the project's export route and answers the file name", async () => {
     const calls: { url: string; method?: string }[] = [];
     const fetch = (async (url: string, init?: RequestInit) => {
       calls.push({ url, method: init?.method });
-      return Response.json({ file: "exported_2026-12-10_14-32.jpg" });
+      return streamed({ type: "started" }, { type: "result", file: "exported_2026-12-10_14-32.jpg" });
     }) as typeof globalThis.fetch;
     expect(await requestExport("My trip", { fetch })).toBe("exported_2026-12-10_14-32.jpg");
     expect(calls).toEqual([{ url: "/api/projects/My%20trip/export", method: "POST" }]);
@@ -21,6 +36,23 @@ describe("export from the browser (M50)", () => {
     await expect(requestExport("P", { fetch: offline })).rejects.toBeInstanceOf(ExportFailed);
     const odd = (async () => Response.json({})) as typeof globalThis.fetch;
     await expect(requestExport("P", { fetch: odd })).rejects.toBeInstanceOf(ExportFailed);
+    const error = (async () => streamed({ type: "started" }, { type: "error", reason: "failed" })) as typeof globalThis.fetch;
+    await expect(requestExport("P", { fetch: error })).rejects.toBeInstanceOf(ExportFailed);
+    const cut = (async () => streamed({ type: "waiting" })) as typeof globalThis.fetch;
+    await expect(requestExport("P", { fetch: cut })).rejects.toBeInstanceOf(ExportFailed);
+  });
+
+  it("passes on the wait: onWaiting when another export runs, onStarted when this one is drawn (M72)", async () => {
+    const seen: string[] = [];
+    const fetch = (async () =>
+      streamed({ type: "waiting" }, { type: "started" }, { type: "result", file: "x.jpg" })) as typeof globalThis.fetch;
+    const file = await requestExport("P", {
+      fetch,
+      onWaiting: () => seen.push("waiting"),
+      onStarted: () => seen.push("started"),
+    });
+    expect(file).toBe("x.jpg");
+    expect(seen).toEqual(["waiting", "started"]);
   });
 
   it("the download address of an export, names escaped", () => {

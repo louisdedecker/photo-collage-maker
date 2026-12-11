@@ -747,6 +747,25 @@ describe("project store: export (M50, M51)", () => {
     expect(store.getState()).toMatchObject({ exporting: false, exported: null, exportFailed: true });
   });
 
+  it("waiting for another export, then exporting as usual (M72)", async () => {
+    let finish!: (file: string) => void;
+    let calls!: { onWaiting: () => void; onStarted: () => void };
+    const store = createProjectStore("P", {
+      exportCollage: (_project, on) => ((calls = on), new Promise<string>((resolve) => (finish = resolve))),
+    });
+    expect(store.getState().exportWaiting).toBe(false);
+    const running = store.getState().exportCollage();
+    expect(store.getState()).toMatchObject({ exporting: true, exportWaiting: false });
+    calls.onWaiting();
+    expect(store.getState()).toMatchObject({ exporting: true, exportWaiting: true });
+    calls.onStarted();
+    expect(store.getState()).toMatchObject({ exporting: true, exportWaiting: false });
+    calls.onWaiting();
+    finish("a.jpg");
+    await running;
+    expect(store.getState()).toMatchObject({ exporting: false, exportWaiting: false, exported: "a.jpg" });
+  });
+
   it("waits for a change still being saved: no export while Saving…", async () => {
     let sent = 0;
     const store = createProjectStore("P", {

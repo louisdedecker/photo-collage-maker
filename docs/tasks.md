@@ -510,11 +510,11 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 
 ### Task 38: One export at a time
 - Spec: M72, M50, §6 Waiting export
-- 🔲 An in-memory queue on the server (one slot, all projects) around `exportProject`; the export route streams a "waiting" step before the progress, `requestExport` passes it on
-- 🔲 The export button shows "Waiting for another export…" (en, fr, nl) while waiting, then the progress bar as today
-- 🔲 Unit tests: two exports started together run one after the other; a failed export frees the slot
+- ✅ An in-memory queue on the server (one slot, all projects) around `exportProject`; the export route streams a "waiting" step before the progress, `requestExport` passes it on
+- ✅ The export button shows "Waiting for another export…" (en, fr, nl) while waiting, then the progress bar as today
+- ✅ Unit tests: two exports started together run one after the other; a failed export frees the slot
 - **STOP**:
-  - 🔲 open two projects in two tabs with big collages, click [Export] in both: the second shows "Waiting for another export…", then exports; both files are in their `exports/`
+  - ✅ (Playwright, not kept) open two projects in two tabs with big collages, click [Export] in both: the second shows "Waiting for another export…", then exports; both files are in their `exports/`
 
 ### Task 39: Name length
 - Spec: M73, M3, M4, M10

@@ -51,7 +51,8 @@ export type CropPhoto = (project: string, photo: string, cropX: number, cropY: n
 
 /** Saves the project's settings (M13); `ratio`: a layout exists and the canvas shape changes, nothing saved (M14). */
 /** Exports the collage on the server (M47–M50); answers the file name written. Throws when it fails. */
-export type ExportCollage = (project: string) => Promise<string>;
+/** `on.onWaiting`: another export runs on the server (M72); `on.onStarted`: this one is drawn now. */
+export type ExportCollage = (project: string, on: { onWaiting: () => void; onStarted: () => void }) => Promise<string>;
 
 export type SaveSettings = (project: string, settings: Settings, options: { rearrange: boolean }) => Promise<SettingsChange>;
 
@@ -223,6 +224,8 @@ export type ProjectState = {
   answerSettingsQuestion: (choice: QuestionChoice) => void;
   /** True while an export runs: [Export] shows a progress bar (M50). */
   exporting: boolean;
+  /** True while the export waits for another one on the server: "Waiting for another export…" (M72). */
+  exportWaiting: boolean;
   /** The file this screen's last export wrote, for "Exported …" and [Download]; null while another runs. */
   exported: string | null;
   exportFailed: boolean;
@@ -258,7 +261,7 @@ const DEFAULT_DEPS: ProjectStoreDeps = {
   swap: swapPhotos,
   crop: cropPhoto,
   settings: saveSettings,
-  exportCollage: (project) => requestExport(project),
+  exportCollage: (project, on) => requestExport(project, on),
 };
 
 /**
@@ -394,6 +397,7 @@ export function createProjectStore(
       settingsQuestion: null,
       settingsFailed: false,
       exporting: false,
+      exportWaiting: false,
       exported: null,
       exportFailed: false,
       ...takeHandoff(project),
@@ -652,13 +656,16 @@ export function createProjectStore(
 
       async exportCollage() {
         if (get().exporting || get().save === "saving") return null;
-        set({ exporting: true, exported: null, exportFailed: false });
+        set({ exporting: true, exportWaiting: false, exported: null, exportFailed: false });
         try {
-          const file = await deps.exportCollage(get().project);
-          set({ exporting: false, exported: file });
+          const file = await deps.exportCollage(get().project, {
+            onWaiting: () => set({ exportWaiting: get().exporting }),
+            onStarted: () => set({ exportWaiting: false }),
+          });
+          set({ exporting: false, exportWaiting: false, exported: file });
           return file;
         } catch {
-          set({ exporting: false, exportFailed: true });
+          set({ exporting: false, exportWaiting: false, exportFailed: true });
           return null;
         }
       },

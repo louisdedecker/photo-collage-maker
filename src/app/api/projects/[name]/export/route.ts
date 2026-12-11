@@ -1,29 +1,45 @@
 /**
- * Export route (spec M47–M49): `POST /api/projects/<name>/export` builds the collage from the
- * originals at full size and saves it in the project's `exports/`. Answers `{ file }` with the
- * file name written; 404 for an unknown project, 409 when the project has no layout (M52), 422 when
- * its size or DPI breaks the limits (M68, M69).
+ * Export route (spec M47–M49, M72): `POST /api/projects/<name>/export` builds the collage from the
+ * originals at full size and saves it in the project's `exports/`. One export runs at a time on the
+ * server, across all projects: the answer is a stream of `ExportEvent`s, one JSON object per line:
+ * `waiting` (only when another export runs), `started`, then `result` with the file name written
+ * (or `error`). Before any stream: 404 for an unknown project, 409 when the project has no layout
+ * (M52), 422 when its size or DPI breaks the limits (M68, M69).
+ * Leaving the page cancels nothing: the export still runs and lands in `exports/` (§6 Waiting export).
  */
 import { config } from "@/lib/config";
-import { exportProject } from "@/lib/export";
+import { exportProblem, exportProject } from "@/lib/export";
+import { encodeExportEvent, EXPORT_EVENTS_TYPE, type ExportEvent } from "@/lib/export/events";
+import { exportInTurn } from "@/lib/export/queued";
+import { sharedSlot } from "@/lib/queue";
 import { storage, StorageError } from "@/lib/storage";
 
 export async function POST(_request: Request, ctx: RouteContext<"/api/projects/[name]/export">) {
   const { name } = await ctx.params;
+  const limits = { maxExportMp: config.maxExportMp, maxPhotoMp: config.maxPhotoMp };
   try {
-    const result = await exportProject(storage, name, new Date(), {
-      maxExportMp: config.maxExportMp,
-      maxPhotoMp: config.maxPhotoMp,
-    });
-    if (!result.ok && result.reason === "too-big") {
-      return Response.json({ error: "The export size breaks the limits" }, { status: 422 });
-    }
-    if (!result.ok) return Response.json({ error: "The project has no layout" }, { status: 409 });
-    return Response.json({ file: result.file });
+    const problem = await exportProblem(storage, name, limits);
+    if (problem === "too-big") return Response.json({ error: "The export size breaks the limits" }, { status: 422 });
+    if (problem) return Response.json({ error: "The project has no layout" }, { status: 409 });
   } catch (error) {
     if (error instanceof StorageError && error.kind === "not-found") {
       return Response.json({ error: error.message }, { status: 404 });
     }
     throw error;
   }
+
+  const encoder = new TextEncoder();
+  const stream = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      const send = (event: ExportEvent) => controller.enqueue(encoder.encode(encodeExportEvent(event)));
+      // The file is named after the time it is drawn, not the time it was asked for.
+      await exportInTurn(sharedSlot("export"), () => exportProject(storage, name, new Date(), limits), send);
+      try {
+        controller.close();
+      } catch {
+        // The browser left: nothing to close.
+      }
+    },
+  });
+  return new Response(stream, { headers: { "Content-Type": EXPORT_EVENTS_TYPE, "Cache-Control": "no-store" } });
 }

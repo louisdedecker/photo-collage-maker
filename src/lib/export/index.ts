@@ -6,9 +6,9 @@
 import { canvasRatio } from "@/lib/arrange";
 import { renderCollage, type CollagePiece, type PixelBox } from "@/lib/images";
 import { photoPixelLimit } from "@/lib/import";
-import { sourceRect, type Frame } from "@/lib/layout";
+import { sourceRect, type Frame, type Layout } from "@/lib/layout";
 import { exportPixels, sizeProblem, type Size } from "@/lib/size";
-import type { Storage } from "@/lib/storage";
+import type { Settings, Storage } from "@/lib/storage";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -33,7 +33,27 @@ export function framePixels(frame: Frame, canvas: Size): PixelBox {
   };
 }
 
-export type ExportResult = { ok: true; file: string } | { ok: false; reason: "no-layout" | "too-big" };
+export type ExportProblem = "no-layout" | "too-big";
+
+export type ExportResult = { ok: true; file: string } | { ok: false; reason: ExportProblem };
+
+type Limits = { maxExportMp?: number; maxPhotoMp?: number };
+
+function problemOf(settings: Settings, layout: Layout | null, limits: Limits): ExportProblem | null {
+  if (!layout) return "no-layout";
+  if (sizeProblem(settings, limits.maxExportMp ?? Infinity)) return "too-big";
+  return null;
+}
+
+/**
+ * Why the project can't be exported now (no layout M52, size or DPI over the limits M68, M69), or
+ * null: checked before an export waits its turn (M72), so the answer comes at once. Writes nothing.
+ * Throws `StorageError` `not-found` for an unknown project.
+ */
+export async function exportProblem(storage: Storage, project: string, limits: Limits = {}): Promise<ExportProblem | null> {
+  const [settings, layout] = await Promise.all([storage.readSettings(project), storage.readLayout(project)]);
+  return problemOf(settings, layout, limits);
+}
 
 /**
  * Exports the project's collage: every placed photo's source rectangle, cut from its original
@@ -49,15 +69,15 @@ export async function exportProject(
   storage: Storage,
   project: string,
   now: Date = new Date(),
-  options: { maxExportMp?: number; maxPhotoMp?: number } = {},
+  options: Limits = {},
 ): Promise<ExportResult> {
   const [settings, layout, photos] = await Promise.all([
     storage.readSettings(project),
     storage.readLayout(project),
     storage.readPhotos(project),
   ]);
-  if (!layout) return { ok: false, reason: "no-layout" };
-  if (sizeProblem(settings, options.maxExportMp ?? Infinity)) return { ok: false, reason: "too-big" };
+  const problem = problemOf(settings, layout, options);
+  if (problem || !layout) return { ok: false, reason: problem ?? "no-layout" };
 
   const canvas = exportPixels(settings);
   const ratio = canvasRatio(settings);

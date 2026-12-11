@@ -4,7 +4,7 @@ import { join } from "node:path";
 import sharp from "sharp";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createStorage, type Settings, type Storage } from "@/lib/storage";
-import { exportFileName, exportProject, framePixels } from "./index";
+import { exportFileName, exportProblem, exportProject, framePixels } from "./index";
 
 describe("exportFileName (M49)", () => {
   it("is exported_YYYY-MM-DD_HH-mm.jpg in local time, zero-padded", () => {
@@ -119,5 +119,16 @@ describe("exportProject (M47–M49)", () => {
     await storage.createProject(settings());
     expect(await exportProject(storage, "A", NOW)).toEqual({ ok: false, reason: "no-layout" });
     await expect(exportProject(storage, "Nope", NOW)).rejects.toMatchObject({ kind: "not-found" });
+  });
+
+  it("exportProblem tells before queueing: none, no layout, too big; an unknown project is not found (M52, M68, M72)", async () => {
+    await storage.createProject(settings());
+    expect(await exportProblem(storage, "A", { maxExportMp: 43 })).toBe("no-layout");
+    await twoPhotos();
+    expect(await exportProblem(storage, "A", { maxExportMp: 43 })).toBeNull();
+    await storage.writeSettings("A", settings({ dpi: 600 }));
+    expect(await exportProblem(storage, "A", { maxExportMp: 43 })).toBe("too-big");
+    await expect(exportProblem(storage, "Nope")).rejects.toMatchObject({ kind: "not-found" });
+    expect(await readdir(join(root, "A", "exports"))).toEqual([]);
   });
 });

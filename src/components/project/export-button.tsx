@@ -12,7 +12,8 @@ const TOAST_MS = 10_000;
 
 /**
  * [Export] (M47–M52): turns into a progress bar while the server builds the JPG, then is back to
- * [Export]; a toast at the bottom right shows "Exported <file>" for ~10 s with [Download], which
+ * [Export]; while another export runs on the server, the bar says "Waiting for another export…"
+ * (M72). A toast at the bottom right shows "Exported <file>" for ~10 s with [Download], which
  * saves the file through the browser (M50). Unavailable without a layout (M52), or with a size or
  * DPI over the limits: `reason` is then shown as its tooltip (M68, M69).
  */
@@ -20,6 +21,7 @@ export function ExportButton({ disabled, reason }: { disabled: boolean; reason?:
   const t = useTranslations("Project");
   const project = useProjectStore((s) => s.project);
   const exporting = useProjectStore((s) => s.exporting);
+  const waiting = useProjectStore((s) => s.exportWaiting);
   const failed = useProjectStore((s) => s.exportFailed);
   const exportCollage = useProjectStore((s) => s.exportCollage);
 
@@ -41,10 +43,12 @@ export function ExportButton({ disabled, reason }: { disabled: boolean; reason?:
     });
   }
 
+  // Waiting for another export on the server (M72): the same bar, its own label, then as usual.
+  const label = waiting ? t("exportWaiting") : t("exporting");
   const button = exporting ? (
-    <div className="flex h-7 w-32 flex-col justify-center gap-1 text-xs">
-      <span aria-hidden>{t("exporting")}</span>
-      <div role="progressbar" aria-label={t("exporting")} className="relative h-1.5 w-full overflow-hidden rounded-full bg-muted">
+    <div className="flex h-7 min-w-32 flex-col justify-center gap-1 text-xs">
+      <span aria-hidden className="whitespace-nowrap">{label}</span>
+      <div role="progressbar" aria-label={label} className="relative h-1.5 w-full overflow-hidden rounded-full bg-muted">
         <div className="absolute inset-y-0 w-1/3 animate-[export-progress_1.2s_ease-in-out_infinite] rounded-full bg-primary motion-reduce:w-full motion-reduce:animate-none" />
       </div>
     </div>
