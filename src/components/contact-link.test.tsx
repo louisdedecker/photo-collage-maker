@@ -3,7 +3,7 @@ import { renderToString } from "react-dom/server";
 import { contactPieces } from "@/lib/contact";
 import { ContactLink } from "./contact-link";
 
-const ADDRESS = "photo-collage@supertoaster.be";
+const ADDRESS = "privacy@supertoaster.be";
 
 describe("ContactLink (M98)", () => {
   it("leaves the address out of the server-rendered HTML", () => {

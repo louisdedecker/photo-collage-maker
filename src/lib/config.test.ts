@@ -99,7 +99,7 @@ describe("readConfig", () => {
   });
 
   it("reads CONTACT_EMAIL, trimmed, empty when missing (M98)", () => {
-    expect(readConfig({ CONTACT_EMAIL: " photo-collage@supertoaster.be " }).contactEmail).toBe("photo-collage@supertoaster.be");
+    expect(readConfig({ CONTACT_EMAIL: " privacy@supertoaster.be " }).contactEmail).toBe("privacy@supertoaster.be");
     expect(readConfig({ CONTACT_EMAIL: "" }).contactEmail).toBe("");
     expect(readConfig({}).contactEmail).toBe("");
   });

@@ -643,7 +643,7 @@ The hosted mode is `APP_MODE=hosted_single_session` (spec M80–M101, briefing `
   - ✅ (E2E: e2e/hosted.spec.ts) (`createdAt` set to 3 h 45 min ago) reload: amber time left and the export warning
 - ⏱️ Agent time: 7 min
 - ⚠️ **Questions**:
-  - ✅When the hours run out with the page open and nothing is clicked, the top bar stays at "Deleted in less than a minute" until the next action or reload, which then shows the gone page (as the task says). Ok, or should the page switch to the gone page on its own when the time is up? → ok as built
+  - ✅ When the hours run out with the page open and nothing is clicked, the top bar stays at "Deleted in less than a minute" until the next action or reload, which then shows the gone page (as the task says). Ok, or should the page switch to the gone page on its own when the time is up? → ok as built
 
 ### Task 51: Cleanup of expired sessions
 - Spec: M87, M86
@@ -662,11 +662,11 @@ The hosted mode is `APP_MODE=hosted_single_session` (spec M80–M101, briefing `
 - ✅ Footer in hosted mode (start page, project screen, gone page, legal page): "Legal" link and the contact address, next to the version and language
 - ✅ Unit test: the page's HTML never holds the full address
 - **STOP**:
-  - 🔲 read the legal page in English, French and Dutch: complete, nothing odd
-  - 🔲 click the contact address: the mail app opens with `photo-collage@supertoaster.be`
+  - ✅ read the legal page in English, French and Dutch: complete, nothing odd
+  - ✅ click the contact address: the mail app opens with `privacy@supertoaster.be` (address changed from photo-collage@ to privacy@ everywhere)
 - ⏱️ Agent time: 5 min
 - ⚠️ **Questions**:
-  - 🔲 M97 asks for "who runs the site"; no name is in the spec or the config, so the page says "Photo Collage Maker is a free, non-commercial demo, run as a personal project." with the contact address, and no person's or company's name (Belgian law asks for the operator's name). Ok as is, or which name should it show (a fixed text in the messages, or a new setting such as `OPERATOR_NAME`)?
+  - ✅M97 asks for "who runs the site"; no name is in the spec or the config, so the page says "Photo Collage Maker is a free, non-commercial demo, run as a personal project." with the contact address, and no person's or company's name (Belgian law asks for the operator's name). Ok as is, or which name should it show (a fixed text in the messages, or a new setting such as `OPERATOR_NAME`)? → not applicable: the user changes the legal text themselves
 
 ### Task 53: Analytics with Umami
 - Spec: M99, M100, §2 The address is the key

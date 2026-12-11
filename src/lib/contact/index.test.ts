@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { contactPieces, joinContact } from ".";
 
-const ADDRESS = "photo-collage@supertoaster.be";
+const ADDRESS = "privacy@supertoaster.be";
 
 describe("contactPieces (M98)", () => {
   it("is null for an empty or missing address: the contact lines are left out", () => {
