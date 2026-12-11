@@ -98,13 +98,13 @@ test("New collage: name rules, then Create makes the folder and opens the projec
   const name = dialog.getByLabel("Name");
   const create = dialog.getByRole("button", { name: "Create" });
 
-  await expect(dialog.getByLabel("Width")).toHaveValue("64");
-  await expect(dialog.getByLabel("Height")).toHaveValue("48");
+  await expect(dialog.getByLabel("Width")).toHaveValue("42");
+  await expect(dialog.getByLabel("Height")).toHaveValue("29.7");
   await expect(dialog.getByLabel("Unit")).toContainText("cm");
   await expect(dialog.getByLabel("DPI")).toHaveValue("300");
   await expect(dialog.getByLabel("Layout")).toContainText("Pinwheel");
   await expect(dialog.getByLabel("Order")).toContainText("By file name");
-  await expect(dialog.getByText("7,559 × 5,669 px export")).toBeVisible();
+  await expect(dialog.getByText("4,961 × 3,508 px export")).toBeVisible();
 
   await create.click();
   await expect(dialog.getByRole("alert")).toHaveText("Enter a name.");
@@ -127,8 +127,8 @@ test("New collage: name rules, then Create makes the folder and opens the projec
   const settings = JSON.parse(await readFile(join(projectPath("Test"), "settings.json"), "utf8"));
   expect(settings).toEqual({
     name: "Test",
-    width: 64,
-    height: 48,
+    width: 42,
+    height: 29.7,
     unit: "cm",
     dpi: 300,
     layoutSystem: "pinwheel",
@@ -158,12 +158,12 @@ test("New collage: switching the unit converts the size; Cancel creates nothing 
 
   await dialog.getByLabel("Unit").click();
   await page.getByRole("option", { name: "px" }).click();
-  await expect(dialog.getByLabel("Width")).toHaveValue("7559");
-  await expect(dialog.getByLabel("Height")).toHaveValue("5669");
+  await expect(dialog.getByLabel("Width")).toHaveValue("4961");
+  await expect(dialog.getByLabel("Height")).toHaveValue("3508");
 
   await dialog.getByLabel("Unit").click();
   await page.getByRole("option", { name: "cm" }).click();
-  await expect(dialog.getByLabel("Width")).toHaveValue("64");
+  await expect(dialog.getByLabel("Width")).toHaveValue("42");
 
   await dialog.getByLabel("Layout").click();
   await page.getByRole("option", { name: "Slicing" }).click();

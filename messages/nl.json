@@ -103,6 +103,7 @@
     "chooseFolder": "Kies een map",
     "importWaiting": "Wachten op een andere import…",
     "importingStart": "Bezig met importeren…",
+    "heicSlow": "De import moet het afbeeldingsformaat (HEIC) omzetten. Dit kan even duren.",
     "importing": "Importeren {done} / {total}…",
     "importProgress": "Voortgang van het importeren",
     "skipped": "{count, plural, one {# bestand overgeslagen} other {# bestanden overgeslagen}} (geen ondersteunde foto).",

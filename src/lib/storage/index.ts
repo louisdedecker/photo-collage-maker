@@ -12,6 +12,7 @@ export { enoughDiskSpace } from "./space";
 export { UNITS, type Preset, type SessionFile, type Settings, type Unit } from "./schemas";
 export {
   createStorage,
+  DEFAULT_PRESET,
   DEFAULT_PRESETS,
   PROJECT_FOLDERS,
   StorageError,

@@ -429,10 +429,14 @@ describe("last export and download (M50, M51)", () => {
 });
 
 describe("presets.json", () => {
-  it("ships the two puzzle presets: 64 × 48 cm and 48 × 64 cm at 300 dpi (M9)", () => {
+  it("ships the puzzle, A4 and A3 presets, landscape and portrait, at 300 dpi (M9)", () => {
     expect(DEFAULT_PRESETS).toEqual([
       { name: "Puzzle landscape", width: 64, height: 48, unit: "cm", dpi: 300 },
       { name: "Puzzle portrait", width: 48, height: 64, unit: "cm", dpi: 300 },
+      { name: "A4 landscape", width: 29.7, height: 21, unit: "cm", dpi: 300 },
+      { name: "A4 portrait", width: 21, height: 29.7, unit: "cm", dpi: 300 },
+      { name: "A3 landscape", width: 42, height: 29.7, unit: "cm", dpi: 300 },
+      { name: "A3 portrait", width: 29.7, height: 42, unit: "cm", dpi: 300 },
     ]);
   });
 
@@ -476,9 +480,9 @@ describe("presets.json", () => {
   });
 
   it("deletes a preset, default ones included (M11)", async () => {
-    expect(await storage.deletePreset("Puzzle landscape")).toEqual([DEFAULT_PRESETS[1]]);
-    expect(await onDisk()).toEqual([DEFAULT_PRESETS[1]]);
-    expect(await storage.deletePreset("Nope")).toEqual([DEFAULT_PRESETS[1]]);
+    expect(await storage.deletePreset("Puzzle landscape")).toEqual(DEFAULT_PRESETS.slice(1));
+    expect(await onDisk()).toEqual(DEFAULT_PRESETS.slice(1));
+    expect(await storage.deletePreset("Nope")).toEqual(DEFAULT_PRESETS.slice(1));
   });
 
   it("restores the missing default presets in presets.json, never twice (M11b)", async () => {

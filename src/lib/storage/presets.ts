@@ -10,11 +10,18 @@ export type PresetRule = "required" | "too-long" | "unique";
 
 export type PresetResult = { ok: true; presets: Preset[] } | { ok: false; rule: PresetRule };
 
-/** The two puzzle presets that ship by default (M9). */
+/** The presets that ship by default: two puzzles, A4 and A3, all at 300 dpi (M9). */
 export const DEFAULT_PRESETS: Preset[] = [
   { name: "Puzzle landscape", width: 64, height: 48, unit: "cm", dpi: 300 },
   { name: "Puzzle portrait", width: 48, height: 64, unit: "cm", dpi: 300 },
+  { name: "A4 landscape", width: 29.7, height: 21, unit: "cm", dpi: 300 },
+  { name: "A4 portrait", width: 21, height: 29.7, unit: "cm", dpi: 300 },
+  { name: "A3 landscape", width: 42, height: 29.7, unit: "cm", dpi: 300 },
+  { name: "A3 portrait", width: 29.7, height: 42, unit: "cm", dpi: 300 },
 ];
+
+/** The preset a new collage starts with (M9, M82): A3 landscape. */
+export const DEFAULT_PRESET: Preset = DEFAULT_PRESETS.find((p) => p.name === "A3 landscape")!;
 
 /** The values a preset fills in the settings form (M12). */
 export type PresetSize = Omit<Preset, "name">;

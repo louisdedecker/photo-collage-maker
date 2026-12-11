@@ -52,7 +52,7 @@ afterEach(async () => {
   await rm(root, { recursive: true, force: true });
 });
 
-const settingsOf = (id: string): Settings => ({ name: id, width: 64, height: 48, unit: "cm", dpi: 300, layoutSystem: "pinwheel", order: "free" });
+const settingsOf = (id: string): Settings => ({ name: id, width: 42, height: 29.7, unit: "cm", dpi: 300, layoutSystem: "pinwheel", order: "free" });
 
 describe("project actions, hosted mode (M95)", () => {
   it("work on an alive session", async () => {

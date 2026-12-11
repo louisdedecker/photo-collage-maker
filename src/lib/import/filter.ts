@@ -53,3 +53,8 @@ export function uploadTooBig(contentLength: string | null, cap: number): boolean
   if (contentLength === null || !/^\d+$/.test(contentLength.trim())) return true;
   return Number(contentLength) > cap;
 }
+
+/** True when a drop holds a HEIC photo that will be sent: the server converts it to JPG, which is slow (M19). */
+export function hasHeic(files: readonly { path: string; file: { size: number } }[], maxPhotoMb?: number): boolean {
+  return filterDrop(files, maxPhotoMb).send.some((f) => storedName(f.path)?.kind === "heic");
+}

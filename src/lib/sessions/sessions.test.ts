@@ -55,8 +55,8 @@ describe("createSession (M82)", () => {
     expect(await storage.readSettings(session.id)).toEqual({ ...SESSION_SETTINGS, name: session.id });
   });
 
-  it("uses Puzzle landscape, 64 × 48 cm, 300 dpi, Pinwheel, by file name", () => {
-    expect(SESSION_SETTINGS).toEqual({ width: 64, height: 48, unit: "cm", dpi: 300, layoutSystem: "pinwheel", order: "filename" });
+  it("uses A3 landscape, 42 × 29.7 cm, 300 dpi, Pinwheel, by file name", () => {
+    expect(SESSION_SETTINGS).toEqual({ width: 42, height: 29.7, unit: "cm", dpi: 300, layoutSystem: "pinwheel", order: "filename" });
   });
 
   it("gives each session its own ID", async () => {

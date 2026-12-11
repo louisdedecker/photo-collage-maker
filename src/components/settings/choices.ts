@@ -3,7 +3,7 @@
  * Pass the result from a server component to `SettingsForm`.
  */
 import { DEFAULT_LAYOUT_SYSTEM, DEFAULT_ORDER, LAYOUT_SYSTEM_IDS, PHOTO_ORDERS } from "@/lib/layout";
-import { DEFAULT_PRESETS, type Settings } from "@/lib/storage";
+import { DEFAULT_PRESET, type Settings } from "@/lib/storage";
 import { config } from "@/lib/config";
 import type { SettingsChoices } from "./settings-form";
 
@@ -17,9 +17,9 @@ export const SETTINGS_CHOICES: SettingsChoices = {
   maxExportMp: config.maxExportMp,
 };
 
-/** A new project starts with the first default preset, Pinwheel and file-name order. */
+/** A new project starts with the default preset (A3 landscape), Pinwheel and file-name order. */
 export const NEW_PROJECT_SETTINGS: Settings = {
-  ...DEFAULT_PRESETS[0],
+  ...DEFAULT_PRESET,
   name: "",
   layoutSystem: DEFAULT_LAYOUT_SYSTEM,
   order: DEFAULT_ORDER,

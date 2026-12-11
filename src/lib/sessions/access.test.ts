@@ -56,7 +56,7 @@ describe("localModeOnly (M91, M92, §2 Switched off means refused)", () => {
 });
 
 describe("presetsFor (M92, §5 Data)", () => {
-  it("hosted mode: the two built-in puzzle presets; presets.json is never written", async () => {
+  it("hosted mode: the built-in presets; presets.json is never written", async () => {
     expect(await presetsFor(storage, "hosted_single_session")).toEqual(DEFAULT_PRESETS);
     expect(await readdir(root)).not.toContain("presets.json");
   });

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import sharp from "sharp";
-import { readdir } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { E2E_SESSIONS_DIR, HOSTED_CONTACT_EMAIL, listSessionFolders, listSessionsEntries, resetSessions, setSessionCreatedAt } from "./projects-dir";
 
@@ -29,7 +29,7 @@ test("the start page creates nothing; [Start a collage] opens the session's proj
   await expect(page).toHaveURL(UUID);
   const id = page.url().match(UUID)![1];
   expect(await listSessionFolders()).toEqual([id]);
-  await expect(page.getByText(/64×48 cm · 300 dpi/).filter({ visible: true })).toBeVisible();
+  await expect(page.getByText(/42×29\.7 cm · 300 dpi/).filter({ visible: true })).toBeVisible();
 
   const photo = await sharp({ create: { width: 400, height: 300, channels: 3, background: { r: 80, g: 120, b: 200 } } })
     .jpeg()
@@ -43,6 +43,31 @@ test("the start page creates nothing; [Start a collage] opens the session's proj
   await page.screenshot({ path: "test-results/hosted-collage.png" });
   // The hosted mode has no shared presets file (§5 Data).
   expect(await listSessionsEntries()).toEqual([id]);
+});
+
+test("importing HEIC photos warns that converting them may be slow; JPG photos don't (M19)", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Start a collage" }).click();
+  await expect(page).toHaveURL(UUID);
+  await page.waitForLoadState("networkidle");
+  // Hold the upload a moment, so the import is still running when the test looks.
+  await page.route("**/api/projects/*/photos", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await route.continue();
+  });
+  const warning = page.getByText("Import needs to convert the image format (HEIC). This may be slow.");
+
+  const heic = await readFile(join(__dirname, "..", "src", "lib", "import", "fixtures", "photo.heic"));
+  await page.getByTestId("big-files-input").setInputFiles({ name: "IMG_1.heic", mimeType: "image/heic", buffer: heic });
+  await expect(warning).toBeVisible();
+  await expect(page.getByRole("alertdialog").getByText("Arrange 1 photo automatically?")).toBeVisible();
+  await expect(warning).toHaveCount(0);
+  await page.getByRole("alertdialog").getByRole("button", { name: "Later" }).click();
+
+  const photo = await sharp({ create: { width: 40, height: 30, channels: 3, background: { r: 1, g: 2, b: 3 } } }).jpeg().toBuffer();
+  await page.getByTestId("files-input").setInputFiles({ name: "IMG_2.jpg", mimeType: "image/jpeg", buffer: photo });
+  await expect(page.getByText(/^Importing/)).toBeVisible();
+  await expect(warning).toHaveCount(0);
 });
 
 const GONE = "This collage doesn’t exist or was deleted. Collages are deleted 4 hours after they’re started.";
@@ -85,7 +110,7 @@ test("a started session's address opens again on reload, and in another browser 
   const otherPage = await other.newPage();
   expect((await otherPage.goto(address))?.status()).toBe(200);
   await expect(otherPage.locator('[data-photo="IMG_7.jpg"]')).toHaveCount(1);
-  await expect(otherPage.getByText(/64×48 cm · 300 dpi · 1 photo used/).filter({ visible: true })).toBeVisible();
+  await expect(otherPage.getByText(/42×29\.7 cm · 300 dpi · 1 photo used/).filter({ visible: true })).toBeVisible();
   await other.close();
 });
 
@@ -125,7 +150,7 @@ test("an expired session's import and thumbnail addresses answer 404 (M95)", asy
   expect(await listSessionFolders()).toEqual([id]);
 });
 
-test("the session's project screen: Settings open, link notice, no name, no \"← Projects\", no Name field, the two puzzle presets read-only (M85, M92, M93)", async ({
+test("the session's project screen: Settings open, link notice, no name, no \"← Projects\", no Name field, the built-in presets read-only (M85, M92, M93)", async ({
   page,
 }) => {
   await page.goto("/");
@@ -146,7 +171,7 @@ test("the session's project screen: Settings open, link notice, no name, no \"�
   await expect(page.getByRole("button", { name: "Save current size as preset" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^Delete preset/ })).toHaveCount(0);
   await page.getByRole("combobox", { name: "Preset" }).click();
-  await expect(page.getByRole("option")).toHaveText(["Puzzle landscape", "Puzzle portrait"]);
+  await expect(page.getByRole("option")).toHaveText(["Puzzle landscape", "Puzzle portrait", "A4 landscape", "A4 portrait", "A3 landscape", "A3 portrait"]);
   await page.screenshot({ path: "test-results/hosted-project-screen.png" });
 
   // A preset still fills and saves the size: the form sends the session ID as the name (M91, M93).
@@ -169,7 +194,7 @@ test("export twice: the session's exports/ holds one file, the latest (M94)", as
   // A small export, so the test stays quick: 72 dpi.
   await page.getByLabel("DPI").fill("72");
   await page.getByLabel("DPI").press("Enter");
-  await expect(page.getByText(/64×48 cm · 72 dpi/).filter({ visible: true })).toBeVisible();
+  await expect(page.getByText(/42×29\.7 cm · 72 dpi/).filter({ visible: true })).toBeVisible();
   await page.getByTestId("big-files-input").setInputFiles({ name: "IMG_5.jpg", mimeType: "image/jpeg", buffer: photo });
   await page.getByRole("alertdialog").getByRole("button", { name: "Arrange", exact: true }).click();
   await expect(page.locator("[data-photo]")).toHaveCount(1);

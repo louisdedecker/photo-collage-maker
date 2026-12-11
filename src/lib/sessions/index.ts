@@ -6,7 +6,7 @@
  * file access goes through storage.
  */
 import { randomUUID } from "node:crypto";
-import { DEFAULT_PRESETS, StorageError, type Settings, type Storage } from "@/lib/storage";
+import { DEFAULT_PRESET, StorageError, type Settings, type Storage } from "@/lib/storage";
 
 /** A session that is alive: its ID, when it was started and when it's gone. */
 export type Session = { id: string; createdAt: Date; expiresAt: Date };
@@ -24,14 +24,12 @@ export function isSessionId(id: string): boolean {
   return SESSION_ID.test(id);
 }
 
-const [puzzleLandscape] = DEFAULT_PRESETS;
-
-/** A new session's collage (M82): "Puzzle landscape" 64 × 48 cm, 300 dpi, Pinwheel, by file name. */
+/** A new session's collage (M82): "A3 landscape" 42 × 29.7 cm, 300 dpi, Pinwheel, by file name. */
 export const SESSION_SETTINGS: Omit<Settings, "name"> = {
-  width: puzzleLandscape.width,
-  height: puzzleLandscape.height,
-  unit: puzzleLandscape.unit,
-  dpi: puzzleLandscape.dpi,
+  width: DEFAULT_PRESET.width,
+  height: DEFAULT_PRESET.height,
+  unit: DEFAULT_PRESET.unit,
+  dpi: DEFAULT_PRESET.dpi,
   layoutSystem: "pinwheel",
   order: "filename",
 };

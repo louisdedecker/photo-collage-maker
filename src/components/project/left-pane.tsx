@@ -87,7 +87,7 @@ export function LeftPane({ settings, choices, presets, photos, placed, lowResolu
       </div>
 
       <DropZone />
-      <ImportStatus />
+      <ImportStatus hosted={hosted} />
 
       <ThumbnailGrid photos={photos} placed={placed} lowResolution={lowResolution} />
     </aside>

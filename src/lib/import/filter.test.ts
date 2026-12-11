@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterDrop, uploadCap, uploadTooBig, withBrowserSkips } from "./filter";
+import { filterDrop, hasHeic, uploadCap, uploadTooBig, withBrowserSkips } from "./filter";
 import type { ImportResult } from "./index";
 
 const MB = 1_000_000;
@@ -39,6 +39,16 @@ describe("filterDrop (M71)", () => {
 
   it("keeps every photo when no size limit is given", () => {
     expect(filterDrop([picked("a.jpg", 500 * MB)]).send).toHaveLength(1);
+  });
+});
+
+describe("hasHeic (M19)", () => {
+  it("is true only when a HEIC photo will be sent: any case, not left out as too big", () => {
+    expect(hasHeic([picked("a.jpg"), picked("trip/IMG_2.HEIC")])).toBe(true);
+    expect(hasHeic([picked("a.heic")])).toBe(true);
+    expect(hasHeic([picked("a.jpg"), picked("b.png"), picked("heic.txt")])).toBe(false);
+    expect(hasHeic([picked("a.heic", 11 * MB)], 10)).toBe(false);
+    expect(hasHeic([])).toBe(false);
   });
 });
 

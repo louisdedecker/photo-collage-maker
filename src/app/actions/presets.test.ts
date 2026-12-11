@@ -2,6 +2,7 @@ import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { DEFAULT_PRESETS } from "@/lib/storage/presets";
 
 const refresh = vi.fn();
 vi.mock("next/cache", () => ({ refresh }));
@@ -9,8 +10,7 @@ vi.mock("next/cache", () => ({ refresh }));
 let root: string;
 let actions: typeof import("./presets");
 
-const landscape = { name: "Puzzle landscape", width: 64, height: 48, unit: "cm", dpi: 300 };
-const portrait = { name: "Puzzle portrait", width: 48, height: 64, unit: "cm", dpi: 300 };
+const defaults = DEFAULT_PRESETS;
 const small = { name: "Small", width: 1200, height: 800, unit: "px" as const, dpi: 72 };
 const onDisk = async () => JSON.parse(await readFile(join(root, "presets.json"), "utf8"));
 
@@ -32,14 +32,14 @@ beforeEach(async () => {
 
 describe("savePreset (M10)", () => {
   it("adds the preset to presets.json, returns the new list and refreshes the page", async () => {
-    expect(await actions.savePreset(small)).toEqual({ ok: true, presets: [landscape, portrait, small] });
-    expect(await onDisk()).toEqual([landscape, portrait, small]);
+    expect(await actions.savePreset(small)).toEqual({ ok: true, presets: [...defaults, small] });
+    expect(await onDisk()).toEqual([...defaults, small]);
     expect(refresh).toHaveBeenCalled();
   });
 
   it("returns the broken name rule and saves nothing", async () => {
     expect(await actions.savePreset({ ...small, name: "PUZZLE landscape" })).toEqual({ ok: false, rule: "unique" });
-    expect(await onDisk()).toEqual([landscape, portrait]);
+    expect(await onDisk()).toEqual(defaults);
     expect(refresh).not.toHaveBeenCalled();
   });
 
@@ -62,8 +62,8 @@ describe("savePreset limits (M68, M69)", () => {
 
 describe("deletePreset (M11)", () => {
   it("removes the preset, default ones included, and refreshes the page", async () => {
-    expect(await actions.deletePreset("Puzzle landscape")).toEqual([portrait]);
-    expect(await onDisk()).toEqual([portrait]);
+    expect(await actions.deletePreset("Puzzle landscape")).toEqual(defaults.slice(1));
+    expect(await onDisk()).toEqual(defaults.slice(1));
     expect(refresh).toHaveBeenCalled();
   });
 

@@ -47,10 +47,10 @@ Source: [briefing.md](briefing.md), plus the answers given during step 2 (marked
 | M6 | Delete project | From the "⋯" menu, after a confirmation; removes the project folder. |
 | M7 | Size in px or cm | Export size is set as width × height in pixels or centimetres (unit picked from a dropdown). |
 | M8 | DPI | DPI is set per project. In cm, export pixels = cm ÷ 2.54 × DPI. The DPI is written into the exported file. |
-| M9 | Default presets | Two presets ship by default: "Puzzle landscape" 64 × 48 cm, 300 dpi and "Puzzle portrait" 48 × 64 cm, 300 dpi. *(answer)* |
+| M9 | Default presets | Six presets ship by default, all at 300 dpi: "Puzzle landscape" 64 × 48 cm, "Puzzle portrait" 48 × 64 cm, "A4 landscape" 29.7 × 21 cm, "A4 portrait" 21 × 29.7 cm, "A3 landscape" 42 × 29.7 cm and "A3 portrait" 29.7 × 42 cm. A new collage starts with "A3 landscape". *(answer)* |
 | M10 | Save preset | The user saves the current name / size / DPI as a preset in the shared presets file; it is then available in every project. |
 | M11 | Delete preset | The user can delete a preset (default ones included). *(answer)* |
-| M11b | Find and restore presets | Saving a preset is reachable from the picker itself: a [+] button next to the picker (beside the bin) and a "Save current size as preset…" item at the end of its list, also when the list is empty. The list also ends with "Restore default presets", which adds back the two puzzle presets (M9) that are missing, never duplicating one. *(answer)* |
+| M11b | Find and restore presets | Saving a preset is reachable from the picker itself: a [+] button next to the picker (beside the bin) and a "Save current size as preset…" item at the end of its list, also when the list is empty. The list also ends with "Restore default presets", which adds back the default presets (M9) that are missing, never duplicating one. *(answer)* |
 | M12 | Apply preset | Picking a preset fills size, unit and DPI in the settings form. |
 | M13 | Edit settings | The "Settings" section of the left pane edits name, size, unit, DPI and preset; changes are saved immediately. |
 | M14 | Ratio change | If a layout exists and a settings change alters the canvas ratio, a dialog asks [Rearrange] [Cancel]. Rearrange keeps the change and rebuilds the whole layout (M31); Cancel reverts the change. *(answer)* |
@@ -63,7 +63,7 @@ Source: [briefing.md](briefing.md), plus the answers given during step 2 (marked
 | M19 | HEIC conversion | HEIC photos are converted to JPG (quality 95) on import; the JPG is what is stored. |
 | M20 | EXIF orientation | Photos are shown, laid out and exported according to their EXIF orientation. |
 | M21 | What import stores | For each photo: the original in `sources/`, a thumbnail (~800 px long side) in `thumbnails/`, and its real width and height (after orientation). |
-| M22 | Import progress | A progress bar "Importing 12 / 40…" shows in the left pane during import. |
+| M22 | Import progress | A progress bar "Importing 12 / 40…" shows in the left pane during import. In the hosted mode, when the drop holds HEIC photos, "⚠ Import needs to convert the image format (HEIC). This may be slow." shows under it (M19). |
 | M23 | Duplicate names | If a photo's stored name already exists in the project, the app asks for that file: [Overwrite] or [Ignore]. One question per duplicate file. Names are compared after HEIC conversion (`IMG_1.heic` is stored as `IMG_1.jpg`). *(answer)* |
 | M23b | Same name in one drop | If two photos in one drop have the same stored name (e.g. from two subfolders, or `IMG_1.heic` next to `IMG_1.jpg`), the later one is renamed with a number, e.g. `IMG_1-2.jpg`, without asking. *(answer)* |
 | M23c | Overwrite a placed photo | If an overwritten photo (M23) is in the collage, it keeps its place and its crop goes back to centred (M41). If its proportions changed, its group of frames is rebuilt locally, like after a swap: the photo stays pinned to its place, the group widens if needed and the over-crop warning applies (M36, M37, M39). Same proportions: its frame doesn't change. *(answer)* |
@@ -122,7 +122,7 @@ Source: [briefing.md](briefing.md), plus the answers given during step 2 (marked
 | M77 | One import at a time | Only one import is prepared at a time on the server, across all projects (HEIC conversion and thumbnails are CPU heavy). A second one waits: the left pane shows "Waiting for another import…", then the usual progress (M22). *(answer)* |
 | M80 | App mode | `APP_MODE` in the environment configuration: `local` (default, also when missing or unknown) or `hosted_single_session`. `local` changes nothing to the app. M81–M101 apply only to `hosted_single_session`. *(answer)* |
 | M81 | Start page | `/` shows the start page: the app's name, one line on what it does, "Your photos are deleted 4 hours after you start." and a [Start a collage] button. Opening the page creates nothing, so bots and link previews don't start sessions. No demo code. *(answer)* |
-| M82 | Start a session | [Start a collage] creates a session with a random, unguessable ID (a UUID v4: 122 random bits) and its collage with the default settings: "Puzzle landscape" 64 × 48 cm, 300 dpi, Pinwheel, by file name (M9, M58, M59). The browser then goes to the session's address `/s/<sessionId>`. *(answer)* |
+| M82 | Start a session | [Start a collage] creates a session with a random, unguessable ID (a UUID v4: 122 random bits) and its collage with the default settings: "A3 landscape" 42 × 29.7 cm, 300 dpi, Pinwheel, by file name (M9, M58, M59). The browser then goes to the session's address `/s/<sessionId>`. *(answer)* |
 | M83 | Session cap | At most 20 sessions are alive at the same time (configurable, `MAX_SESSIONS`). Over the cap, or when the disk-space guard trips (M75), [Start a collage] creates nothing and the start page shows "The site is busy. Try again later." No limit per IP address. *(answer)* |
 | M84 | Session address | `/s/<sessionId>` is the project screen of that session's collage. It can be bookmarked and opened again, in any browser or device, until the session is deleted. The address is the only key: no account, no cookie needed. |
 | M85 | Link notice | The project screen shows "Anyone with this link can see your photos. Don't share it." |
@@ -132,7 +132,7 @@ Source: [briefing.md](briefing.md), plus the answers given during step 2 (marked
 | M89 | Delete now | A [Delete now] button next to the time left asks "Delete your collage and photos now? This can't be undone." [Delete] [Cancel]. [Delete] deletes the session and all its files at once and opens the start page with "Your collage and photos were deleted." *(answer)* |
 | M90 | Gone page | An address `/s/<sessionId>` whose session is expired, deleted or never existed shows "This collage doesn't exist or was deleted. Collages are deleted 4 hours after they're started." with a [Start a new collage] button (to the start page). One message for all cases (HTTP 404). *(answer)* |
 | M91 | Local features off | The home screen (project list, M1, M54) and `/projects/...` answer "not found". Creating, renaming and deleting a project (M2, M4, M6) are not offered and are refused by the server. |
-| M92 | Built-in presets only | The preset picker lists the two puzzle presets (M9), read-only: no [+], no bin, no "Save current size as preset…", no "Restore default presets". Saving or deleting a preset is refused by the server. No presets file is shared between sessions. |
+| M92 | Built-in presets only | The preset picker lists the default presets (M9), read-only: no [+], no bin, no "Save current size as preset…", no "Restore default presets". Saving or deleting a preset is refused by the server. No presets file is shared between sessions. |
 | M93 | No project name | The Settings section has no Name field; the top bar shows no name and no "← Projects". *(answer)* |
 | M94 | Latest export only | A new export replaces the session's previous one, to save disk; the status bar and the toast show it as in the local mode (M50, M51). |
 | M95 | Session-scoped access | Every page, route, server action and image address takes the session from the address and works only if that session exists and isn't expired; nothing can reach a file outside that session's folder (extends M74). |
@@ -210,7 +210,7 @@ Used in two places: "New collage" (as a dialog) and the "Settings" section of th
 ```
 ┌───────────────────────────────────────┐
 │ Name      [Summer 2026             ]  │
-│ Preset    [Puzzle landscape ▾] [+] [🗑]│
+│ Preset    [A3 landscape ▾]     [+] [🗑]│
 │ Size      [64   ] × [48   ]  [cm ▾]   │
 │ DPI       [300  ]                     │
 │ Layout    [Pinwheel               ▾]  │
@@ -224,14 +224,14 @@ Used in two places: "New collage" (as a dialog) and the "Settings" section of th
 #### Content
 
 - Name, preset picker, width, height, unit (px / cm), DPI (M7, M8), layout system (M58), order (M59).
-- The preset list holds the shared presets, starting with "Puzzle landscape" 64 × 48 cm, 300 dpi and "Puzzle portrait" 48 × 64 cm, 300 dpi (M9).
+- The preset list holds the shared presets, starting with the six default ones: puzzle, A4 and A3, landscape and portrait, 300 dpi (M9).
 
 #### Actions
 
 - **Preset picker** (select) → fills size, unit and DPI from the preset (M12).
 - **Delete preset** (bin button next to the picker, deletes the picked preset) → removes the preset from the shared list, default ones included (M11).
 - **[+]** next to the picker, or **"Save current size as preset…"** in its list (click) → asks a name in a row under the picker, then saves the current size, unit and DPI as a new shared preset under that name (M10, M11b).
-- **"Restore default presets"** in the picker's list (click) → adds back the missing puzzle presets (M9, M11b).
+- **"Restore default presets"** in the picker's list (click) → adds back the missing default presets (M9, M11b).
 - **Unit dropdown** (select) → switches the size between px and cm; the values are converted with the DPI, so the export size stays the same (M7).
 - **Layout dropdown** (select) → Pinwheel or Slicing; in a project with a layout, asks "Rearrange with Slicing now?" [Rearrange] [Cancel]; otherwise saved (M58).
 - **Order dropdown** (select) → By file name or Free; saved, used at the next Rearrange, the current layout stays (M59).
@@ -399,7 +399,7 @@ The project screen above, with these differences:
 
 - **Top bar**: no "← Projects" and no name (M93); the time left (M88) and [Delete now] (M89) come after the size summary, with some space before them; the rest as in local mode.
 - **Link notice** under the top bar (M85).
-- **Settings section**: open when the screen opens, so the visitor sees the size can be changed; no Name field (M93); the preset picker holds the two puzzle presets, read-only (M92).
+- **Settings section**: open when the screen opens, so the visitor sees the size can be changed; no Name field (M93); the preset picker holds the default presets, read-only (M92).
 - **Status bar**: as in local mode, plus the legal page link (M97) and the contact address (M98).
 
 #### Actions
@@ -482,7 +482,7 @@ The project screen above, with these differences:
 
 All data lives under `/projects/`:
 
-- `/projects/presets.json`: saved presets shared by all projects (name, width, height, unit, DPI). Starts with the two puzzle presets.
+- `/projects/presets.json`: saved presets shared by all projects (name, width, height, unit, DPI). Starts with the default presets (M9).
 - `/projects/[projectName]/` (folder name = project name):
   - `settings.json`: name, width, height, unit (px / cm), DPI, layout system (`pinwheel` or `slicing`; `pinwheel` when missing), order (`filename` or `free`; `filename` when missing).
   - `layout.json`: the layout system that made the layout, for each photo its frame (x, y, width, height as fractions of the canvas) and crop position (cropX, cropY, 0.5 = centred), and the system's own data (for Pinwheel and Slicing: the layout tree). Also each photo's real width and height, needed for the layout, under `photos` (by stored file name); `photos` is there from the first import, before any layout exists (Task 11). `photos` is the library; a photo is in the collage when the layout has a frame for it. *(see [layout-algorithm.md](layout-algorithm.md) §7, §9)*
@@ -493,7 +493,7 @@ All data lives under `/projects/`:
 - The chosen language: a `locale` cookie in the browser (`en`, `fr` or `nl`), not in the project files (M66).
 - Hosted mode (M80): `sessions/` instead of `/projects/`:
   - `sessions/[sessionId]/`: one session's collage: `session.json` (creation time), `settings.json`, `layout.json`, `sources/`, `thumbnails/`, `exports/` (the latest export only, M94).
-  - No `presets.json`: the two puzzle presets are built in (M92).
+  - No `presets.json`: the default presets are built in (M92).
   - `sessions/` is left out of backups and snapshots (M86).
 - Environment configuration for the hosted mode: `APP_MODE`, `SESSION_HOURS` (4), `MAX_SESSIONS` (20), `CONTACT_EMAIL`, the Umami script address and site ID; the limits of the local mode apply too.
 

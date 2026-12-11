@@ -103,6 +103,7 @@
     "chooseFolder": "Choisir un dossier",
     "importWaiting": "En attente d’un autre import…",
     "importingStart": "Import en cours…",
+    "heicSlow": "L’import doit convertir le format d’image (HEIC). Cela peut prendre du temps.",
     "importing": "Import {done} / {total}…",
     "importProgress": "Progression de l’import",
     "skipped": "{count, plural, one {# fichier ignoré} other {# fichiers ignorés}} (format de photo non pris en charge).",

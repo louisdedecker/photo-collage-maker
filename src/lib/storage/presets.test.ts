@@ -83,21 +83,23 @@ describe("restoreDefaultPresets (M9, M11b)", () => {
   const small: Preset = { name: "Small", width: 20, height: 15, unit: "cm", dpi: 300 };
 
   it("changes nothing when no default is missing", () => {
-    expect(restoreDefaultPresets([landscape, small, portrait])).toEqual([landscape, small, portrait]);
+    const all = [landscape, small, ...DEFAULT_PRESETS.slice(1)];
+    expect(restoreDefaultPresets(all)).toEqual(all);
   });
 
   it("adds back the one missing default at the end", () => {
-    expect(restoreDefaultPresets([portrait, small])).toEqual([portrait, small, landscape]);
+    const rest = DEFAULT_PRESETS.slice(1);
+    expect(restoreDefaultPresets([...rest, small])).toEqual([...rest, small, landscape]);
   });
 
-  it("adds back both defaults when all are missing", () => {
+  it("adds back every default when all are missing", () => {
     expect(restoreDefaultPresets([])).toEqual(DEFAULT_PRESETS);
     expect(restoreDefaultPresets([small])).toEqual([small, ...DEFAULT_PRESETS]);
   });
 
   it("keeps a user preset with a default's name (case and spaces ignored) and doesn't add that default", () => {
     const mine: Preset = { name: " puzzle LANDSCAPE ", width: 30, height: 20, unit: "cm", dpi: 150 };
-    expect(restoreDefaultPresets([mine])).toEqual([mine, portrait]);
+    expect(restoreDefaultPresets([mine])).toEqual([mine, ...DEFAULT_PRESETS.slice(1)]);
   });
 
   it("never duplicates: restoring twice gives the same list", () => {

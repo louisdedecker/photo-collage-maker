@@ -3,10 +3,11 @@
 import { useTranslations } from "next-intl";
 import { useProjectStore } from "./project-store-provider";
 
-/** Import progress "Importing 12 / 40…" (M22), after "Waiting for another import…" (M77), the messages of the last import (M18, M18b, M24, M70, M71, M75, M76), a failed removal (M28), swap (M36), crop (M41) or settings change (M13). */
-export function ImportStatus() {
+/** Import progress "Importing 12 / 40…" (M22), with the HEIC warning in the hosted mode, after "Waiting for another import…" (M77), the messages of the last import (M18, M18b, M24, M70, M71, M75, M76), a failed removal (M28), swap (M36), crop (M41) or settings change (M13). */
+export function ImportStatus({ hosted = false }: { hosted?: boolean }) {
   const t = useTranslations("Project");
   const importing = useProjectStore((s) => s.importing);
+  const importHeic = useProjectStore((s) => s.importHeic);
   const last = useProjectStore((s) => s.lastImport);
   const failed = useProjectStore((s) => s.importFailed);
   const dropTooBig = useProjectStore((s) => s.dropTooBig);
@@ -37,6 +38,8 @@ export function ImportStatus() {
             style={{ width: `${percent}%` }}
           />
         </div>
+        {/* Hosted mode: HEIC photos are converted on a shared server, which can take a while. */}
+        {hosted && importHeic ? <p className="text-warning-foreground">⚠ {t("heicSlow")}</p> : null}
       </div>
     );
   }

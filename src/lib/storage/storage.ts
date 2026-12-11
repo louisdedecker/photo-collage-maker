@@ -8,7 +8,7 @@ import { isAbsolute, join, relative, resolve } from "node:path";
 import type { z } from "zod";
 import type { Layout, Photo } from "@/lib/layout";
 import { checkProjectName, FORBIDDEN_NAME_CHARS, isPlainFileName, PRESETS_FILE, type NameRule } from "./names";
-import { addPreset as withPreset, DEFAULT_PRESETS, removePreset, restoreDefaultPresets as withDefaults, type PresetResult } from "./presets";
+import { addPreset as withPreset, DEFAULT_PRESET, DEFAULT_PRESETS, removePreset, restoreDefaultPresets as withDefaults, type PresetResult } from "./presets";
 import {
   layoutFileSchema,
   presetsSchema,
@@ -39,7 +39,7 @@ export class StorageError extends Error {
 /** Create and rename say which name rule failed, so a form can show it (M3). */
 export type NameResult = { ok: true; name: string } | { ok: false; rule: NameRule };
 
-export { DEFAULT_PRESETS };
+export { DEFAULT_PRESET, DEFAULT_PRESETS };
 
 /** The project sub-folders, created empty with a new project (M2). */
 export const PROJECT_FOLDERS = ["sources", "thumbnails", "exports"] as const;

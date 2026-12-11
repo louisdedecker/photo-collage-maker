@@ -13,6 +13,7 @@ import { createStore } from "zustand/vanilla";
 import { track } from "@/lib/analytics";
 import type { ImportResult } from "@/lib/import";
 import type { PickedFile } from "@/lib/import/drop";
+import { hasHeic } from "@/lib/import/filter";
 import { storedName } from "@/lib/import/plan";
 import { DropTooBig, uploadDrop } from "@/lib/import/upload";
 import { ExportDiskFull, ExportProjectFull, requestExport } from "@/lib/export/request";
@@ -109,6 +110,8 @@ export type ProjectState = {
   project: string;
   /** The running import, or null. */
   importing: ImportProgress | null;
+  /** The running import holds HEIC photos, converted on the server: the hosted mode warns it may be slow. */
+  importHeic: boolean;
   /** The answer to the last import, for its messages (skipped files, limit). */
   lastImport: ImportResult | null;
   importFailed: boolean;
@@ -319,7 +322,7 @@ export function createProjectStore(
     /** Sends files to the import route, with progress and the save status. */
     async function send(files: readonly PickedFile[], overwrite?: readonly string[]) {
       const before = get().save;
-      set({ importing: { done: 0, total: null }, importFailed: false, dropTooBig: false, save: "saving", animateFrames: false });
+      set({ importing: { done: 0, total: null }, importHeic: hasHeic(files, limits.maxPhotoMb), importFailed: false, dropTooBig: false, save: "saving", animateFrames: false });
       try {
         const result = await deps.upload(get().project, files, {
           overwrite,
@@ -329,12 +332,12 @@ export function createProjectStore(
           onProgress: (done, total) => set({ importing: { done, total } }),
         });
         const stored = result.ok && result.imported.length > 0;
-        set({ importing: null, save: stored ? "saved" : before, ...(stored ? NO_UNDO : {}) });
+        set({ importing: null, importHeic: false, save: stored ? "saved" : before, ...(stored ? NO_UNDO : {}) });
         if (stored) deps.track("photos-imported", { count: result.imported.length });
         return result;
       } catch (error) {
         const tooBig = error instanceof DropTooBig;
-        set({ importing: null, importFailed: !tooBig, dropTooBig: tooBig, save: before });
+        set({ importing: null, importHeic: false, importFailed: !tooBig, dropTooBig: tooBig, save: before });
         return null;
       }
     }
@@ -383,6 +386,7 @@ export function createProjectStore(
     return {
       project,
       importing: null,
+      importHeic: false,
       lastImport: null,
       importFailed: false,
       dropTooBig: false,

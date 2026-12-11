@@ -104,6 +104,21 @@ describe("project store: import", () => {
     expect(limits).toEqual([12]);
   });
 
+  it("marks an import that holds HEIC photos while it runs, for the hosted mode's warning", async () => {
+    const control = controlledUpload();
+    const store = createProjectStore("P", { upload: control.upload });
+    const next = store.getState().importFiles([picked("a.jpg"), picked("IMG_1.HEIC")]);
+    expect(store.getState().importHeic).toBe(true);
+    control.finish({ ok: true, imported: [], duplicates: [], skipped: 0 });
+    await next;
+    expect(store.getState().importHeic).toBe(false);
+
+    const plain = store.getState().importFiles(files);
+    expect(store.getState().importHeic).toBe(false);
+    control.finish({ ok: true, imported: [], duplicates: [], skipped: 0 });
+    await plain;
+  });
+
   it("ignores a drop while another import runs, and an empty drop", async () => {
     const control = controlledUpload();
     const store = createProjectStore("P", { upload: control.upload });
