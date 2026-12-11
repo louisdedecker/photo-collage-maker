@@ -233,5 +233,9 @@
     "deletedAfter": "Vos photos sont supprimées {hours, plural, one {# heure} other {# heures}} après le début.",
     "start": "Commencer un collage",
     "busy": "Le site est occupé. Réessayez plus tard."
+  },
+  "Gone": {
+    "message": "Ce collage n’existe pas ou a été supprimé. Les collages sont supprimés {hours, plural, one {# heure} other {# heures}} après leur début.",
+    "startNew": "Commencer un nouveau collage"
   }
 }

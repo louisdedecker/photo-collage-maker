@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import sharp from "sharp";
-import { listSessionFolders, listSessionsEntries, resetSessions } from "./projects-dir";
+import { listSessionFolders, listSessionsEntries, resetSessions, setSessionCreatedAt } from "./projects-dir";
 
 // The hosted mode's one E2E file (APP_MODE=hosted_single_session, its own dev server and sessions
 // folder: see playwright.config.ts). The tests share that folder: run them one after another.
@@ -41,4 +41,60 @@ test("the start page creates nothing; [Start a collage] opens the session's proj
   await page.screenshot({ path: "test-results/hosted-collage.png" });
   // The hosted mode has no shared presets file (§5 Data).
   expect(await listSessionsEntries()).toEqual([id]);
+});
+
+const GONE = "This collage doesn’t exist or was deleted. Collages are deleted 4 hours after they’re started.";
+
+test("an unknown or malformed session address shows the gone page, with a 404 (M90)", async ({ page }) => {
+  for (const path of [`/s/${crypto.randomUUID()}`, "/s/abc"]) {
+    const response = await page.goto(path);
+    expect(response?.status()).toBe(404);
+    await expect(page.getByText(GONE)).toBeVisible();
+  }
+  await page.screenshot({ path: "test-results/hosted-gone.png" });
+  await page.getByRole("link", { name: "Start a new collage" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole("button", { name: "Start a collage" })).toBeVisible();
+  expect(await listSessionsEntries()).toEqual([]);
+});
+
+test("the project pages are not found in the hosted mode (M91)", async ({ request }) => {
+  expect((await request.get("/projects/Holiday")).status()).toBe(404);
+});
+
+test("a started session's address opens again on reload, and in another browser (M84)", async ({ page, browser }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Start a collage" }).click();
+  await expect(page).toHaveURL(UUID);
+  const address = page.url();
+  const photo = await sharp({ create: { width: 400, height: 300, channels: 3, background: { r: 200, g: 120, b: 80 } } })
+    .jpeg()
+    .toBuffer();
+  await page.waitForLoadState("networkidle");
+  await page.getByTestId("big-files-input").setInputFiles({ name: "IMG_7.jpg", mimeType: "image/jpeg", buffer: photo });
+  await page.getByRole("alertdialog").getByRole("button", { name: "Arrange", exact: true }).click();
+  await expect(page.locator('[data-photo="IMG_7.jpg"]')).toHaveCount(1);
+
+  const response = await page.reload();
+  expect(response?.status()).toBe(200);
+  await expect(page.locator('[data-photo="IMG_7.jpg"]')).toHaveCount(1);
+
+  const other = await browser.newContext({ locale: "en-US" });
+  const otherPage = await other.newPage();
+  expect((await otherPage.goto(address))?.status()).toBe(200);
+  await expect(otherPage.locator('[data-photo="IMG_7.jpg"]')).toHaveCount(1);
+  await expect(otherPage.getByText(/64×48 cm · 300 dpi · 1 photo used/).filter({ visible: true })).toBeVisible();
+  await other.close();
+});
+
+test("a session whose hours are up shows the gone page (M86, M90)", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Start a collage" }).click();
+  await expect(page).toHaveURL(UUID);
+  const id = page.url().match(UUID)![1];
+
+  await setSessionCreatedAt(id, new Date(Date.now() - 5 * 60 * 60 * 1000));
+  const response = await page.reload();
+  expect(response?.status()).toBe(404);
+  await expect(page.getByText(GONE)).toBeVisible();
 });

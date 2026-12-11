@@ -53,3 +53,8 @@ export async function listSessionFolders(): Promise<string[]> {
 export async function listSessionsEntries(): Promise<string[]> {
   return (await readdir(sessionsRoot)).sort();
 }
+
+/** Rewrites a session's `session.json` as if it was started at `createdAt`. */
+export async function setSessionCreatedAt(id: string, createdAt: Date): Promise<void> {
+  await writeFile(join(sessionsRoot, id, "session.json"), JSON.stringify({ createdAt: createdAt.toISOString() }));
+}

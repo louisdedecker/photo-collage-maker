@@ -233,5 +233,9 @@
     "deletedAfter": "Je foto’s worden {hours} uur na de start verwijderd.",
     "start": "Start een collage",
     "busy": "De site is bezet. Probeer het later opnieuw."
+  },
+  "Gone": {
+    "message": "Deze collage bestaat niet of is verwijderd. Collages worden {hours} uur na de start verwijderd.",
+    "startNew": "Start een nieuwe collage"
   }
 }

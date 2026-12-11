@@ -599,13 +599,13 @@ The hosted mode is `APP_MODE=hosted_single_session` (spec M80–M101, briefing `
 
 ### Task 47: Session page, gone page, local pages off
 - Spec: M84, M90, M91, §4 Gone page (hosted mode)
-- 🔲 `/s/[sessionId]`: the project screen of the session's collage (the project screen's components reused), only in hosted mode; in local mode it answers "not found"
-- 🔲 Gone page for an expired, deleted, unknown or malformed session ID: "This collage doesn't exist or was deleted. Collages are deleted 4 hours after they're started." (the hours from `SESSION_HOURS`) [Start a new collage] → `/`, HTTP 404, texts in en / fr / nl
-- 🔲 In hosted mode the home screen's project list and `/projects/...` answer "not found"
-- 🔲 E2E cases in `e2e/hosted.spec.ts`: `/s/<random uuid>` and `/s/abc` show the gone page; `/projects/<name>` answers 404; reloading a started session's address shows it again
+- ✅ `/s/[sessionId]`: the project screen of the session's collage (the project screen's components reused), only in hosted mode; in local mode it answers "not found"
+- ✅ Gone page for an expired, deleted, unknown or malformed session ID: "This collage doesn't exist or was deleted. Collages are deleted 4 hours after they're started." (the hours from `SESSION_HOURS`) [Start a new collage] → `/`, HTTP 404, texts in en / fr / nl
+- ✅ In hosted mode the home screen's project list and `/projects/...` answer "not found"
+- ✅ E2E cases in `e2e/hosted.spec.ts`: `/s/<random uuid>` and `/s/abc` show the gone page; `/projects/<name>` answers 404; reloading a started session's address shows it again
 - **STOP**:
-  - 🔲 open a started session's address in another browser: the same collage shows
-  - 🔲 (edit its `session.json` `createdAt` to 5 hours ago) reload: the gone page shows
+  - ✅ (E2E: e2e/hosted.spec.ts) open a started session's address in another browser: the same collage shows
+  - ✅ (E2E: e2e/hosted.spec.ts) (edit its `session.json` `createdAt` to 5 hours ago) reload: the gone page shows
 
 ### Task 48: Session-scoped server, local features refused
 - Spec: M91, M92, M95, M96, §2 Switched off means refused

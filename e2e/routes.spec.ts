@@ -39,3 +39,8 @@ test("a path out of the project folder, a hidden file or a photo not in the list
   expect(exported.status()).toBe(200);
   expect(await exported.text()).toBe("export");
 });
+
+test("in the local mode a session address is not found, a project page still opens (M80)", async ({ request }) => {
+  expect((await request.get(`/s/${crypto.randomUUID()}`)).status()).toBe(404);
+  expect((await request.get("/projects/Trip")).status()).toBe(200);
+});
