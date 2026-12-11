@@ -84,6 +84,8 @@
     "download": "Télécharger",
     "exportFailed": "L’export a échoué. Réessayez.",
     "diskFull": "Espace disque insuffisant. Libérez de l’espace et réessayez.",
+    "projectSpaceLeft": "Plus que {left, number} Mo libres dans ce projet (limite {limit, number} Mo). Ce dépôt fait {drop, number} Mo.",
+    "projectFull": "Ce projet est plein (limite {limit, number} Mo). Supprimez des photos ou d’anciens exports.",
     "lastExport": "Dernier export : {file}",
     "photos": "Photos",
     "counter": "{count} / {max}",

@@ -11,6 +11,16 @@ export class ExportFailed extends Error {}
 /** The server refused the export: the file would leave too little free disk space (507, M75). */
 export class ExportDiskFull extends ExportFailed {}
 
+/** The server refused the export: the project's photos and exports already take its storage limit (507, M76). */
+export class ExportProjectFull extends ExportFailed {}
+
+/** The error for a 507 answer, from its `reason`; disk full when it can't be read. */
+async function refused(response: Response): Promise<ExportFailed> {
+  const body: unknown = await response.json().catch(() => null);
+  const reason = body && typeof body === "object" && "reason" in body ? body.reason : null;
+  return reason === "project-full" ? new ExportProjectFull("The project is full") : new ExportDiskFull("Not enough disk space");
+}
+
 const projectUrl = (project: string) => `/api/projects/${encodeURIComponent(project)}`;
 
 export type RequestExportOptions = {
@@ -30,7 +40,7 @@ export async function requestExport(project: string, options: RequestExportOptio
   } catch (error) {
     throw new ExportFailed("The export request failed", { cause: error });
   }
-  if (response.status === 507) throw new ExportDiskFull("Not enough disk space");
+  if (response.status === 507) throw await refused(response);
   if (!response.ok) throw new ExportFailed(`The export answered ${response.status}`);
   if (!response.body) throw new ExportFailed("The export answered nothing");
   try {
@@ -39,6 +49,7 @@ export async function requestExport(project: string, options: RequestExportOptio
       else if (event.type === "started") options.onStarted?.();
       else if (event.type === "result" && typeof event.file === "string") return event.file;
       else if (event.type === "error" && event.reason === "disk-full") throw new ExportDiskFull("Not enough disk space");
+      else if (event.type === "error" && event.reason === "project-full") throw new ExportProjectFull("The project is full");
       else if (event.type === "error") throw new ExportFailed(`The export failed: ${event.reason}`);
     }
   } catch (error) {

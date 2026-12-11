@@ -14,7 +14,7 @@ import type { ImportResult } from "@/lib/import";
 import type { PickedFile } from "@/lib/import/drop";
 import { storedName } from "@/lib/import/plan";
 import { DropTooBig, uploadDrop } from "@/lib/import/upload";
-import { ExportDiskFull, requestExport } from "@/lib/export/request";
+import { ExportDiskFull, ExportProjectFull, requestExport } from "@/lib/export/request";
 import type { Layout, LayoutSystemId } from "@/lib/layout";
 import { rearrangeProject, undoRearrangeProject, type Rearranged } from "@/app/actions/arrange";
 import { addToCollage, cropPhoto, removeFromCollage, removePhoto, swapPhotos } from "@/app/actions/photos";
@@ -231,6 +231,8 @@ export type ProjectState = {
   exportFailed: boolean;
   /** The last export was refused: it would leave too little free disk space (M75). */
   exportDiskFull: boolean;
+  /** The last export was refused: the project's photos and exports already take its storage limit (M76). */
+  exportProjectFull: boolean;
   /**
    * [Export] (M47–M50): builds the JPG on the server; answers its file name, or null when it failed
    * or didn't start (one at a time; not while a change is still being saved, so it has every change).
@@ -403,6 +405,7 @@ export function createProjectStore(
       exported: null,
       exportFailed: false,
       exportDiskFull: false,
+      exportProjectFull: false,
       ...takeHandoff(project),
 
       async importFiles(files) {
@@ -664,7 +667,7 @@ export function createProjectStore(
 
       async exportCollage() {
         if (get().exporting || get().save === "saving") return null;
-        set({ exporting: true, exportWaiting: false, exported: null, exportFailed: false, exportDiskFull: false });
+        set({ exporting: true, exportWaiting: false, exported: null, exportFailed: false, exportDiskFull: false, exportProjectFull: false });
         try {
           const file = await deps.exportCollage(get().project, {
             onWaiting: () => set({ exportWaiting: get().exporting }),
@@ -674,7 +677,14 @@ export function createProjectStore(
           return file;
         } catch (error) {
           const diskFull = error instanceof ExportDiskFull;
-          set({ exporting: false, exportWaiting: false, exportFailed: !diskFull, exportDiskFull: diskFull });
+          const projectFull = error instanceof ExportProjectFull;
+          set({
+            exporting: false,
+            exportWaiting: false,
+            exportFailed: !diskFull && !projectFull,
+            exportDiskFull: diskFull,
+            exportProjectFull: projectFull,
+          });
           return null;
         }
       },

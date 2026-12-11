@@ -1,6 +1,6 @@
 /**
  * Which file of a drop goes where, decided on names, file sizes and the pixel counts read from the
- * headers, before any image is decoded (spec M18, M18b, M23, M23b, M24, M70).
+ * headers, before any image is decoded (spec M18, M18b, M23, M23b, M24, M70, M76).
  * Pure: no file access.
  */
 import { isPlainFileName } from "@/lib/storage/names";
@@ -61,9 +61,21 @@ export type PlannedFile =
   | { index: number; action: "write"; name: string; kind: PhotoKind }
   | { index: number; action: "duplicate"; name: string };
 
+/** Files left out of a refused drop, counted for the messages. */
+type LeftOut = { skipped: number; tooBig: number; tooManyPixels: number };
+
 export type ImportPlan =
   | { ok: true; files: PlannedFile[] }
-  | { ok: false; limit: number; fit: number; photos: number; skipped: number; tooBig: number; tooManyPixels: number };
+  /** The new photos don't fit under `maxPhotos` (M24). */
+  | ({ ok: false; reason: "limit"; limit: number; fit: number; photos: number } & LeftOut)
+  /** The new bytes would take the project over its storage limit (M76); `leftBytes` is never under 0. */
+  | ({ ok: false; reason: "project-full"; limitMb: number; leftBytes: number; dropBytes: number } & LeftOut);
+
+/**
+ * What the project takes against its storage limit (M76): the limit in MB, the bytes used now, and
+ * each original's bytes by stored name, so an overwrite counts by the difference.
+ */
+export type ProjectStorage = { maxMb: number; bytes: number; photos: Readonly<Record<string, number>> };
 
 /**
  * Plans a drop:
@@ -72,12 +84,20 @@ export type ImportPlan =
  * - photos with more pixels than `maxPhotoMp` are skipped as `too-many-pixels` (M70); they don't count either;
  * - the later of two files with the same stored name is renamed `-2`, `-3`, … to a name free in the drop and the project (M23b);
  * - a name already in the project is a duplicate, not written, unless it's in `overwrite`; then it's written under the existing name (M23);
- * - when the new photos don't all fit under `maxPhotos`, the whole drop is refused (M24). Duplicates and overwrites aren't new photos.
+ * - when the new photos don't all fit under `maxPhotos`, the whole drop is refused (M24). Duplicates and overwrites aren't new photos;
+ * - then, when the bytes it writes would take the project over `projectStorage.maxMb`, the whole drop is refused too (M76):
+ *   only files to write count, an overwrite by its size minus the original's. No check without `projectStorage`.
  */
 export function planImport(
   entries: readonly DropEntry[],
   existing: readonly string[],
-  options: { maxPhotos: number; maxPhotoMb?: number; maxPhotoMp?: number; overwrite?: readonly string[] },
+  options: {
+    maxPhotos: number;
+    maxPhotoMb?: number;
+    maxPhotoMp?: number;
+    overwrite?: readonly string[];
+    projectStorage?: ProjectStorage;
+  },
 ): ImportPlan {
   const inProject = new Map(existing.map((name) => [key(name), name]));
   const overwrite = new Set((options.overwrite ?? []).map(key));
@@ -118,13 +138,29 @@ export function planImport(
     return { index, action: "duplicate", name: existingName };
   });
 
+  const leftOut = (): LeftOut => ({
+    skipped: files.filter((f) => f.action === "skip").length,
+    tooBig: files.filter((f) => f.action === "too-big").length,
+    tooManyPixels: files.filter((f) => f.action === "too-many-pixels").length,
+  });
   const newPhotos = files.filter((f) => f.action === "write" && !inProject.has(key(f.name))).length;
   const fit = Math.max(0, options.maxPhotos - existing.length);
   if (newPhotos > fit) {
-    const skipped = files.filter((f) => f.action === "skip").length;
-    const big = files.filter((f) => f.action === "too-big").length;
-    const pixels = files.filter((f) => f.action === "too-many-pixels").length;
-    return { ok: false, limit: options.maxPhotos, fit, photos: newPhotos, skipped, tooBig: big, tooManyPixels: pixels };
+    return { ok: false, reason: "limit", limit: options.maxPhotos, fit, photos: newPhotos, ...leftOut() };
+  }
+
+  const storage = options.projectStorage;
+  if (storage) {
+    // An overwrite replaces the original: only the difference is new (§6 Project storage).
+    const dropBytes = files.reduce(
+      (sum, f) => (f.action === "write" ? sum + entries[f.index].size - (storage.photos[f.name] ?? 0) : sum),
+      0,
+    );
+    const maxBytes = storage.maxMb * BYTES_PER_MB;
+    if (dropBytes > 0 && storage.bytes + dropBytes > maxBytes) {
+      const leftBytes = Math.max(0, maxBytes - storage.bytes);
+      return { ok: false, reason: "project-full", limitMb: storage.maxMb, leftBytes, dropBytes, ...leftOut() };
+    }
   }
   return { ok: true, files };
 }

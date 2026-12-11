@@ -388,6 +388,54 @@ describe("importPhotos", () => {
       expect(result).toEqual({ ok: true, imported: [], duplicates: [], skipped: 1 });
     });
   });
+
+  describe("project storage limit (M76)", () => {
+    const MB = 1_000_000;
+    /** The test storage, with the project's used bytes faked (its photos' own sizes stay real). */
+    const using = (bytes: number): Storage => ({
+      ...storage,
+      projectSize: async (name) => ({ ...(await storage.projectSize(name)), bytes }),
+    });
+
+    it("refuses the whole drop when it would take the project over the limit: nothing written, sizes in MB for the message", async () => {
+      const steps: number[] = [];
+      const used = 20 * MB - fixtures.webp.byteLength + 1;
+      const result = await importPhotos(using(used), project, [file("IMG_1.jpg", fixtures.webp), file("a.txt", fixtures.txt)], {
+        maxPhotos: 100,
+        maxProjectMb: 20,
+        onProgress: (done) => steps.push(done),
+      });
+      expect(result).toEqual({ ok: false, reason: "project-full", limitMb: 20, leftMb: 0, dropMb: 1, skipped: 1 });
+      expect(await listFolder("sources")).toEqual([]);
+      expect(steps).toEqual([]);
+    });
+
+    it("left space is rounded down and the drop up, so the drop never looks like it fits", async () => {
+      const used = 20 * MB - 1.5 * MB;
+      const big = new Uint8Array(2 * MB);
+      big.set(fixtures.webp);
+      const result = await importPhotos(using(used), project, [file("IMG_1.webp", big)], { maxPhotos: 100, maxProjectMb: 20 });
+      expect(result).toMatchObject({ ok: false, reason: "project-full", leftMb: 1, dropMb: 2 });
+    });
+
+    it("imports a drop that fits", async () => {
+      const result = await importPhotos(using(0), project, [file("IMG_1.jpg", fixtures.webp)], { maxPhotos: 100, maxProjectMb: 20 });
+      expect(result).toMatchObject({ ok: true, imported: ["IMG_1.jpg"] });
+    });
+
+    it("counts an overwrite by the size difference, from the original on disk", async () => {
+      await run([file("IMG_1.jpg", fixtures.webp)]);
+      const limit = 20 * MB;
+      const full = (await storage.projectSize(project)).bytes;
+      expect(full).toBe(fixtures.webp.byteLength);
+      const same = await importPhotos(using(limit), project, [file("IMG_1.jpg", fixtures.webp)], {
+        maxPhotos: 100,
+        maxProjectMb: 20,
+        overwrite: ["IMG_1.jpg"],
+      });
+      expect(same).toMatchObject({ ok: true, imported: ["IMG_1.jpg"] });
+    });
+  });
 });
 
 describe("importWriteBytes (M75)", () => {

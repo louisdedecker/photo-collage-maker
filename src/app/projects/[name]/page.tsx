@@ -63,6 +63,7 @@ async function ProjectScreen({ params }: { params: PageProps<"/projects/[name]">
         hasLayout={layout !== null}
         sizeProblem={sizeProblem(project.settings, config.maxExportMp)}
         maxExportMp={config.maxExportMp}
+        maxProjectMb={config.maxProjectMb}
       />
       <LibraryDrag photos={photoNames} placed={placed}>
         <div className="flex min-h-0 flex-1">

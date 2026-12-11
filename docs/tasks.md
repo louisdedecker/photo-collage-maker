@@ -548,12 +548,14 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 
 ### Task 42: Project storage limit
 - Spec: M76, §6 Project storage, §6 Disk and project checks
-- 🔲 `MAX_PROJECT_MB` in `src/lib/config.ts` (default 1500), documented in `.env.example`
-- 🔲 `storage.projectSize(name)`: bytes in `sources/` and `exports/`
-- 🔲 `planImport` (pure, test first) refuses a drop whose new bytes (overwrites by difference) would go over, as a whole, like the photo limit; export refused when the project is already over
-- 🔲 Messages (en, fr, nl): "Only 120 MB left in this project (limit 1,500 MB). This drop is 300 MB.", "This project is full (limit 1,500 MB). Delete photos or old exports."
+- ✅ `MAX_PROJECT_MB` in `src/lib/config.ts` (default 1500), documented in `.env.example`
+- ✅ `storage.projectSize(name)`: bytes in `sources/` and `exports/`
+- ✅ `planImport` (pure, test first) refuses a drop whose new bytes (overwrites by difference) would go over, as a whole, like the photo limit; export refused when the project is already over
+- ✅ Messages (en, fr, nl): "Only 120 MB left in this project (limit 1,500 MB). This drop is 300 MB.", "This project is full (limit 1,500 MB). Delete photos or old exports."
 - **STOP**:
-  - 🔲 (`MAX_PROJECT_MB=20`, restart) drop photos for 30 MB: refused with the message, nothing imported; drop 5 MB: imported
+  - ✅ (Playwright, not kept, through the file picker) (`MAX_PROJECT_MB=20`, restart) drop photos for 30 MB: refused with the message, nothing imported; drop 5 MB: imported
+- ⚠️ **Questions**:
+  - 🔲 M76 says an export "that would go over" is refused; the task said "when the project is already over", and that's what was built: an export is refused only once `sources/` + `exports/` reach the limit, so the last export can take a project up to one export (≤ ~43 MB) over it. Ok, or should export also count the file it's about to write (as the disk guard does, 1 byte per pixel)?
 
 ### Task 43: One import at a time
 - Spec: M77, M22, §6 Queues

@@ -132,6 +132,33 @@ describe("exportProject (M47–M49)", () => {
     expect(await readdir(join(root, "A", "exports"))).toEqual([]);
   });
 
+  describe("project storage limit (M76)", () => {
+    const MB = 1_000_000;
+    const using = (bytes: number): Storage => ({ ...storage, projectSize: async () => ({ bytes, photos: {} }) });
+    const small = { width: 100, height: 50, unit: "px" } as const;
+
+    it("refuses when the project is already full: nothing written", async () => {
+      await twoPhotos(small);
+      expect(await exportProblem(using(20 * MB), "A", { maxProjectMb: 20 })).toBe("project-full");
+      expect(await exportProject(using(21 * MB), "A", NOW, { maxProjectMb: 20 })).toEqual({ ok: false, reason: "project-full" });
+      expect(await readdir(join(root, "A", "exports"))).toEqual([]);
+    });
+
+    it("exports while the project is under its limit", async () => {
+      await twoPhotos(small);
+      expect(await exportProblem(using(20 * MB - 1), "A", { maxProjectMb: 20 })).toBeNull();
+      expect(await exportProject(using(20 * MB - 1), "A", NOW, { maxProjectMb: 20 })).toMatchObject({ ok: true });
+    });
+
+    it("comes before the disk check; no layout and too big come first", async () => {
+      await storage.createProject(settings());
+      expect(await exportProblem(using(99 * MB), "A", { maxProjectMb: 20 })).toBe("no-layout");
+      await twoPhotos(small);
+      const both: Storage = { ...using(99 * MB), freeSpace: async () => 0 };
+      expect(await exportProblem(both, "A", { maxProjectMb: 20, minFreeDiskMb: 1000 })).toBe("project-full");
+    });
+  });
+
   describe("disk-space guard (M75)", () => {
     const MB = 1_000_000;
     const withFree = (free: number): Storage => ({ ...storage, freeSpace: async () => free });

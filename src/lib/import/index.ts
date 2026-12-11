@@ -1,5 +1,5 @@
 /**
- * Photo import (spec M18–M24, M70): plans a drop on names, file sizes and header pixel counts, prepares each photo (HEIC → JPG, thumbnail,
+ * Photo import (spec M18–M24, M70, M75, M76): plans a drop on names, file sizes and header pixel counts, prepares each photo (HEIC → JPG, thumbnail,
  * size after EXIF orientation) and stores it through the storage layer. Server only.
  */
 import { preparePhoto, readPixelCount } from "@/lib/images";
@@ -32,6 +32,20 @@ export type ImportResult =
       limit: number;
       fit: number;
       photos: number;
+      skipped: number;
+      tooBig?: TooBig;
+      tooManyPixels?: TooManyPixels;
+    }
+  /**
+   * The drop would take the project over `MAX_PROJECT_MB` (M76): nothing was imported. `leftMb`
+   * (rounded down, 0 when full) and `dropMb` (rounded up) are for the message.
+   */
+  | {
+      ok: false;
+      reason: "project-full";
+      limitMb: number;
+      leftMb: number;
+      dropMb: number;
       skipped: number;
       tooBig?: TooBig;
       tooManyPixels?: TooManyPixels;
@@ -89,6 +103,9 @@ async function pixelCounts(files: readonly DroppedFile[], maxPhotoMb: number | u
  * `minFreeDiskMb`: the drop is refused as `disk-full`, before anything is written, when the free disk
  * space minus what its photos will write is under this; only the files to write count, not skipped
  * files or duplicates (M75); no check when missing.
+ * `maxProjectMb`: the drop is refused as `project-full`, before anything is written, when its bytes
+ * would take the project's `sources/` and `exports/` over this; an overwrite counts by the size
+ * difference (M76); no check when missing.
  * `onProgress(done, total)`: called with 0 before the first photo, then after each photo written or
  * found unreadable; `total` counts the photos to write, so skipped files and duplicates aren't in it (M22).
  * Throws `StorageError` `not-found` when the project doesn't exist.
@@ -102,24 +119,30 @@ export async function importPhotos(
     maxPhotoMb?: number;
     maxPhotoMp?: number;
     minFreeDiskMb?: number;
+    maxProjectMb?: number;
     overwrite?: readonly string[];
     onProgress?: (done: number, total: number) => void;
   },
 ): Promise<ImportResult> {
   const existing = (await storage.readPhotos(project)).map((p) => p.id);
   const pixels = options.maxPhotoMp === undefined ? [] : await pixelCounts(files, options.maxPhotoMb);
+  const projectStorage =
+    options.maxProjectMb === undefined ? undefined : { maxMb: options.maxProjectMb, ...(await storage.projectSize(project)) };
   const plan = planImport(
     files.map((f, i) => ({ name: f.name, size: f.data.byteLength, pixels: pixels[i] })),
     existing,
-    options,
+    { ...options, projectStorage },
   );
   if (!plan.ok) {
     const { tooBig, tooManyPixels, ...refused } = plan;
+    const leftOut = { ...tooBigPart(tooBig, options.maxPhotoMb), ...tooManyPixelsPart(tooManyPixels, options.maxPhotoMp) };
+    if (refused.reason === "limit") return { ...refused, ...leftOut };
+    const { leftBytes, dropBytes, ...full } = refused;
     return {
-      reason: "limit",
-      ...refused,
-      ...tooBigPart(tooBig, options.maxPhotoMb),
-      ...tooManyPixelsPart(tooManyPixels, options.maxPhotoMp),
+      ...full,
+      leftMb: Math.floor(leftBytes / BYTES_PER_MB),
+      dropMb: Math.ceil(dropBytes / BYTES_PER_MB),
+      ...leftOut,
     };
   }
   const maxPixels = options.maxPhotoMp === undefined ? undefined : photoPixelLimit(options.maxPhotoMp);

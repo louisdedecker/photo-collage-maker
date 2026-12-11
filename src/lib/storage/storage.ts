@@ -332,6 +332,36 @@ export function createStorage(root: string) {
     return bavail * bsize;
   }
 
+  /** Bytes of each plain file directly in `dir`, by name; none when `dir` is missing. */
+  async function fileSizes(dir: string): Promise<Record<string, number>> {
+    let entries;
+    try {
+      entries = await readdir(dir, { withFileTypes: true });
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") return {};
+      throw error;
+    }
+    const sized = await Promise.all(
+      entries.filter((e) => e.isFile()).map(async (e) => [e.name, (await stat(join(/*turbopackIgnore: true*/ dir, e.name))).size] as const),
+    );
+    return Object.fromEntries(sized);
+  }
+
+  /**
+   * What a project takes on disk against its storage limit (M76): `bytes` in `sources/` and
+   * `exports/` (thumbnails and the JSON files don't count), and each original's size in `photos`,
+   * so an overwrite counts by the difference. `not-found` for an unknown project.
+   */
+  async function projectSize(name: string): Promise<{ bytes: number; photos: Record<string, number> }> {
+    const dir = await existingProject(name);
+    const [photos, exports] = await Promise.all([
+      fileSizes(join(/*turbopackIgnore: true*/ dir, "sources")),
+      fileSizes(join(/*turbopackIgnore: true*/ dir, "exports")),
+    ]);
+    const sum = (sizes: Record<string, number>) => Object.values(sizes).reduce((a, b) => a + b, 0);
+    return { bytes: sum(photos) + sum(exports), photos };
+  }
+
   /** The shared presets; `presets.json` is created with the two puzzle presets when missing (M9). */
   async function readPresets(): Promise<Preset[]> {
     const path = join(root, PRESETS_FILE);
@@ -385,6 +415,7 @@ export function createStorage(root: string) {
     readExport,
     lastExport,
     freeSpace,
+    projectSize,
     readPresets,
     writePresets,
     addPreset,

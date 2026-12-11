@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ExportDiskFull } from "@/lib/export/request";
+import { ExportDiskFull, ExportProjectFull } from "@/lib/export/request";
 import type { ImportResult } from "@/lib/import";
 import type { PickedFile } from "@/lib/import/drop";
 import { DropTooBig } from "@/lib/import/upload";
@@ -771,6 +771,21 @@ describe("project store: export (M50, M51)", () => {
     expect(store.getState()).toMatchObject({ exporting: false, exportFailed: false, exportDiskFull: true });
     await store.getState().exportCollage();
     expect(store.getState()).toMatchObject({ exportFailed: false, exportDiskFull: false, exported: "a.jpg" });
+  });
+
+  it("a full project is flagged apart from a failed export, and cleared by the next one (M76)", async () => {
+    let calls = 0;
+    const store = createProjectStore("P", {
+      exportCollage: async () => {
+        if (++calls === 1) throw new ExportProjectFull("The project is full");
+        return "a.jpg";
+      },
+    });
+    expect(store.getState().exportProjectFull).toBe(false);
+    expect(await store.getState().exportCollage()).toBeNull();
+    expect(store.getState()).toMatchObject({ exporting: false, exportFailed: false, exportDiskFull: false, exportProjectFull: true });
+    await store.getState().exportCollage();
+    expect(store.getState()).toMatchObject({ exportFailed: false, exportProjectFull: false, exported: "a.jpg" });
   });
 
   it("waiting for another export, then exporting as usual (M72)", async () => {

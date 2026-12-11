@@ -84,6 +84,8 @@
     "download": "Downloaden",
     "exportFailed": "Het exporteren is mislukt. Probeer het opnieuw.",
     "diskFull": "Niet genoeg schijfruimte. Maak wat ruimte vrij en probeer het opnieuw.",
+    "projectSpaceLeft": "Nog maar {left, number} MB vrij in dit project (limiet {limit, number} MB). Deze toevoeging is {drop, number} MB.",
+    "projectFull": "Dit project is vol (limiet {limit, number} MB). Verwijder foto’s of oude exports.",
     "lastExport": "Laatste export: {file}",
     "photos": "Foto’s",
     "counter": "{count} / {max}",

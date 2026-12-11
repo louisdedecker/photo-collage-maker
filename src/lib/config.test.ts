@@ -3,7 +3,7 @@ import { readConfig } from "./config";
 
 describe("readConfig", () => {
   it("uses the defaults when nothing is set", () => {
-    expect(readConfig({})).toEqual({ projectsDir: "./projects", maxPhotos: 100, maxPhotoMb: 10, maxPhotoMp: 100, maxExportMp: 43, minFreeDiskMb: 1000, allowPrototype: false });
+    expect(readConfig({})).toEqual({ projectsDir: "./projects", maxPhotos: 100, maxPhotoMb: 10, maxPhotoMp: 100, maxExportMp: 43, minFreeDiskMb: 1000, maxProjectMb: 1500, allowPrototype: false });
   });
 
   it("reads PROJECTS_DIR and MAX_PHOTOS from the environment", () => {
@@ -14,6 +14,7 @@ describe("readConfig", () => {
       maxPhotoMp: 100,
       maxExportMp: 43,
       minFreeDiskMb: 1000,
+      maxProjectMb: 1500,
       allowPrototype: false,
     });
   });
@@ -52,6 +53,13 @@ describe("readConfig", () => {
     expect(readConfig({ MIN_FREE_DISK_MB: "" }).minFreeDiskMb).toBe(1000);
     expect(readConfig({ MIN_FREE_DISK_MB: "0" }).minFreeDiskMb).toBe(1000);
     expect(readConfig({ MIN_FREE_DISK_MB: "1.5" }).minFreeDiskMb).toBe(1000);
+  });
+
+  it("reads MAX_PROJECT_MB, and falls back to 1500 MB when it's missing or not a positive whole number (M76)", () => {
+    expect(readConfig({ MAX_PROJECT_MB: "20" }).maxProjectMb).toBe(20);
+    expect(readConfig({ MAX_PROJECT_MB: "" }).maxProjectMb).toBe(1500);
+    expect(readConfig({ MAX_PROJECT_MB: "0" }).maxProjectMb).toBe(1500);
+    expect(readConfig({ MAX_PROJECT_MB: "1.5" }).maxProjectMb).toBe(1500);
   });
 
   it("reads ALLOW_PROTOTYPE, and keeps /prototype closed in production when it's missing or unclear", () => {

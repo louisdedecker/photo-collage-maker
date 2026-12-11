@@ -540,3 +540,24 @@ describe("free space (M75)", () => {
     expect((await stat(join(root, "not-yet"))).isDirectory()).toBe(true);
   });
 });
+
+describe("project size (M76)", () => {
+  const bytes = (n: number) => new Uint8Array(n);
+
+  it("counts the bytes in sources/ and exports/, not thumbnails or the JSON files; each photo's own size too", async () => {
+    await storage.createProject(settings("A"));
+    expect(await storage.projectSize("A")).toEqual({ bytes: 0, photos: {} });
+    await storage.savePhoto("A", { name: "IMG_1.jpg", source: bytes(300), thumbnail: bytes(50), width: 4, height: 3 });
+    await storage.savePhoto("A", { name: "IMG_2.jpg", source: bytes(200), thumbnail: bytes(50), width: 4, height: 3 });
+    await storage.saveExport("A", "exported_2026-12-10_14-32.jpg", bytes(1000));
+    expect(await storage.projectSize("A")).toEqual({ bytes: 1500, photos: { "IMG_1.jpg": 300, "IMG_2.jpg": 200 } });
+  });
+
+  it("is zero for a folder that's missing, and not-found for an unknown project", async () => {
+    await storage.createProject(settings("A"));
+    await rm(join(root, "A", "exports"), { recursive: true });
+    await rm(join(root, "A", "sources"), { recursive: true });
+    expect(await storage.projectSize("A")).toEqual({ bytes: 0, photos: {} });
+    await expect(storage.projectSize("Nope")).rejects.toMatchObject({ kind: "not-found" });
+  });
+});

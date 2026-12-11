@@ -16,9 +16,9 @@ const TOAST_MS = 10_000;
  * (M72). A toast at the bottom right shows "Exported <file>" for ~10 s with [Download], which
  * saves the file through the browser (M50). Unavailable without a layout (M52), or with a size or
  * DPI over the limits: `reason` is then shown as its tooltip (M68, M69). An export refused for too
- * little disk space says so in a toast (M75).
+ * little disk space (M75), or because the project is full (`maxProjectMb`, M76), says so in a toast.
  */
-export function ExportButton({ disabled, reason }: { disabled: boolean; reason?: string }) {
+export function ExportButton({ disabled, reason, maxProjectMb }: { disabled: boolean; reason?: string; maxProjectMb: number }) {
   const t = useTranslations("Project");
   const project = useProjectStore((s) => s.project);
   const exporting = useProjectStore((s) => s.exporting);
@@ -30,8 +30,10 @@ export function ExportButton({ disabled, reason }: { disabled: boolean; reason?:
   async function run() {
     const file = await exportCollage();
     if (!file) {
-      // Refused for too little disk space (M75): said in a toast, where "Exported …" would be.
-      if (store.getState().exportDiskFull) toast.error(t("diskFull"), { duration: TOAST_MS });
+      // Refused for too little disk space (M75) or a full project (M76): said in a toast, where "Exported …" would be.
+      const { exportDiskFull, exportProjectFull } = store.getState();
+      if (exportDiskFull) toast.error(t("diskFull"), { duration: TOAST_MS });
+      if (exportProjectFull) toast.error(t("projectFull", { limit: maxProjectMb }), { duration: TOAST_MS });
       return;
     }
     toast(t("exported", { file }), {

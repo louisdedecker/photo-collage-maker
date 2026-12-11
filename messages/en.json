@@ -84,6 +84,8 @@
     "download": "Download",
     "exportFailed": "The export failed. Try again.",
     "diskFull": "Not enough disk space. Free some space and try again.",
+    "projectSpaceLeft": "Only {left, number} MB left in this project (limit {limit, number} MB). This drop is {drop, number} MB.",
+    "projectFull": "This project is full (limit {limit, number} MB). Delete photos or old exports.",
     "lastExport": "Last export: {file}",
     "photos": "Photos",
     "counter": "{count} / {max}",

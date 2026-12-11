@@ -21,10 +21,12 @@ type TopBarProps = {
   /** A size or DPI over the limits (M68, M69): Export is unavailable, with the message as its tooltip. */
   sizeProblem: SizeProblem | null;
   maxExportMp: number;
+  /** The project storage limit in MB, for the "project full" message of a refused export (M76). */
+  maxProjectMb: number;
 };
 
 /** Project top bar (spec §4 Project screen): back, name, size, [Undo rearrange], [Rearrange], [Export]. */
-export function TopBar({ name, size, photosUsed, hasLayout, sizeProblem, maxExportMp }: TopBarProps) {
+export function TopBar({ name, size, photosUsed, hasLayout, sizeProblem, maxExportMp, maxProjectMb }: TopBarProps) {
   const t = useTranslations();
   const format = useFormatter();
   const problemMessage = useSizeProblemMessage(maxExportMp);
@@ -50,7 +52,11 @@ export function TopBar({ name, size, photosUsed, hasLayout, sizeProblem, maxExpo
       <div className="ml-auto flex items-center gap-2">
         <UndoRearrangeButton />
         <RearrangeButton disabled={!hasLayout} />
-        <ExportButton disabled={!hasLayout || sizeProblem !== null} reason={sizeProblem ? problemMessage(sizeProblem) : undefined} />
+        <ExportButton
+          disabled={!hasLayout || sizeProblem !== null}
+          reason={sizeProblem ? problemMessage(sizeProblem) : undefined}
+          maxProjectMb={maxProjectMb}
+        />
       </div>
     </header>
   );
