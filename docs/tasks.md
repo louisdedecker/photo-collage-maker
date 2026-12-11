@@ -565,3 +565,4 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - ✅ Unit tests: two imports run one after the other; a failed import frees the slot; an import and an export run side by side
 - **STOP**:
   - ✅ (Playwright, not kept, through the file picker) in two tabs on two projects, drop 40 photos in each at once: the second shows "Waiting for another import…", then imports
+- ⏱️ Agent time: 5 min
