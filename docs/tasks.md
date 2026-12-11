@@ -595,6 +595,7 @@ The hosted mode is `APP_MODE=hosted_single_session` (spec M80–M101, briefing `
   - ✅ (E2E: e2e/hosted.spec.ts) (`APP_MODE=hosted_single_session`, restart) open `/`: the start page shows; nothing new in the projects folder
   - ✅ (E2E: e2e/hosted.spec.ts) click [Start a collage]: the project screen at `/s/<id>`, 64 × 48 cm · 300 dpi
   - ✅ (Playwright, not kept) (`MAX_SESSIONS=1`, restart) start a second collage in another window: "The site is busy. Try again later."
+- ⏱️ Agent time: 6 min
 
 ### Task 47: Session page, gone page, local pages off
 - Spec: M84, M90, M91, §4 Gone page (hosted mode)
