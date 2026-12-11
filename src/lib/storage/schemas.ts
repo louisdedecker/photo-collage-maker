@@ -64,5 +64,9 @@ export type LayoutFile = z.output<typeof layoutFileSchema>;
 export const presetSchema = z.object({ name: z.string(), ...size });
 export const presetsSchema = z.array(presetSchema);
 
+/** `session.json` (hosted mode, M86): when the session was started, as an ISO date. */
+export const sessionFileSchema = z.object({ createdAt: z.iso.datetime() });
+
 export type Settings = z.output<typeof settingsSchema>;
+export type SessionFile = z.output<typeof sessionFileSchema>;
 export type Preset = z.output<typeof presetSchema>;

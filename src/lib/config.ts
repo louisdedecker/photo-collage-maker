@@ -1,4 +1,11 @@
 /**
+ * The app's mode (M80): `local` is the app with its project list; `hosted_single_session` is the
+ * hosted mode, one collage per session, sessions deleted after `SESSION_HOURS` (M81–M101).
+ */
+export const APP_MODES = ["local", "hosted_single_session"] as const;
+export type AppMode = (typeof APP_MODES)[number];
+
+/**
  * App settings read from the environment (see `.env.example`).
  * Limits live here, never hard-coded elsewhere (spec §2 Limits in configuration).
  */
@@ -19,6 +26,12 @@ export type AppConfig = {
   maxProjectMb: number;
   /** Open the layout prototype at `/prototype` in a production build (it is always open in dev). */
   allowPrototype: boolean;
+  /** `local` (default, also when missing or unknown) or `hosted_single_session` (M80). */
+  appMode: AppMode;
+  /** Hosted mode: hours a session lives after it was started; then it's gone (M86). */
+  sessionHours: number;
+  /** Hosted mode: max sessions alive at the same time (M83). */
+  maxSessions: number;
 };
 
 const DEFAULTS: AppConfig = {
@@ -31,6 +44,9 @@ const DEFAULTS: AppConfig = {
   minFreeDiskMb: 1000,
   maxProjectMb: 1500,
   allowPrototype: false,
+  appMode: "local",
+  sessionHours: 4,
+  maxSessions: 20,
 };
 
 function positiveInteger(value: string | undefined): number | undefined {
@@ -46,6 +62,12 @@ function flag(value: string | undefined): boolean | undefined {
   return undefined;
 }
 
+/** A known mode, else `local` (M80: an unknown value is the local mode). */
+function appMode(value: string | undefined): AppMode | undefined {
+  const v = value?.trim();
+  return APP_MODES.find((mode) => mode === v);
+}
+
 export function readConfig(env: Record<string, string | undefined>): AppConfig {
   return {
     projectsDir: env.PROJECTS_DIR?.trim() || DEFAULTS.projectsDir,
@@ -56,6 +78,9 @@ export function readConfig(env: Record<string, string | undefined>): AppConfig {
     minFreeDiskMb: positiveInteger(env.MIN_FREE_DISK_MB) ?? DEFAULTS.minFreeDiskMb,
     maxProjectMb: positiveInteger(env.MAX_PROJECT_MB) ?? DEFAULTS.maxProjectMb,
     allowPrototype: flag(env.ALLOW_PROTOTYPE) ?? DEFAULTS.allowPrototype,
+    appMode: appMode(env.APP_MODE) ?? DEFAULTS.appMode,
+    sessionHours: positiveInteger(env.SESSION_HOURS) ?? DEFAULTS.sessionHours,
+    maxSessions: positiveInteger(env.MAX_SESSIONS) ?? DEFAULTS.maxSessions,
   };
 }
 

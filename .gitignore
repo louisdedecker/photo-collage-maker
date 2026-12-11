@@ -44,6 +44,7 @@ next-env.d.ts
 
 # project data (photos, layouts, exports)
 /projects/
+/sessions/
 
 # playwright
 /test-results/

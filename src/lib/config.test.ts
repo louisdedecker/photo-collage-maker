@@ -3,7 +3,7 @@ import { readConfig } from "./config";
 
 describe("readConfig", () => {
   it("uses the defaults when nothing is set", () => {
-    expect(readConfig({})).toEqual({ projectsDir: "./projects", maxPhotos: 100, maxPhotoMb: 10, maxPhotoMp: 100, maxExportMp: 43, minFreeDiskMb: 1000, maxProjectMb: 1500, allowPrototype: false });
+    expect(readConfig({})).toEqual({ projectsDir: "./projects", maxPhotos: 100, maxPhotoMb: 10, maxPhotoMp: 100, maxExportMp: 43, minFreeDiskMb: 1000, maxProjectMb: 1500, allowPrototype: false, appMode: "local", sessionHours: 4, maxSessions: 20 });
   });
 
   it("reads PROJECTS_DIR and MAX_PHOTOS from the environment", () => {
@@ -16,6 +16,9 @@ describe("readConfig", () => {
       minFreeDiskMb: 1000,
       maxProjectMb: 1500,
       allowPrototype: false,
+      appMode: "local",
+      sessionHours: 4,
+      maxSessions: 20,
     });
   });
 
@@ -67,5 +70,28 @@ describe("readConfig", () => {
     expect(readConfig({ ALLOW_PROTOTYPE: " 1 " }).allowPrototype).toBe(true);
     expect(readConfig({ ALLOW_PROTOTYPE: "false" }).allowPrototype).toBe(false);
     expect(readConfig({ ALLOW_PROTOTYPE: "maybe" }).allowPrototype).toBe(false);
+  });
+
+  it("reads APP_MODE: hosted_single_session, else local, also when missing or unknown (M80)", () => {
+    expect(readConfig({ APP_MODE: "hosted_single_session" }).appMode).toBe("hosted_single_session");
+    expect(readConfig({ APP_MODE: " hosted_single_session " }).appMode).toBe("hosted_single_session");
+    expect(readConfig({ APP_MODE: "local" }).appMode).toBe("local");
+    expect(readConfig({ APP_MODE: "" }).appMode).toBe("local");
+    expect(readConfig({ APP_MODE: "nonsense" }).appMode).toBe("local");
+    expect(readConfig({ APP_MODE: "HOSTED" }).appMode).toBe("local");
+  });
+
+  it("reads SESSION_HOURS, and falls back to 4 hours when it's missing or not a positive whole number (M86)", () => {
+    expect(readConfig({ SESSION_HOURS: "1" }).sessionHours).toBe(1);
+    expect(readConfig({ SESSION_HOURS: "" }).sessionHours).toBe(4);
+    expect(readConfig({ SESSION_HOURS: "0" }).sessionHours).toBe(4);
+    expect(readConfig({ SESSION_HOURS: "0.5" }).sessionHours).toBe(4);
+  });
+
+  it("reads MAX_SESSIONS, and falls back to 20 when it's missing or not a positive whole number (M83)", () => {
+    expect(readConfig({ MAX_SESSIONS: "1" }).maxSessions).toBe(1);
+    expect(readConfig({ MAX_SESSIONS: "" }).maxSessions).toBe(20);
+    expect(readConfig({ MAX_SESSIONS: "0" }).maxSessions).toBe(20);
+    expect(readConfig({ MAX_SESSIONS: "abc" }).maxSessions).toBe(20);
   });
 });

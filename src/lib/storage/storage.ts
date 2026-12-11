@@ -9,7 +9,16 @@ import type { z } from "zod";
 import type { Layout, Photo } from "@/lib/layout";
 import { checkProjectName, FORBIDDEN_NAME_CHARS, isPlainFileName, PRESETS_FILE, type NameRule } from "./names";
 import { addPreset as withPreset, DEFAULT_PRESETS, removePreset, restoreDefaultPresets as withDefaults, type PresetResult } from "./presets";
-import { layoutFileSchema, presetsSchema, settingsSchema, type LayoutFile, type Preset, type Settings } from "./schemas";
+import {
+  layoutFileSchema,
+  presetsSchema,
+  sessionFileSchema,
+  settingsSchema,
+  type LayoutFile,
+  type Preset,
+  type SessionFile,
+  type Settings,
+} from "./schemas";
 
 /**
  * `not-found`: no such project or file, or a name that isn't plain or would leave the projects
@@ -37,6 +46,7 @@ export const PROJECT_FOLDERS = ["sources", "thumbnails", "exports"] as const;
 
 const SETTINGS_FILE = "settings.json";
 const LAYOUT_FILE = "layout.json";
+const SESSION_FILE = "session.json";
 
 /** A photo ready to store (M21): the original, its thumbnail, and its real size after EXIF orientation. */
 export type PhotoFiles = { name: string; source: Uint8Array; thumbnail: Uint8Array; width: number; height: number };
@@ -127,13 +137,19 @@ export function createStorage(root: string) {
     return projects.sort((a, b) => b.modified - a.modified || a.name.localeCompare(b.name)).map((p) => p.name);
   }
 
-  async function createProject(settings: Settings): Promise<NameResult> {
+  /**
+   * Creates a project (M2). With `session` (hosted mode, M86), its `session.json` is written first,
+   * right after the folder, so a project folder of a session never lives long without it.
+   */
+  async function createProject(settings: Settings, options: { session?: SessionFile } = {}): Promise<NameResult> {
     const rule = checkProjectName(settings.name, await listProjects());
     if (rule) return { ok: false, rule };
     const name = settings.name.trim();
     const dir = projectDir(name);
     const checked = parse(settingsSchema, { ...settings, name }, SETTINGS_FILE);
+    const session = options.session && parse(sessionFileSchema, options.session, SESSION_FILE);
     await mkdir(dir);
+    if (session) await writeJson(join(dir, SESSION_FILE), sessionFileSchema, session);
     for (const folder of PROJECT_FOLDERS) await mkdir(join(/*turbopackIgnore: true*/ dir, folder));
     await writeJson(join(dir, SETTINGS_FILE), settingsSchema, checked);
     return { ok: true, name };
@@ -151,6 +167,21 @@ export function createStorage(root: string) {
 
   async function deleteProject(name: string): Promise<void> {
     await rm(await existingProject(name), { recursive: true });
+  }
+
+  /**
+   * A session's `session.json` (hosted mode, M86); undefined when the folder or the file is missing,
+   * or the name isn't a plain project name. `invalid` when the file has wrong values.
+   */
+  async function readSession(name: string): Promise<SessionFile | undefined> {
+    let dir: string;
+    try {
+      dir = projectDir(name);
+    } catch (error) {
+      if (error instanceof StorageError && error.kind === "not-found") return undefined;
+      throw error;
+    }
+    return readJson(join(dir, SESSION_FILE), sessionFileSchema);
   }
 
   async function readSettings(name: string): Promise<Settings> {
@@ -402,6 +433,7 @@ export function createStorage(root: string) {
     createProject,
     renameProject,
     deleteProject,
+    readSession,
     readSettings,
     writeSettings,
     readLayout,

@@ -573,13 +573,15 @@ The hosted mode is `APP_MODE=hosted_single_session` (spec M80–M101, briefing `
 
 ### Task 45: App mode and sessions on the server
 - Spec: M80, M82, M86, M95, §5 Data (hosted mode), §6 Hosted mode
-- 🔲 `APP_MODE` (`local` default, also when missing or unknown; `hosted_single_session`), `SESSION_HOURS` (default 4) and `MAX_SESSIONS` (default 20) in `src/lib/config.ts`, documented in `.env.example` (`APP_MODE=local`, with a comment listing both values)
-- 🔲 In hosted mode `PROJECTS_DIR` holds one folder per session (`./sessions` on the server); a session's collage is the project named after its session ID, so `sessions/<sessionId>/` holds `settings.json`, `layout.json`, `sources/`, `thumbnails/`, `exports/` and the existing storage, arrange, import and export are reused
-- 🔲 `src/lib/sessions/` (test first, all file access through `src/lib/storage/`): `createSession` (ID from `crypto.randomUUID()`, `session.json` with `createdAt`, the project with the default settings: "Puzzle landscape" 64 × 48 cm, 300 dpi, Pinwheel, by file name), `findSession` (a well-formed ID whose folder and `session.json` exist and whose `SESSION_HOURS` aren't up, else gone), `countAliveSessions`, `deleteSession`, `expiredSessions`
-- 🔲 Unit tests: a malformed ID, a missing folder, a session one minute before and one minute after its hours are up; the count ignores expired sessions whose folder is still there; delete removes the whole folder
+- ✅ `APP_MODE` (`local` default, also when missing or unknown; `hosted_single_session`), `SESSION_HOURS` (default 4) and `MAX_SESSIONS` (default 20) in `src/lib/config.ts`, documented in `.env.example` (`APP_MODE=local`, with a comment listing both values)
+- ✅ In hosted mode `PROJECTS_DIR` holds one folder per session (`./sessions` on the server); a session's collage is the project named after its session ID, so `sessions/<sessionId>/` holds `settings.json`, `layout.json`, `sources/`, `thumbnails/`, `exports/` and the existing storage, arrange, import and export are reused
+- ✅ `src/lib/sessions/` (test first, all file access through `src/lib/storage/`): `createSession` (ID from `crypto.randomUUID()`, `session.json` with `createdAt`, the project with the default settings: "Puzzle landscape" 64 × 48 cm, 300 dpi, Pinwheel, by file name), `findSession` (a well-formed ID whose folder and `session.json` exist and whose `SESSION_HOURS` aren't up, else gone), `countAliveSessions`, `deleteSession`, `expiredSessions`
+- ✅ Unit tests: a malformed ID, a missing folder, a session one minute before and one minute after its hours are up; the count ignores expired sessions whose folder is still there; delete removes the whole folder
 - **STOP**:
-  - 🔲 (`APP_MODE` missing from `.env`, restart) `npm test` and `npm run e2e` pass: the local app works as before
-  - 🔲 (`APP_MODE=nonsense`, restart) the home screen with the project list shows: an unknown value is the local mode
+  - ✅ (`APP_MODE` missing from `.env`, restart) `npm test` and `npm run e2e` pass: the local app works as before
+  - ✅ (Playwright, not kept) (`APP_MODE=nonsense`, restart) the home screen with the project list shows: an unknown value is the local mode
+- ⚠️ **Questions**:
+  - 🔲 M82 asks for a 128-bit ID; the task says `crypto.randomUUID()`, which was built: a v4 UUID has 122 random bits (6 are fixed version bits), still unguessable. Ok, or should the spec say 122 bits (or the ID be 128 random bits in another form)?
 
 ### Task 46: Start page and starting a session
 - Spec: M81, M82, M83, §4 Start page (hosted mode)

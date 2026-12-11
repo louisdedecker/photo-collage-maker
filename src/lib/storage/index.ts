@@ -9,7 +9,7 @@ import { createStorage } from "./storage";
 export { checkProjectName, FORBIDDEN_NAME_CHARS, type NameRule } from "./names";
 export { checkPresetName, matchingPreset, type PresetResult, type PresetRule, type PresetSize } from "./presets";
 export { enoughDiskSpace } from "./space";
-export { UNITS, type Preset, type Settings, type Unit } from "./schemas";
+export { UNITS, type Preset, type SessionFile, type Settings, type Unit } from "./schemas";
 export {
   createStorage,
   DEFAULT_PRESETS,

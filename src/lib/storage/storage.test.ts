@@ -561,3 +561,31 @@ describe("project size (M76)", () => {
     await expect(storage.projectSize("Nope")).rejects.toMatchObject({ kind: "not-found" });
   });
 });
+
+describe("session file (hosted mode, M86)", () => {
+  const createdAt = "2026-12-11T10:00:00.000Z";
+
+  it("creates a project with its session.json, written with the project", async () => {
+    expect(await storage.createProject(settings("abc"), { session: { createdAt } })).toEqual({ ok: true, name: "abc" });
+    expect((await readdir(join(root, "abc"))).sort()).toEqual(["exports", "session.json", "settings.json", "sources", "thumbnails"]);
+    expect(await storage.readSession("abc")).toEqual({ createdAt });
+  });
+
+  it("a project without session options has no session.json", async () => {
+    await storage.createProject(settings("Holiday"));
+    expect(await readdir(join(root, "Holiday"))).not.toContain("session.json");
+    expect(await storage.readSession("Holiday")).toBeUndefined();
+  });
+
+  it("answers undefined for a missing folder or a name that isn't plain", async () => {
+    expect(await storage.readSession("nope")).toBeUndefined();
+    expect(await storage.readSession("../x")).toBeUndefined();
+    expect(await storage.readSession(".hidden")).toBeUndefined();
+  });
+
+  it("refuses a session.json with wrong values", async () => {
+    await mkdir(join(root, "bad"));
+    await writeFile(join(root, "bad", "session.json"), JSON.stringify({ createdAt: "yesterday" }));
+    await expect(storage.readSession("bad")).rejects.toMatchObject({ kind: "invalid" });
+  });
+});
