@@ -463,6 +463,7 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
   - 🔲 open a project with a collage, open Settings, pick "Nederlands": every text is in Dutch, the collage and the open Settings section stay as they were
   - 🔲 read through the French and Dutch texts on both screens and in the dialogs (import, rename, delete, ratio, export toast): nothing left in English, nothing that reads oddly
   - ✅ (E2E: e2e/language.spec.ts) clear the cookie, set the browser's language to French: the app opens in French; to German: in English
+- ⏱️ Agent time: 9 min
 - ⚠️ **Questions**:
   - 🔲 The default presets ("Puzzle landscape", …) are data in `presets.json`, so their names stay in English in French and Dutch: translate the defaults (only for new installs / "Restore default presets"), or leave them?
   - 🔲 The layout systems are translated ("Moulinet" / "Découpe", "Windmolen" / "Snijden"): keep that, or keep "Pinwheel" / "Slicing" as names in every language?
