@@ -448,6 +448,7 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
   - ✅ (checked by the Task 33 commit and a scratch repo) make a commit (any change): `package.json`'s version went up by one, in that same commit
   - ✅ (E2E: e2e/home.spec.ts) open the home screen and a project: the footer shows the same version as `package.json`
   - ✅ (Playwright, not kept) run `npm run build`: it passes, and `npm start` shows the version in the footer
+- ⏱️ Agent time: 5 min
 
 ### Task 34: Language selection (en / fr / nl)
 - Spec: M53, M66, §2 Translatable interface, §5 Data
