@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 import sharp from "sharp";
-import { listSessionFolders, listSessionsEntries, resetSessions, setSessionCreatedAt } from "./projects-dir";
+import { readdir } from "node:fs/promises";
+import { join } from "node:path";
+import { E2E_SESSIONS_DIR, listSessionFolders, listSessionsEntries, resetSessions, setSessionCreatedAt } from "./projects-dir";
 
 // The hosted mode's one E2E file (APP_MODE=hosted_single_session, its own dev server and sessions
 // folder: see playwright.config.ts). The tests share that folder: run them one after another.
@@ -121,4 +123,69 @@ test("an expired session's import and thumbnail addresses answer 404 (M95)", asy
   expect((await request.get(thumbnail)).status()).toBe(404);
   // The folder is still on disk (no cleanup yet): only the expiry refuses.
   expect(await listSessionFolders()).toEqual([id]);
+});
+
+test("the session's project screen: link notice, no name, no \"← Projects\", no Name field, the two puzzle presets read-only (M85, M92, M93)", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Start a collage" }).click();
+  await expect(page).toHaveURL(UUID);
+  const id = page.url().match(UUID)![1];
+  await page.waitForLoadState("networkidle");
+
+  await expect(page.getByText("Anyone with this link can see your photos. Don't share it.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Projects" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: id })).toHaveCount(0);
+  await expect(page.getByText(id)).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Settings" }).click();
+  await expect(page.getByLabel("DPI")).toBeVisible();
+  await expect(page.getByLabel("Name")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Save current size as preset" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Delete preset/ })).toHaveCount(0);
+  await page.getByRole("combobox", { name: "Preset" }).click();
+  await expect(page.getByRole("option")).toHaveText(["Puzzle landscape", "Puzzle portrait"]);
+  await page.screenshot({ path: "test-results/hosted-project-screen.png" });
+
+  // A preset still fills and saves the size: the form sends the session ID as the name (M91, M93).
+  await page.getByRole("option", { name: "Puzzle portrait" }).click();
+  await expect(page.getByText(/48×64 cm · 300 dpi/).filter({ visible: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(/48×64 cm · 300 dpi/).filter({ visible: true })).toBeVisible();
+  expect(await listSessionsEntries()).toEqual([id]);
+});
+
+test("export twice: the session's exports/ holds one file, the latest (M94)", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Start a collage" }).click();
+  await expect(page).toHaveURL(UUID);
+  const id = page.url().match(UUID)![1];
+  const photo = await sharp({ create: { width: 400, height: 300, channels: 3, background: { r: 60, g: 160, b: 90 } } })
+    .jpeg()
+    .toBuffer();
+  await page.waitForLoadState("networkidle");
+  // A small export, so the test stays quick: 72 dpi.
+  await page.getByRole("button", { name: "Settings" }).click();
+  await page.getByLabel("DPI").fill("72");
+  await page.getByLabel("DPI").press("Enter");
+  await expect(page.getByText(/64×48 cm · 72 dpi/).filter({ visible: true })).toBeVisible();
+  await page.getByTestId("big-files-input").setInputFiles({ name: "IMG_5.jpg", mimeType: "image/jpeg", buffer: photo });
+  await page.getByRole("alertdialog").getByRole("button", { name: "Arrange", exact: true }).click();
+  await expect(page.locator("[data-photo]")).toHaveCount(1);
+
+  const exportButton = page.getByRole("button", { name: "Export" });
+  const exports = join(__dirname, "..", E2E_SESSIONS_DIR, id, "exports");
+  const lastExport = page.getByTestId("last-export");
+  await exportButton.click();
+  await expect(lastExport).toHaveText(/^Last export: exported_.*\.jpg$/, { timeout: 30_000 });
+  const first = (await lastExport.textContent())!.replace("Last export: ", "");
+  expect(await readdir(exports)).toEqual([first]);
+
+  await expect(exportButton).toBeEnabled();
+  await exportButton.click();
+  await expect(lastExport).not.toHaveText(`Last export: ${first}`, { timeout: 30_000 });
+  const second = (await lastExport.textContent())!.replace("Last export: ", "");
+  expect(second).not.toBe(first);
+  expect(await readdir(exports)).toEqual([second]);
 });

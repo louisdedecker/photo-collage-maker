@@ -2,8 +2,10 @@ import { notFound } from "next/navigation";
 import { config } from "@/lib/config";
 import { canvasRatio } from "@/lib/arrange";
 import { sortByFileName } from "@/lib/layout";
-import { DEFAULT_PRESETS, storage, StorageError } from "@/lib/storage";
+import { presetsFor } from "@/lib/sessions/access";
+import { storage, StorageError } from "@/lib/storage";
 import { TopBar } from "@/components/project/top-bar";
+import { LinkNotice } from "@/components/project/link-notice";
 import { LeftPane } from "@/components/project/left-pane";
 import { WorkArea } from "@/components/project/work-area";
 import { StatusBar } from "@/components/project/status-bar";
@@ -25,9 +27,9 @@ import { SETTINGS_CHOICES } from "@/components/settings/choices";
  * unknown project is a 404.
  */
 export async function ProjectScreen({ name }: { name: string }) {
-  // The hosted mode has the built-in presets only, no presets.json (§5 Data, M92).
+  // Hosted mode: no name, a link notice, the built-in presets only, no presets.json (§5 Data, M85, M92, M93).
   const hosted = config.appMode === "hosted_single_session";
-  const [presets, project] = await Promise.all([hosted ? DEFAULT_PRESETS : storage.readPresets(), readProject(name)]);
+  const [presets, project] = await Promise.all([presetsFor(storage, config.appMode), readProject(name)]);
   const { photos, layout } = project;
   const ratio = canvasRatio(project.settings);
   const placed = layout ? photos.filter((p) => layout.frames[p.id]).map((p) => p.id) : [];
@@ -40,6 +42,7 @@ export async function ProjectScreen({ name }: { name: string }) {
     <ProjectStoreProvider key={name} project={name} maxPhotoMb={config.maxPhotoMb}>
       <TopBar
         name={name}
+        hosted={hosted}
         size={project.settings}
         photosUsed={placed.length}
         hasLayout={layout !== null}
@@ -47,6 +50,7 @@ export async function ProjectScreen({ name }: { name: string }) {
         maxExportMp={config.maxExportMp}
         maxProjectMb={config.maxProjectMb}
       />
+      {hosted ? <LinkNotice /> : null}
       <LibraryDrag photos={photoNames} placed={placed}>
         <div className="flex min-h-0 flex-1">
           <LeftPane
@@ -57,6 +61,7 @@ export async function ProjectScreen({ name }: { name: string }) {
             placed={placed}
             lowResolution={lowRes}
             maxPhotos={config.maxPhotos}
+            hosted={hosted}
           />
           <WorkArea
             empty={photos.length === 0}

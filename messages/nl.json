@@ -73,6 +73,7 @@
     "create": "Aanmaken"
   },
   "Project": {
+    "linkNotice": "Iedereen met deze link kan je foto’s zien. Deel hem niet.",
     "backToProjects": "Projecten",
     "sizeSummary": "{width}×{height} {unit} · {dpi} dpi · {photos, plural, one {# foto gebruikt} other {# foto’s gebruikt}}",
     "undoRearrange": "Herschikken ongedaan maken",

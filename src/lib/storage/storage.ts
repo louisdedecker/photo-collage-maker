@@ -328,6 +328,25 @@ export function createStorage(root: string) {
     }
   }
 
+  /**
+   * Deletes every file in `exports/` but `keep` (hosted mode, M94: a new export replaces the previous
+   * one). Nothing when `exports/` is missing.
+   */
+  async function deleteExportsExcept(name: string, keep: string): Promise<void> {
+    fileName(keep);
+    const dir = join(/*turbopackIgnore: true*/ await existingProject(name), "exports");
+    let entries;
+    try {
+      entries = await readdir(dir, { withFileTypes: true });
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") return;
+      throw error;
+    }
+    for (const entry of entries) {
+      if (entry.isFile() && entry.name !== keep) await rm(join(/*turbopackIgnore: true*/ dir, entry.name), { force: true });
+    }
+  }
+
   /** An exported collage's bytes, for the download (M50); `not-found` when it doesn't exist. */
   async function readExport(name: string, file: string): Promise<Uint8Array> {
     fileName(file);
@@ -444,6 +463,7 @@ export function createStorage(root: string) {
     readThumbnail,
     readSource,
     saveExport,
+    deleteExportsExcept,
     readExport,
     lastExport,
     freeSpace,

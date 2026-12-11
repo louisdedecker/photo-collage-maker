@@ -9,6 +9,7 @@
  * free disk space than `MIN_FREE_DISK_MB` (M75), or when the project's photos and exports already take
  * `MAX_PROJECT_MB` (M76); the 507's `reason` says which (`disk-full`, `project-full`); checked again
  * when its turn comes.
+ * In the hosted mode a new export replaces the session's previous one once it's saved (M94).
  * Leaving the page cancels nothing: the export still runs and lands in `exports/` (§6 Waiting export).
  */
 import { config } from "@/lib/config";
@@ -46,7 +47,8 @@ export async function POST(_request: Request, ctx: RouteContext<"/api/projects/[
     async start(controller) {
       const send = (event: ExportEvent) => controller.enqueue(encoder.encode(encodeExportEvent(event)));
       // The file is named after the time it is drawn, not the time it was asked for.
-      await exportInTurn(sharedSlot("export"), () => exportProject(storage, name, new Date(), limits), send);
+      const latestOnly = config.appMode === "hosted_single_session";
+      await exportInTurn(sharedSlot("export"), () => exportProject(storage, name, new Date(), { ...limits, latestOnly }), send);
       try {
         controller.close();
       } catch {

@@ -107,6 +107,24 @@ describe("exportProject (M47–M49)", () => {
     ]);
   });
 
+  it("latestOnly (hosted mode, M94): a new export deletes the previous one once it's saved", async () => {
+    await twoPhotos({ width: 100, height: 50, unit: "px" });
+    await exportProject(storage, "A", NOW, { latestOnly: true });
+    expect(await exportProject(storage, "A", NOW, { latestOnly: true })).toEqual({ ok: true, file: "exported_2026-12-10_14-32_2.jpg" });
+    expect(await readdir(join(root, "A", "exports"))).toEqual(["exported_2026-12-10_14-32_2.jpg"]);
+    await exportProject(storage, "A", new Date(2026, 11, 10, 15, 0), { latestOnly: true });
+    expect(await readdir(join(root, "A", "exports"))).toEqual(["exported_2026-12-10_15-00.jpg"]);
+    expect(await storage.lastExport("A")).toBe("exported_2026-12-10_15-00.jpg");
+  });
+
+  it("latestOnly: a refused export deletes nothing", async () => {
+    await twoPhotos({ width: 100, height: 50, unit: "px" });
+    await exportProject(storage, "A", NOW, { latestOnly: true });
+    await storage.writeLayout("A", null);
+    expect(await exportProject(storage, "A", NOW, { latestOnly: true })).toEqual({ ok: false, reason: "no-layout" });
+    expect(await readdir(join(root, "A", "exports"))).toEqual(["exported_2026-12-10_14-32.jpg"]);
+  });
+
   it("refuses a project over the size or DPI limits, writes nothing (M68, M69)", async () => {
     await twoPhotos({ width: 100, height: 50, unit: "px", dpi: 600 });
     expect(await exportProject(storage, "A", NOW, { maxExportMp: 43 })).toEqual({ ok: false, reason: "too-big" });

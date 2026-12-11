@@ -620,15 +620,15 @@ The hosted mode is `APP_MODE=hosted_single_session` (spec M80–M101, briefing `
 
 ### Task 49: Hosted project screen
 - Spec: M85, M92, M93, M94, §4 Project screen (hosted mode)
-- 🔲 Top bar without "← Projects" and the name; Settings section without the Name field (M93)
-- 🔲 Preset picker read-only: the two puzzle presets, no [+], no bin, no "Save current size as preset…", no "Restore default presets" (M92)
-- 🔲 In hosted mode the presets come from the built-in list (`DEFAULT_PRESETS`); `presets.json` is never read or written (M92); unit test: a session's settings form never creates `presets.json`
-- 🔲 Link notice under the top bar: "Anyone with this link can see your photos. Don't share it." (M85), in en / fr / nl
-- 🔲 Latest export only: in hosted mode a new export deletes the session's previous one after it's saved (M94); unit test
-- 🔲 Without the Name field, the hosted settings form still sends the session ID as the name: `saveSettings` refuses any other name in hosted mode (M91, M93, from Task 48)
+- ✅ Top bar without "← Projects" and the name; Settings section without the Name field (M93)
+- ✅ Preset picker read-only: the two puzzle presets, no [+], no bin, no "Save current size as preset…", no "Restore default presets" (M92)
+- ✅ In hosted mode the presets come from the built-in list (`DEFAULT_PRESETS`); `presets.json` is never read or written (M92); unit test: a session's settings form never creates `presets.json`
+- ✅ Link notice under the top bar: "Anyone with this link can see your photos. Don't share it." (M85), in en / fr / nl
+- ✅ Latest export only: in hosted mode a new export deletes the session's previous one after it's saved (M94); unit test
+- ✅ Without the Name field, the hosted settings form still sends the session ID as the name: `saveSettings` refuses any other name in hosted mode (M91, M93, from Task 48)
 - **STOP**:
-  - 🔲 (E2E) the project screen shows the link notice, no name, no "← Projects", no Name field; the preset list holds the two puzzle presets only
-  - 🔲 (E2E) export twice: `exports/` holds one file, the latest
+  - ✅ (E2E: e2e/hosted.spec.ts) the project screen shows the link notice, no name, no "← Projects", no Name field; the preset list holds the two puzzle presets only
+  - ✅ (E2E: e2e/hosted.spec.ts) export twice: `exports/` holds one file, the latest
 
 ### Task 50: Time left and Delete now
 - Spec: M86, M88, M89, §4 Project screen (hosted mode), §6 Hosted mode

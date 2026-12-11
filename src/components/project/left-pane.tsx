@@ -27,9 +27,11 @@ type LeftPaneProps = {
   /** Placed photos below the project DPI at export, with their DPI (M44). */
   lowResolution: Readonly<Record<string, number>>;
   maxPhotos: number;
+  /** Hosted mode: Settings without the Name field, built-in presets read-only (M92, M93). */
+  hosted?: boolean;
 };
 
-export function LeftPane({ settings, choices, presets, photos, placed, lowResolution, maxPhotos }: LeftPaneProps) {
+export function LeftPane({ settings, choices, presets, photos, placed, lowResolution, maxPhotos, hosted = false }: LeftPaneProps) {
   const t = useTranslations();
   const router = useRouter();
   const open = useProjectStore((s) => s.settingsOpen);
@@ -65,7 +67,15 @@ export function LeftPane({ settings, choices, presets, photos, placed, lowResolu
         </CollapsibleTrigger>
         <CollapsibleContent className="pt-2">
           {/* Keyed on the layout system: [Undo rearrange] after a Layout change puts the setting back (M45, M58). */}
-          <SettingsForm key={settings.layoutSystem} mode="edit" defaultValues={settings} choices={choices} presets={presets} onSave={save} />
+          <SettingsForm
+            key={settings.layoutSystem}
+            mode="edit"
+            defaultValues={settings}
+            choices={choices}
+            presets={presets}
+            hosted={hosted}
+            onSave={save}
+          />
         </CollapsibleContent>
       </Collapsible>
 

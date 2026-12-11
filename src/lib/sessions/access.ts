@@ -4,7 +4,7 @@
  * switched off in that mode are refused by the server. Server only: all file access goes through storage.
  */
 import type { AppMode } from "@/lib/config";
-import type { Storage } from "@/lib/storage";
+import { DEFAULT_PRESETS, type Preset, type Storage } from "@/lib/storage";
 import { findSession, type SessionClock } from "./index";
 
 /**
@@ -20,4 +20,13 @@ export async function canReachProject(storage: Storage, name: string, mode: AppM
 /** Throws in the hosted mode: for a feature switched off there (M91, M92), refused by the server. */
 export function localModeOnly(mode: AppMode): void {
   if (mode !== "local") throw new Error("Not found");
+}
+
+/**
+ * The presets the settings form offers (M9, M92). Local mode: the shared `presets.json`. Hosted mode:
+ * the two built-in puzzle presets; `presets.json` is never read or written, so no file is shared
+ * between sessions (§5 Data).
+ */
+export async function presetsFor(storage: Storage, mode: AppMode): Promise<readonly Preset[]> {
+  return mode === "local" ? storage.readPresets() : DEFAULT_PRESETS;
 }

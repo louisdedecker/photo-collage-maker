@@ -1,9 +1,10 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { createStorage, type Storage } from "@/lib/storage";
-import { canReachProject, localModeOnly } from "./access";
+import { changeSettings } from "@/lib/arrange";
+import { createStorage, DEFAULT_PRESETS, type Storage } from "@/lib/storage";
+import { canReachProject, localModeOnly, presetsFor } from "./access";
 import { createSession } from "./index";
 
 let root: string;
@@ -51,5 +52,26 @@ describe("localModeOnly (M91, M92, §2 Switched off means refused)", () => {
 
   it("refuses in the hosted mode", () => {
     expect(() => localModeOnly("hosted_single_session")).toThrow();
+  });
+});
+
+describe("presetsFor (M92, §5 Data)", () => {
+  it("hosted mode: the two built-in puzzle presets; presets.json is never written", async () => {
+    expect(await presetsFor(storage, "hosted_single_session")).toEqual(DEFAULT_PRESETS);
+    expect(await readdir(root)).not.toContain("presets.json");
+  });
+
+  it("a session's settings form never creates presets.json: start, presets, every settings change", async () => {
+    const { id } = await createSession(storage, clock);
+    await presetsFor(storage, "hosted_single_session");
+    const saved = await storage.readSettings(id);
+    await changeSettings(storage, id, { ...saved, width: 48, height: 64 }, { seed: 1, rearrange: true });
+    await changeSettings(storage, id, { ...saved, layoutSystem: "slicing", order: "free" }, { seed: 1 });
+    expect(await readdir(root)).toEqual([id]);
+  });
+
+  it("local mode: the shared presets from presets.json, created with the defaults when missing (M9)", async () => {
+    expect(await presetsFor(storage, "local")).toEqual(DEFAULT_PRESETS);
+    expect(await readdir(root)).toContain("presets.json");
   });
 });

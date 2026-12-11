@@ -73,6 +73,7 @@
     "create": "Create"
   },
   "Project": {
+    "linkNotice": "Anyone with this link can see your photos. Don't share it.",
     "backToProjects": "Projects",
     "sizeSummary": "{width}×{height} {unit} · {dpi} dpi · {photos, plural, one {# photo used} other {# photos used}}",
     "undoRearrange": "Undo rearrange",

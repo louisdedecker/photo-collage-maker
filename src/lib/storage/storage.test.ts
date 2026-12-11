@@ -372,6 +372,26 @@ describe("sources and exports", () => {
   });
 });
 
+describe("latest export only (hosted mode, M94)", () => {
+  it("deletes every export but the one named, and nothing else in the project", async () => {
+    await storage.createProject(settings("A"));
+    await storage.saveExport("A", "exported_2026-12-10_14-32.jpg", Buffer.from("one"));
+    await storage.saveExport("A", "exported_2026-12-10_14-32.jpg", Buffer.from("two"));
+    await storage.saveExport("A", "exported_2026-12-10_14-35.jpg", Buffer.from("three"));
+    await storage.deleteExportsExcept("A", "exported_2026-12-10_14-35.jpg");
+    expect(await readdir(join(root, "A", "exports"))).toEqual(["exported_2026-12-10_14-35.jpg"]);
+    expect((await readdir(join(root, "A"))).sort()).toEqual(["exports", "settings.json", "sources", "thumbnails"]);
+  });
+
+  it("no exports/ folder: nothing to delete; an unknown project or a name that isn't plain: not-found", async () => {
+    await storage.createProject(settings("A"));
+    await rm(join(root, "A", "exports"), { recursive: true });
+    await storage.deleteExportsExcept("A", "x.jpg");
+    await expect(storage.deleteExportsExcept("Nope", "x.jpg")).rejects.toMatchObject({ kind: "not-found" });
+    await expect(storage.deleteExportsExcept("A", "../x.jpg")).rejects.toMatchObject({ kind: "not-found" });
+  });
+});
+
 describe("last export and download (M50, M51)", () => {
   it("no export yet: null, also without an exports/ folder", async () => {
     await storage.createProject(settings("A"));

@@ -42,8 +42,13 @@ type SettingsFormProps = {
   mode: "new" | "edit";
   defaultValues: Settings;
   choices: SettingsChoices;
-  /** The shared presets from `presets.json` (M9). */
+  /** The shared presets from `presets.json` (M9); the built-in ones in the hosted mode (M92). */
   presets: readonly Preset[];
+  /**
+   * Hosted mode, "edit" only: no Name field (the project keeps its session ID as its name, M93) and a
+   * read-only preset picker: no [+], no bin, no "Save current size as preset…", no "Restore default presets" (M92).
+   */
+  hosted?: boolean;
   onCancel?: () => void;
   /** [Create]: creates the project; a broken name rule is shown under the name (M3). */
   onCreate?: (settings: Settings) => Promise<NameResult>;
@@ -80,7 +85,7 @@ function unchanged(saved: Settings, next: Settings): boolean {
  * M7 to M12, M11b, M58, M59). In "edit" mode every change is saved at once (M13): a dropdown or preset
  * when picked, a text or number field when it loses focus or on Enter.
  */
-export function SettingsForm({ mode, defaultValues, choices, presets: savedPresets, onCancel, onCreate, onSave }: SettingsFormProps) {
+export function SettingsForm({ mode, defaultValues, choices, presets: savedPresets, hosted = false, onCancel, onCreate, onSave }: SettingsFormProps) {
   const t = useTranslations("Settings");
   const format = useFormatter();
   const ruleMessage = useNameRuleMessage();
@@ -157,11 +162,9 @@ export function SettingsForm({ mode, defaultValues, choices, presets: savedPrese
 
   const presets = usePresets(savedPresets, values);
   const presetItems = presets.presets.map((p) => ({ value: p.name, label: p.name }));
-  const pickerItems: { value: string | PresetAction; label: string }[] = [
-    ...presetItems,
-    { value: SAVE_PRESET, label: t("savePresetItem") },
-    { value: RESTORE_PRESETS, label: t("restorePresets") },
-  ];
+  const pickerItems: { value: string | PresetAction; label: string }[] = hosted
+    ? presetItems
+    : [...presetItems, { value: SAVE_PRESET, label: t("savePresetItem") }, { value: RESTORE_PRESETS, label: t("restorePresets") }];
 
   /** A preset or one of the actions at the end of the list (M11b) picked in the picker. */
   function choosePreset(next: string | PresetAction | null) {
@@ -232,23 +235,27 @@ export function SettingsForm({ mode, defaultValues, choices, presets: savedPrese
   return (
     <form onSubmit={handleSubmit} onKeyDown={mode === "edit" ? saveOnEnter : undefined} className="grid gap-3 text-sm">
       <div className="grid grid-cols-[minmax(3.5rem,auto)_minmax(0,1fr)] items-center gap-2">
-        <Label htmlFor={`${id}-name`}>{t("name")}</Label>
-        <Input
-          id={`${id}-name`}
-          name="name"
-          defaultValue={defaultValues.name}
-          autoComplete="off"
-          spellCheck={false}
-          aria-invalid={nameError !== null}
-          aria-describedby={nameError ? nameErrorId : undefined}
-          onChange={() => setNameError(null)}
-          onBlur={(e) => commit({ name: e.target.value })}
-        />
-        {mode === "new" || nameError !== null ? (
-          <p id={nameErrorId} role="alert" className="col-start-2 -mt-1 min-h-5 text-sm text-destructive">
-            {nameError === null ? null : ruleMessage(nameError)}
-          </p>
-        ) : null}
+        {hosted ? null : (
+          <>
+            <Label htmlFor={`${id}-name`}>{t("name")}</Label>
+            <Input
+              id={`${id}-name`}
+              name="name"
+              defaultValue={defaultValues.name}
+              autoComplete="off"
+              spellCheck={false}
+              aria-invalid={nameError !== null}
+              aria-describedby={nameError ? nameErrorId : undefined}
+              onChange={() => setNameError(null)}
+              onBlur={(e) => commit({ name: e.target.value })}
+            />
+            {mode === "new" || nameError !== null ? (
+              <p id={nameErrorId} role="alert" className="col-start-2 -mt-1 min-h-5 text-sm text-destructive">
+                {nameError === null ? null : ruleMessage(nameError)}
+              </p>
+            ) : null}
+          </>
+        )}
 
         <Label id={`${id}-preset`}>{t("preset")}</Label>
         <div className="flex min-w-0 items-center gap-1.5">
@@ -267,43 +274,51 @@ export function SettingsForm({ mode, defaultValues, choices, presets: savedPrese
                   {p.label}
                 </SelectItem>
               ))}
-              {presetItems.length ? <SelectSeparator /> : null}
-              <SelectItem value={SAVE_PRESET} disabled={!values || problem !== null}>
-                {t("savePresetItem")}
-              </SelectItem>
-              <SelectItem value={RESTORE_PRESETS} disabled={restoring}>
-                {t("restorePresets")}
-              </SelectItem>
+              {hosted ? null : (
+                <>
+                  {presetItems.length ? <SelectSeparator /> : null}
+                  <SelectItem value={SAVE_PRESET} disabled={!values || problem !== null}>
+                    {t("savePresetItem")}
+                  </SelectItem>
+                  <SelectItem value={RESTORE_PRESETS} disabled={restoring}>
+                    {t("restorePresets")}
+                  </SelectItem>
+                </>
+              )}
             </SelectContent>
           </Select>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            disabled={!values || problem !== null}
-            aria-expanded={savingPreset}
-            aria-label={t("addPreset")}
-            title={t("addPreset")}
-            onClick={() => setSavingPreset((open) => !open)}
-          >
-            <PlusIcon aria-hidden />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            disabled={!presets.current || deleting}
-            aria-label={presets.current ? t("deletePreset", { name: presets.current.name }) : t("deletePresetNone")}
-            title={presets.current ? t("deletePreset", { name: presets.current.name }) : t("deletePresetNone")}
-            onClick={() => {
-              const name = presets.current?.name;
-              if (name) startDeleting(() => presets.remove(name));
-            }}
-          >
-            <Trash2Icon aria-hidden />
-          </Button>
+          {hosted ? null : (
+            <>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                disabled={!values || problem !== null}
+                aria-expanded={savingPreset}
+                aria-label={t("addPreset")}
+                title={t("addPreset")}
+                onClick={() => setSavingPreset((open) => !open)}
+              >
+                <PlusIcon aria-hidden />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                disabled={!presets.current || deleting}
+                aria-label={presets.current ? t("deletePreset", { name: presets.current.name }) : t("deletePresetNone")}
+                title={presets.current ? t("deletePreset", { name: presets.current.name }) : t("deletePresetNone")}
+                onClick={() => {
+                  const name = presets.current?.name;
+                  if (name) startDeleting(() => presets.remove(name));
+                }}
+              >
+                <Trash2Icon aria-hidden />
+              </Button>
+            </>
+          )}
         </div>
-        {savingPreset ? (
+        {savingPreset && !hosted ? (
           <SavePreset
             className="col-start-2 -mt-1"
             values={problem ? null : values}

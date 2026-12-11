@@ -39,6 +39,11 @@ export type ExportResult = { ok: true; file: string } | { ok: false; reason: Exp
 
 type Limits = { maxExportMp?: number; maxPhotoMp?: number; minFreeDiskMb?: number; maxProjectMb?: number };
 
+type ExportOptions = Limits & {
+  /** Hosted mode (M94): once the new export is saved, the project's earlier exports are deleted. */
+  latestOnly?: boolean;
+};
+
 const BYTES_PER_MB = 1_000_000;
 
 /** Counted per canvas pixel when checking the disk (M75): a quality-95 JPG of photos takes less. */
@@ -90,7 +95,7 @@ export async function exportProblem(storage: Storage, project: string, limits: L
  * Exports the project's collage: every placed photo's source rectangle, cut from its original
  * (EXIF orientation applied), resized to its frame's pixels, on a canvas at the settings' pixel
  * size; JPG quality 95, sRGB, with the DPI. Saved as `exports/exported_<date>_<time>.jpg` for
- * `now`; earlier exports are kept. Returns the file name, `no-layout` (M52), or `too-big` when the
+ * `now`; earlier exports are kept, or deleted once it's saved with `latestOnly` (hosted mode, M94). Returns the file name, `no-layout` (M52), or `too-big` when the
  * size or DPI breaks the limits (`maxExportMp`, none when missing; M68, M69), `project-full` when the
  * project's photos and exports already take `maxProjectMb` (none when missing; M76), or `disk-full` when the
  * file would leave less free disk space than `minFreeDiskMb` (none when missing; M75): nothing is
@@ -103,7 +108,7 @@ export async function exportProject(
   storage: Storage,
   project: string,
   now: Date = new Date(),
-  options: Limits = {},
+  options: ExportOptions = {},
 ): Promise<ExportResult> {
   const [settings, layout, photos] = await Promise.all([
     storage.readSettings(project),
@@ -127,5 +132,7 @@ export async function exportProject(
   }
   const maxPixels = options.maxPhotoMp === undefined ? undefined : photoPixelLimit(options.maxPhotoMp);
   const jpg = await renderCollage({ ...canvas, dpi: settings.dpi }, pieces, { maxPixels });
-  return { ok: true, file: await storage.saveExport(project, exportFileName(now), jpg) };
+  const file = await storage.saveExport(project, exportFileName(now), jpg);
+  if (options.latestOnly) await storage.deleteExportsExcept(project, file);
+  return { ok: true, file };
 }
