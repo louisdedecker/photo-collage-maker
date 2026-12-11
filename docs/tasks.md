@@ -515,6 +515,7 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - ✅ Unit tests: two exports started together run one after the other; a failed export frees the slot
 - **STOP**:
   - ✅ (Playwright, not kept) open two projects in two tabs with big collages, click [Export] in both: the second shows "Waiting for another export…", then exports; both files are in their `exports/`
+- ⏱️ Agent time: 4 min
 
 ### Task 39: Name length
 - Spec: M73, M3, M4, M10
