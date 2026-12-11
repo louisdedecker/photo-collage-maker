@@ -524,6 +524,7 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - ✅ Unit tests: 100 characters accepted, 101 refused, spaces around the name not counted
 - **STOP**:
   - ✅ (E2E: e2e/home.spec.ts) new collage with a 101-character name: the message shows, nothing is created; same in the Rename dialog and the preset name row
+- ⏱️ Agent time: 2 min
 
 ### Task 40: Safe file names in routes
 - Spec: M74, §2 Protected server
