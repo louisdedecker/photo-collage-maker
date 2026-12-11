@@ -16,6 +16,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { deleteSessionNow } from "@/app/actions/sessions";
+import { trackOnRedirect } from "@/lib/analytics/redirect";
 import { timeLeft } from "@/lib/sessions/countdown";
 import { cn } from "@/lib/utils";
 import { actionFailed } from "./failures";
@@ -98,6 +99,7 @@ function DeleteNowButton() {
       try {
         await deleteSessionNow(session);
       } catch (error) {
+        trackOnRedirect(error, "delete-now"); // analytics (M100): the redirect means it was deleted
         unstable_rethrow(error); // the redirect to the start page
         toast.error(t("deleteFailed"));
       }

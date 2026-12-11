@@ -34,6 +34,10 @@ export type AppConfig = {
   maxSessions: number;
   /** Hosted mode: the contact address shown in the footer and on the legal page; empty: not shown (M98). */
   contactEmail: string;
+  /** Hosted mode: address of the Umami tracker script; empty: no analytics (M99). */
+  umamiScriptUrl: string;
+  /** Hosted mode: the site's ID in Umami; empty: no analytics (M99). */
+  umamiWebsiteId: string;
 };
 
 const DEFAULTS: AppConfig = {
@@ -50,6 +54,8 @@ const DEFAULTS: AppConfig = {
   sessionHours: 4,
   maxSessions: 20,
   contactEmail: "",
+  umamiScriptUrl: "",
+  umamiWebsiteId: "",
 };
 
 function positiveInteger(value: string | undefined): number | undefined {
@@ -85,6 +91,8 @@ export function readConfig(env: Record<string, string | undefined>): AppConfig {
     sessionHours: positiveInteger(env.SESSION_HOURS) ?? DEFAULTS.sessionHours,
     maxSessions: positiveInteger(env.MAX_SESSIONS) ?? DEFAULTS.maxSessions,
     contactEmail: env.CONTACT_EMAIL?.trim() ?? DEFAULTS.contactEmail,
+    umamiScriptUrl: env.UMAMI_SCRIPT_URL?.trim() ?? DEFAULTS.umamiScriptUrl,
+    umamiWebsiteId: env.UMAMI_WEBSITE_ID?.trim() ?? DEFAULTS.umamiWebsiteId,
   };
 }
 

@@ -5,6 +5,9 @@ import { NextIntlClientProvider } from "next-intl";
 import { getLocale } from "next-intl/server";
 import { Toaster } from "@/components/ui/sonner";
 import { HtmlLang } from "@/components/html-lang";
+import { AnalyticsScript } from "@/components/analytics-script";
+import { umamiScript } from "@/lib/analytics";
+import { config } from "@/lib/config";
 import { DEFAULT_LOCALE } from "@/i18n/locale";
 import en from "../../messages/en.json";
 import "./globals.css";
@@ -44,7 +47,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
 
 /**
  * The interface language comes from the request (cookie, else Accept-Language; M66), so every
- * translated screen renders behind the Suspense boundary above.
+ * translated screen renders behind the Suspense boundary above. The Umami tracker (M99) is added
+ * here too, so its settings are read per request, never baked in at build.
  */
 async function LocaleRoot({ children }: { children: React.ReactNode }) {
   const locale = await getLocale();
@@ -52,6 +56,7 @@ async function LocaleRoot({ children }: { children: React.ReactNode }) {
     <NextIntlClientProvider>
       <script dangerouslySetInnerHTML={{ __html: `document.documentElement.lang=${JSON.stringify(locale)}` }} />
       <HtmlLang locale={locale} />
+      <AnalyticsScript script={umamiScript(config)} />
       {children}
     </NextIntlClientProvider>
   );

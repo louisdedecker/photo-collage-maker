@@ -3,7 +3,7 @@ import { readConfig } from "./config";
 
 describe("readConfig", () => {
   it("uses the defaults when nothing is set", () => {
-    expect(readConfig({})).toEqual({ projectsDir: "./projects", maxPhotos: 100, maxPhotoMb: 10, maxPhotoMp: 100, maxExportMp: 43, minFreeDiskMb: 1000, maxProjectMb: 1500, allowPrototype: false, appMode: "local", sessionHours: 4, maxSessions: 20, contactEmail: "" });
+    expect(readConfig({})).toEqual({ projectsDir: "./projects", maxPhotos: 100, maxPhotoMb: 10, maxPhotoMp: 100, maxExportMp: 43, minFreeDiskMb: 1000, maxProjectMb: 1500, allowPrototype: false, appMode: "local", sessionHours: 4, maxSessions: 20, contactEmail: "", umamiScriptUrl: "", umamiWebsiteId: "" });
   });
 
   it("reads PROJECTS_DIR and MAX_PHOTOS from the environment", () => {
@@ -20,6 +20,8 @@ describe("readConfig", () => {
       sessionHours: 4,
       maxSessions: 20,
       contactEmail: "",
+      umamiScriptUrl: "",
+      umamiWebsiteId: "",
     });
   });
 
@@ -100,5 +102,13 @@ describe("readConfig", () => {
     expect(readConfig({ CONTACT_EMAIL: " photo-collage@supertoaster.be " }).contactEmail).toBe("photo-collage@supertoaster.be");
     expect(readConfig({ CONTACT_EMAIL: "" }).contactEmail).toBe("");
     expect(readConfig({}).contactEmail).toBe("");
+  });
+
+  it("reads UMAMI_SCRIPT_URL and UMAMI_WEBSITE_ID, trimmed, empty when missing (M99)", () => {
+    const config = readConfig({ UMAMI_SCRIPT_URL: " https://u.example/script.js ", UMAMI_WEBSITE_ID: " abc " });
+    expect(config.umamiScriptUrl).toBe("https://u.example/script.js");
+    expect(config.umamiWebsiteId).toBe("abc");
+    expect(readConfig({}).umamiScriptUrl).toBe("");
+    expect(readConfig({}).umamiWebsiteId).toBe("");
   });
 });

@@ -670,9 +670,9 @@ The hosted mode is `APP_MODE=hosted_single_session` (spec M80–M101, briefing `
 
 ### Task 53: Analytics with Umami
 - Spec: M99, M100, §2 The address is the key
-- 🔲 `UMAMI_SCRIPT_URL` and `UMAMI_WEBSITE_ID` in `src/lib/config.ts`, empty in `.env.example`; the script tag is added only in hosted mode when both are set, read per request (inside the root layout's Suspense part), not baked in at build
-- 🔲 Page views of session pages sent as `/s/[session]` (Umami's before-send hook, checked against the Umami version in use, or manual page views); events: session created, photos imported (count only), Rearrange, export done, Delete now; nothing else
-- 🔲 Unit tests: the address rewrite on `/s/<uuid>` and `/s/<uuid>?x`; no tag in local mode or with an empty value
+- ✅ `UMAMI_SCRIPT_URL` and `UMAMI_WEBSITE_ID` in `src/lib/config.ts`, empty in `.env.example`; the script tag is added only in hosted mode when both are set, read per request (inside the root layout's Suspense part), not baked in at build
+- ✅ Page views of session pages sent as `/s/[session]` (Umami's before-send hook, checked against the Umami version in use, or manual page views); events: session created, photos imported (count only), Rearrange, export done, Delete now; nothing else
+- ✅ Unit tests: the address rewrite on `/s/<uuid>` and `/s/<uuid>?x`; no tag in local mode or with an empty value
 - **STOP**:
   - 🔲 (on the VPS, with Umami running) use the site for a session: Umami's dashboard shows `/` and `/s/[session]`, the five events, and no session ID anywhere
 

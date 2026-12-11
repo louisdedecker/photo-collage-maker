@@ -10,6 +10,7 @@
  * in memory, so closing or reloading the project drops it.
  */
 import { createStore } from "zustand/vanilla";
+import { track } from "@/lib/analytics";
 import type { ImportResult } from "@/lib/import";
 import type { PickedFile } from "@/lib/import/drop";
 import { storedName } from "@/lib/import/plan";
@@ -75,6 +76,9 @@ export type SettingsQuestion = { kind: "ratio" } | { kind: "system"; system: Lay
 /** The photo in crop mode and its box in its frame as shown; `active` false: crop mode ended, a save still running. */
 export type Cropping = { photo: string; image: TileImage; active: boolean };
 
+/** Sends an analytics event (M100); does nothing without the Umami script. */
+export type Track = typeof track;
+
 export type ProjectStoreDeps = {
   upload: Upload;
   rearrange: Rearrange;
@@ -86,6 +90,7 @@ export type ProjectStoreDeps = {
   crop: CropPhoto;
   settings: SaveSettings;
   exportCollage: ExportCollage;
+  track: Track;
 };
 
 /** `total` is null until the server has planned the drop. */
@@ -267,6 +272,7 @@ const DEFAULT_DEPS: ProjectStoreDeps = {
   crop: cropPhoto,
   settings: saveSettings,
   exportCollage: (project, on) => requestExport(project, on),
+  track,
 };
 
 /**
@@ -321,6 +327,7 @@ export function createProjectStore(
         });
         const stored = result.ok && result.imported.length > 0;
         set({ importing: null, save: stored ? "saved" : before, ...(stored ? NO_UNDO : {}) });
+        if (stored) deps.track("photos-imported", { count: result.imported.length });
         return result;
       } catch (error) {
         const tooBig = error instanceof DropTooBig;
@@ -532,6 +539,7 @@ export function createProjectStore(
             canUndoRearrange: undoLayout !== null,
             undoFailed: false,
           });
+          deps.track("rearrange");
           return true;
         } catch {
           set({ rearranging: false, rearrangeFailed: true, save: before });
@@ -677,6 +685,7 @@ export function createProjectStore(
             onStarted: () => set({ exportWaiting: false }),
           });
           set({ exporting: false, exportWaiting: false, exported: file });
+          deps.track("export-done");
           return file;
         } catch (error) {
           const diskFull = error instanceof ExportDiskFull;

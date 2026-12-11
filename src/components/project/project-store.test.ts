@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ExportDiskFull, ExportProjectFull } from "@/lib/export/request";
 import type { ImportResult } from "@/lib/import";
 import type { PickedFile } from "@/lib/import/drop";
@@ -968,5 +968,51 @@ describe("project store: Layout setting (M58, M45)", () => {
     expect(await store.getState().undoRearrange()).toBe(true);
     expect(undone).toEqual([["P", old, "pinwheel"]]);
     expect(store.getState()).toMatchObject({ canUndoRearrange: false, undoSystem: null });
+  });
+});
+
+describe("project store: analytics events (M100)", () => {
+  const ok = (imported: string[]): ImportResult => ({ ok: true, imported, duplicates: [], skipped: 0 });
+
+  it("sends photos imported with the count only, when photos were stored", async () => {
+    const track = vi.fn();
+    const answers = [ok(["a.jpg", "b.jpg"]), ok([])];
+    const store = createProjectStore("P", { upload: async () => answers.shift()!, track });
+    await store.getState().importFiles(files);
+    await store.getState().importFiles(files);
+    expect(track.mock.calls).toEqual([["photos-imported", { count: 2 }]]);
+  });
+
+  it("sends nothing when the import fails", async () => {
+    const track = vi.fn();
+    const store = createProjectStore("P", { upload: async () => Promise.reject(new Error("x")), track });
+    await store.getState().importFiles(files);
+    expect(track).not.toHaveBeenCalled();
+  });
+
+  it("sends rearrange once a Rearrange is saved, not when it fails", async () => {
+    const track = vi.fn();
+    const answers: (Awaited<ReturnType<Rearrange>> | Error)[] = [{ previous: null }, null, new Error("x")];
+    const store = createProjectStore("P", {
+      rearrange: async () => {
+        const next = answers.shift()!;
+        if (next instanceof Error) throw next;
+        return next;
+      },
+      track,
+    });
+    await store.getState().rearrange();
+    await store.getState().rearrange();
+    await store.getState().rearrange();
+    expect(track.mock.calls).toEqual([["rearrange"]]);
+  });
+
+  it("sends export done once the export is written, not when it fails", async () => {
+    const track = vi.fn();
+    const answers = [async () => "exported_2026-12-11_12-00.jpg", async () => Promise.reject(new Error("x"))];
+    const store = createProjectStore("P", { exportCollage: () => answers.shift()!(), track });
+    await store.getState().exportCollage();
+    await store.getState().exportCollage();
+    expect(track.mock.calls).toEqual([["export-done"]]);
   });
 });
