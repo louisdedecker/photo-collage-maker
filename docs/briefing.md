@@ -50,7 +50,7 @@ See [tech_stack.md](tech_stack.md).
     - image total size: the exported collage has a max size in megapixels (in .env file)
     - dpi: a min and max DPI
     - other: max pixels per photo, a cap on the upload request, one export at a time, a max name length
-    - also: safe file names in the addresses, a disk-space guard, a max MB per project, one import at a time, an optional password with a limit on login attempts
+    - also: safe file names in the addresses, a disk-space guard, a max MB per project, one import at a time
 
 # UX
 ## home screen

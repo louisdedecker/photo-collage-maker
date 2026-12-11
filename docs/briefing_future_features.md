@@ -9,6 +9,7 @@
 - export format chosen by the user (e.g. JPG, PNG, TIFF) and quality.
 - authentication
   - simple version
+  - e.g. an optional password (`APP_PASSWORD` in `.env`): a sign-in page, signed in for 30 days, 5 wrong tries in 15 minutes block that address for 15 minutes (taken out of the limits round, 2026-12-11)
 - full undo / redo for swaps and crop adjustments (the first version only has a one-step "Undo rearrange").
 - layout style sliders: let the user tune the layout's score weights (today fixed in the app, the prototype has one slider per weight) without seeing the weights themselves.
     - a few sliders, each moving several weights at once, e.g.:
