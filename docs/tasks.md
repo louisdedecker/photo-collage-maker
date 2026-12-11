@@ -466,9 +466,9 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
   - ✅ (E2E: e2e/language.spec.ts) clear the cookie, set the browser's language to French: the app opens in French; to German: in English
 - ⏱️ Agent time: 9 min (+ 1 min fix)
 - ⚠️ **Questions**:
-  - 🔲 The default presets ("Puzzle landscape", …) are data in `presets.json`, so their names stay in English in French and Dutch: translate the defaults (only for new installs / "Restore default presets"), or leave them? → leave them
-  - 🔲 The layout systems are translated ("Moulinet" / "Découpe", "Windmolen" / "Snijden"): keep that, or keep "Pinwheel" / "Slicing" as names in every language? → "Pinwheel" / "Slicing" in every language
-  - 🔲 A browser set to "English, then French" opens in English: the first of English, French or Dutch in its list wins (a German-first browser with French second opens in French). Ok? → ok
+  - ✅ The default presets ("Puzzle landscape", …) are data in `presets.json`, so their names stay in English in French and Dutch: translate the defaults (only for new installs / "Restore default presets"), or leave them? → leave them
+  - ✅ The layout systems are translated ("Moulinet" / "Découpe", "Windmolen" / "Snijden"): keep that, or keep "Pinwheel" / "Slicing" as names in every language? → "Pinwheel" / "Slicing" in every language
+  - ✅ A browser set to "English, then French" opens in English: the first of English, French or Dutch in its list wins (a German-first browser with French second opens in French). Ok? → ok
 
 ## Feature: Limits and protection
 
