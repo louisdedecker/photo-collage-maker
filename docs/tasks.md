@@ -494,6 +494,7 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 - ✅ Unit tests: a small PNG declaring a huge size is skipped without being decoded; a photo at the limit is imported
 - **STOP**:
   - ✅ (Playwright, not kept, through the file picker) (`MAX_PHOTO_MP=1` in `.env`, restart) drop a 12 MP photo and a small one: the small one is imported, "1 file skipped (over 1 megapixels)." shows
+- ⏱️ Agent time: 4 min
 - ⚠️ **Questions**:
   - 🔲 Export opens each original with the same pixel limit (second guard). A photo imported before the limit, or before `MAX_PHOTO_MP` was lowered, that is over it makes the export fail ("Export failed"), with no message naming the photo. Ok as a rare case, or should export skip the limit for photos already in the project?
 
