@@ -4,6 +4,10 @@ Drop a folder of photos and get one collage that fills the canvas edge to edge, 
 The app picks the layout: frames of mixed sizes, each close to its photo's own proportions, with very little cropping and no visible grid.
 You choose the photos, swap them, click Rearrange, and export one full-size JPG made from the originals.
 
+**Try it live: [photo-collage-maker.supertoaster.be](https://photo-collage-maker.supertoaster.be)** (your collage and photos are deleted a few hours after you start).
+
+![Photo Collage Maker: settings and photos on the left, the collage on the right](docs/design/screenshot.jpg)
+
 ## How it was made
 
 The app was built with [Claude Code](https://claude.com/claude-code), following a spec-driven method inspired by [GitHub Spec Kit](https://github.com/github/spec-kit). Each step writes a document that feeds the next one:
