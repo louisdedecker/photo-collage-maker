@@ -13,14 +13,17 @@ const ProjectStoreContext = createContext<ProjectStore | null>(null);
 export function ProjectStoreProvider({
   project,
   maxPhotoMb,
+  settingsOpen,
   children,
 }: {
   project: string;
   /** Photos bigger than this, in MB, are left out in the browser before uploading (M71). */
   maxPhotoMb: number;
+  /** The Settings section starts open (hosted mode). */
+  settingsOpen?: boolean;
   children: ReactNode;
 }) {
-  const [store] = useState(() => createProjectStore(project, {}, { maxPhotoMb }));
+  const [store] = useState(() => createProjectStore(project, {}, { maxPhotoMb, settingsOpen }));
   useEffect(() => clearHandoff(project), [project]);
   return <ProjectStoreContext value={store}>{children}</ProjectStoreContext>;
 }

@@ -724,6 +724,11 @@ describe("project store: settings (M13, M14, M14b, M45, M46)", () => {
     expect(store.getState()).toMatchObject({ rearranging: false, save: "saved", canUndoRearrange: false });
   });
 
+  it("Settings starts closed, or open when asked (hosted mode)", () => {
+    expect(createProjectStore("P").getState().settingsOpen).toBe(false);
+    expect(createProjectStore("P", {}, { settingsOpen: true }).getState().settingsOpen).toBe(true);
+  });
+
   it("a rename: the store works on the new name, and hands Saved and the open Settings to the new page", async () => {
     const calls: string[] = [];
     const store = createProjectStore("P", {

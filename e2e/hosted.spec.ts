@@ -125,7 +125,7 @@ test("an expired session's import and thumbnail addresses answer 404 (M95)", asy
   expect(await listSessionFolders()).toEqual([id]);
 });
 
-test("the session's project screen: link notice, no name, no \"← Projects\", no Name field, the two puzzle presets read-only (M85, M92, M93)", async ({
+test("the session's project screen: Settings open, link notice, no name, no \"← Projects\", no Name field, the two puzzle presets read-only (M85, M92, M93)", async ({
   page,
 }) => {
   await page.goto("/");
@@ -139,7 +139,8 @@ test("the session's project screen: link notice, no name, no \"← Projects\", n
   await expect(page.getByRole("heading", { name: id })).toHaveCount(0);
   await expect(page.getByText(id)).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Settings" }).click();
+  // Settings is open when the screen opens, so the visitor sees the size can be changed.
+  await expect(page.getByRole("button", { name: "Settings" })).toHaveAttribute("aria-expanded", "true");
   await expect(page.getByLabel("DPI")).toBeVisible();
   await expect(page.getByLabel("Name")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Save current size as preset" })).toHaveCount(0);
@@ -166,7 +167,6 @@ test("export twice: the session's exports/ holds one file, the latest (M94)", as
     .toBuffer();
   await page.waitForLoadState("networkidle");
   // A small export, so the test stays quick: 72 dpi.
-  await page.getByRole("button", { name: "Settings" }).click();
   await page.getByLabel("DPI").fill("72");
   await page.getByLabel("DPI").press("Enter");
   await expect(page.getByText(/64×48 cm · 72 dpi/).filter({ visible: true })).toBeVisible();
@@ -251,7 +251,6 @@ test("a session that expires with the page open: the next action shows the gone 
   await page.waitForLoadState("networkidle");
 
   await setSessionCreatedAt(id, new Date(Date.now() - 5 * 60 * 60 * 1000));
-  await page.getByRole("button", { name: "Settings" }).click();
   await page.getByLabel("DPI").fill("200");
   await page.getByLabel("DPI").press("Enter");
   await expect(page.getByText(GONE)).toBeVisible();

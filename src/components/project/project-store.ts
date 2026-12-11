@@ -297,8 +297,11 @@ const NO_UNDO = { undoLayout: null, undoSystem: null, canUndoRearrange: false } 
 
 const NO_SELECTION_STATE = { selected: NO_SELECTION.selected, selectionAnchor: NO_SELECTION.anchor };
 
-/** Limits the browser applies before uploading (M71). */
-export type ProjectStoreLimits = { maxPhotoMb?: number };
+/**
+ * `maxPhotoMb`: limit the browser applies before uploading (M71). `settingsOpen`: the Settings
+ * section starts open (hosted mode, so the visitor sees the size can be changed).
+ */
+export type ProjectStoreLimits = { maxPhotoMb?: number; settingsOpen?: boolean };
 
 export function createProjectStore(
   project: string,
@@ -407,7 +410,7 @@ export function createProjectStore(
       animateFrames: false,
       cropping: null,
       cropFailed: false,
-      settingsOpen: false,
+      settingsOpen: limits.settingsOpen ?? false,
       settingsQuestion: null,
       settingsFailed: false,
       exporting: false,

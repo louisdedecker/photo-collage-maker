@@ -40,7 +40,7 @@ export async function ProjectScreen({ name, session }: { name: string; session?:
   const lowRes = layout ? lowResolution(layout.frames, photos, project.settings) : {};
 
   return (
-    <ProjectStoreProvider key={name} project={name} maxPhotoMb={config.maxPhotoMb}>
+    <ProjectStoreProvider key={name} project={name} maxPhotoMb={config.maxPhotoMb} settingsOpen={hosted}>
       <TopBar
         name={name}
         session={hosted ? session : undefined}

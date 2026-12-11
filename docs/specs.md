@@ -387,7 +387,7 @@ The project screen above, with these differences:
 ├──────────────────────────────────────────────────────────────────────────────────────────────┤
 │ Anyone with this link can see your photos. Don't share it.                                   │
 ├────────────────────┬─────────────────────────────────────────────────────────────────────────┤
-│ ▸ Settings         │                                                                         │
+│ ▾ Settings         │                                                                         │
 │ Photos  42 / 100   │            (left pane and work area as in local mode)                   │
 │ ...                │                                                                         │
 ├────────────────────┴─────────────────────────────────────────────────────────────────────────┤
@@ -399,7 +399,7 @@ The project screen above, with these differences:
 
 - **Top bar**: no "← Projects" and no name (M93); the time left (M88) and [Delete now] (M89) come after the size summary, with some space before them; the rest as in local mode.
 - **Link notice** under the top bar (M85).
-- **Settings section**: no Name field (M93); the preset picker holds the two puzzle presets, read-only (M92).
+- **Settings section**: open when the screen opens, so the visitor sees the size can be changed; no Name field (M93); the preset picker holds the two puzzle presets, read-only (M92).
 - **Status bar**: as in local mode, plus the legal page link (M97) and the contact address (M98).
 
 #### Actions
