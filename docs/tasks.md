@@ -582,7 +582,7 @@ The hosted mode is `APP_MODE=hosted_single_session` (spec M80–M101, briefing `
   - ✅ (Playwright, not kept) (`APP_MODE=nonsense`, restart) the home screen with the project list shows: an unknown value is the local mode
 - ⏱️ Agent time: 5 min
 - ⚠️ **Questions**:
-  - 🔲 M82 asks for a 128-bit ID; the task says `crypto.randomUUID()`, which was built: a v4 UUID has 122 random bits (6 are fixed version bits), still unguessable. Ok, or should the spec say 122 bits (or the ID be 128 random bits in another form)?
+  - ✅ M82 asks for a 128-bit ID; the task says `crypto.randomUUID()`, which was built: a v4 UUID has 122 random bits (6 are fixed version bits), still unguessable. Ok, or should the spec say 122 bits (or the ID be 128 random bits in another form)? → ok, keep UUID v4 (spec M82 updated)
 
 ### Task 46: Start page and starting a session
 - Spec: M81, M82, M83, §4 Start page (hosted mode)
