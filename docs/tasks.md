@@ -528,12 +528,12 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 
 ### Task 40: Safe file names in routes
 - Spec: M74, §2 Protected server
-- 🔲 Audit every route and server action that takes a photo, export or project name from the request (`src/app/api/`, `src/app/actions/`): list what each checks today
-- 🔲 One check in the storage layer (test first): a file name is plain (no `/`, `\`, `..`, leading `.`, no NUL) and every resolved path stays inside `PROJECTS_DIR`, else `StorageError` `not-found`
-- 🔲 Thumbnail route: only photos in the project's photo list; export download route: only files in `exports/`; both answer 404 otherwise
-- 🔲 Unit tests: `../settings.json`, `..%2Fsettings.json`, `.hidden`, an absolute path, a name not in the list → not found; a real photo and a real export still served
+- ✅ Audit every route and server action that takes a photo, export or project name from the request (`src/app/api/`, `src/app/actions/`): list what each checks today
+- ✅ One check in the storage layer (test first): a file name is plain (no `/`, `\`, `..`, leading `.`, no NUL) and every resolved path stays inside `PROJECTS_DIR`, else `StorageError` `not-found`
+- ✅ Thumbnail route: only photos in the project's photo list; export download route: only files in `exports/`; both answer 404 otherwise
+- ✅ Unit tests: `../settings.json`, `..%2Fsettings.json`, `.hidden`, an absolute path, a name not in the list → not found; a real photo and a real export still served
 - **STOP**:
-  - 🔲 (E2E) open `/api/projects/<name>/thumbnails/..%2Fsettings.json` and `/api/projects/<name>/exports/..%2F..%2Fpresets.json`: both answer 404
+  - ✅ (E2E: e2e/routes.spec.ts) open `/api/projects/<name>/thumbnails/..%2Fsettings.json` and `/api/projects/<name>/exports/..%2F..%2Fpresets.json`: both answer 404
 
 ### Task 41: Disk-space guard
 - Spec: M75, §6 Disk and project checks

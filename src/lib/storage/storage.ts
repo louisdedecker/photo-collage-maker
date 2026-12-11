@@ -4,15 +4,18 @@
  */
 import { randomUUID } from "node:crypto";
 import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { isAbsolute, join, relative, resolve } from "node:path";
 import type { z } from "zod";
 import type { Layout, Photo } from "@/lib/layout";
-import { checkProjectName, FORBIDDEN_NAME_CHARS, PRESETS_FILE, type NameRule } from "./names";
+import { checkProjectName, FORBIDDEN_NAME_CHARS, isPlainFileName, PRESETS_FILE, type NameRule } from "./names";
 import { addPreset as withPreset, DEFAULT_PRESETS, removePreset, restoreDefaultPresets as withDefaults, type PresetResult } from "./presets";
 import { layoutFileSchema, presetsSchema, settingsSchema, type LayoutFile, type Preset, type Settings } from "./schemas";
 
-/** `not-found`: no such project. `invalid`: a file or value that doesn't match its shape. `bad-name`: a name that would leave the projects folder. */
-export type StorageErrorKind = "not-found" | "invalid" | "bad-name";
+/**
+ * `not-found`: no such project or file, or a name that isn't plain or would leave the projects
+ * folder (M74: answered like a missing file). `invalid`: a file or value that doesn't match its shape.
+ */
+export type StorageErrorKind = "not-found" | "invalid";
 
 export class StorageError extends Error {
   constructor(
@@ -41,11 +44,21 @@ export type PhotoFiles = { name: string; source: Uint8Array; thumbnail: Uint8Arr
 export type Storage = ReturnType<typeof createStorage>;
 
 export function createStorage(root: string) {
-  function projectDir(name: string): string {
-    if (name === "" || name.startsWith(".") || FORBIDDEN_NAME_CHARS.some((c) => name.includes(c))) {
-      throw new StorageError("bad-name", `Not a project name: ${JSON.stringify(name)}`);
+  /** `parts` joined under the projects folder; `not-found` when the result would land outside it (M74). */
+  function inside(...parts: string[]): string {
+    const path = resolve(/*turbopackIgnore: true*/ root, ...parts);
+    const rel = relative(resolve(root), path);
+    if (rel === "" || rel.startsWith("..") || isAbsolute(rel)) {
+      throw new StorageError("not-found", `Outside the projects folder: ${JSON.stringify(parts.join("/"))}`);
     }
-    return join(root, name);
+    return path;
+  }
+
+  function projectDir(name: string): string {
+    if (name === "" || name.startsWith(".") || name.includes("\0") || FORBIDDEN_NAME_CHARS.some((c) => name.includes(c))) {
+      throw new StorageError("not-found", `Not a project name: ${JSON.stringify(name)}`);
+    }
+    return inside(name);
   }
 
   async function isDir(path: string): Promise<boolean> {
@@ -178,10 +191,9 @@ export function createStorage(root: string) {
     return Object.entries(photos).map(([id, size]) => ({ id, width: size.width, height: size.height }));
   }
 
-  function photoName(name: string): string {
-    if (name === "" || name.startsWith(".") || name.includes("/") || name.includes("\\")) {
-      throw new StorageError("bad-name", `Not a photo name: ${JSON.stringify(name)}`);
-    }
+  /** A photo or export file name, checked plain (M74); `not-found` otherwise. */
+  function fileName(name: string): string {
+    if (!isPlainFileName(name)) throw new StorageError("not-found", `Not a plain file name: ${JSON.stringify(name)}`);
     return name;
   }
 
@@ -190,7 +202,7 @@ export function createStorage(root: string) {
    * the photo's name, and its size in `layout.json`. A photo with the same name is replaced.
    */
   async function savePhoto(name: string, photo: PhotoFiles): Promise<void> {
-    const file = photoName(photo.name);
+    const file = fileName(photo.name);
     const dir = await existingProject(name);
     for (const [folder, bytes] of [
       ["sources", photo.source],
@@ -210,7 +222,7 @@ export function createStorage(root: string) {
    * has no such photo. Files already gone are fine.
    */
   async function deletePhoto(name: string, photo: string, layout: Layout | null): Promise<void> {
-    const file = photoName(photo);
+    const file = fileName(photo);
     const dir = await existingProject(name);
     const { photos } = await readLayoutFile(dir);
     if (!Object.hasOwn(photos, file)) {
@@ -226,20 +238,34 @@ export function createStorage(root: string) {
     }
   }
 
-  async function readPhotoFile(name: string, folder: (typeof PROJECT_FOLDERS)[number], photo: string): Promise<Uint8Array> {
-    const file = photoName(photo);
-    const dir = await existingProject(name);
+  /**
+   * A file of `folder` (M74): its name must be plain and its path inside the projects folder;
+   * `not-found` otherwise, or when it isn't a file there.
+   */
+  async function readFolderFile(name: string, folder: (typeof PROJECT_FOLDERS)[number], file: string): Promise<Uint8Array> {
+    const plain = fileName(file);
+    const path = inside(name, folder, plain);
+    const missing = () => new StorageError("not-found", `No ${folder} file ${JSON.stringify(file)} in ${JSON.stringify(name)}`);
     try {
-      return await readFile(join(/*turbopackIgnore: true*/ dir, folder, file));
+      if (!(await stat(path)).isFile()) throw missing();
+      return await readFile(path);
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === "ENOENT") {
-        throw new StorageError("not-found", `No ${folder} file ${JSON.stringify(photo)} in ${JSON.stringify(name)}`);
-      }
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") throw missing();
       throw error;
     }
   }
 
-  /** A photo's thumbnail (M26); `not-found` when the project or the thumbnail doesn't exist. */
+  /** A photo's file in `folder`, only for a photo in the project's photo list (M74). */
+  async function readPhotoFile(name: string, folder: "sources" | "thumbnails", photo: string): Promise<Uint8Array> {
+    const file = fileName(photo);
+    const { photos } = await readLayoutFile(await existingProject(name));
+    if (!Object.hasOwn(photos, file)) {
+      throw new StorageError("not-found", `No photo ${JSON.stringify(photo)} in ${JSON.stringify(name)}`);
+    }
+    return readFolderFile(name, folder, file);
+  }
+
+  /** A photo's thumbnail (M26); `not-found` when the project, the photo or the thumbnail doesn't exist. */
   async function readThumbnail(name: string, photo: string): Promise<Uint8Array> {
     return readPhotoFile(name, "thumbnails", photo);
   }
@@ -255,7 +281,7 @@ export function createStorage(root: string) {
    * Returns the file name written.
    */
   async function saveExport(name: string, file: string, bytes: Uint8Array): Promise<string> {
-    photoName(file);
+    fileName(file);
     const dir = join(/*turbopackIgnore: true*/ await existingProject(name), "exports");
     await mkdir(dir, { recursive: true });
     const dot = file.lastIndexOf(".");
@@ -273,7 +299,9 @@ export function createStorage(root: string) {
 
   /** An exported collage's bytes, for the download (M50); `not-found` when it doesn't exist. */
   async function readExport(name: string, file: string): Promise<Uint8Array> {
-    return readPhotoFile(name, "exports", file);
+    fileName(file);
+    await existingProject(name);
+    return readFolderFile(name, "exports", file);
   }
 
   /**

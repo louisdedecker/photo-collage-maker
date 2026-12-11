@@ -123,6 +123,12 @@ describe("importPhotos", () => {
     expect(await listFolder("thumbnails")).toEqual(["IMG_1.jpg"]);
   });
 
+  it("skips a file whose name isn't plain (M74): '..' or NUL in it, instead of failing the import", async () => {
+    const result = await run([file("IMG..1.jpg", fixtures.webp), file("IMG\0.jpg", fixtures.webp), file("IMG_1.jpg", fixtures.webp)]);
+    expect(result).toEqual({ ok: true, imported: ["IMG_1.jpg"], duplicates: [], skipped: 2 });
+    expect(await listFolder("sources")).toEqual(["IMG_1.jpg"]);
+  });
+
   it("keeps only the file name of a file from a folder", async () => {
     const result = await run([file("holiday/day 1/IMG_1.jpg", fixtures.webp)]);
     expect(result).toMatchObject({ ok: true, imported: ["IMG_1.jpg"] });

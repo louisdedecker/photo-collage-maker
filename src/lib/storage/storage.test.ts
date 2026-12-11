@@ -264,7 +264,7 @@ describe("photos", () => {
   it("refuses a photo name that would leave the project folder", async () => {
     await storage.createProject(settings("A"));
     for (const name of ["", "../x.jpg", "a/b.jpg", "a\\b.jpg", ".hidden.jpg"]) {
-      await expect(storage.savePhoto("A", photo(name))).rejects.toMatchObject({ kind: "bad-name" });
+      await expect(storage.savePhoto("A", photo(name))).rejects.toMatchObject({ kind: "not-found" });
     }
   });
 
@@ -274,11 +274,11 @@ describe("photos", () => {
     expect(Buffer.from(await storage.readThumbnail("A", "IMG_1.jpg")).toString("utf8")).toBe("thumbnail of IMG_1.jpg");
   });
 
-  it("a missing thumbnail is not-found; a name that leaves the folder is bad-name", async () => {
+  it("a missing thumbnail is not-found; a name that leaves the folder is not-found", async () => {
     await storage.createProject(settings("A"));
     await expect(storage.readThumbnail("A", "IMG_9.jpg")).rejects.toMatchObject({ kind: "not-found" });
     await expect(storage.readThumbnail("Nope", "IMG_1.jpg")).rejects.toMatchObject({ kind: "not-found" });
-    await expect(storage.readThumbnail("A", "../settings.json")).rejects.toMatchObject({ kind: "bad-name" });
+    await expect(storage.readThumbnail("A", "../settings.json")).rejects.toMatchObject({ kind: "not-found" });
   });
 
   it("deletes a photo (M28): original, thumbnail and its entry, and saves the given layout with it", async () => {
@@ -319,10 +319,10 @@ describe("photos", () => {
     expect(await readdir(join(root, "A", "sources"))).toEqual([]);
   });
 
-  it("deleting a photo that isn't in the project is not-found; a bad name is bad-name", async () => {
+  it("deleting a photo that isn't in the project is not-found; a bad name is not-found", async () => {
     await storage.createProject(settings("A"));
     await expect(storage.deletePhoto("A", "IMG_9.jpg", null)).rejects.toMatchObject({ kind: "not-found" });
-    await expect(storage.deletePhoto("A", "../settings.json", null)).rejects.toMatchObject({ kind: "bad-name" });
+    await expect(storage.deletePhoto("A", "../settings.json", null)).rejects.toMatchObject({ kind: "not-found" });
     await expect(storage.deletePhoto("Nope", "IMG_1.jpg", null)).rejects.toMatchObject({ kind: "not-found" });
   });
 
@@ -335,12 +335,12 @@ describe("photos", () => {
 describe("sources and exports", () => {
   const photo = (name: string) => ({ name, source: Buffer.from(`source of ${name}`), thumbnail: Buffer.from("t"), width: 4, height: 3 });
 
-  it("reads a photo's original back (M47); missing is not-found, a name that leaves the folder is bad-name", async () => {
+  it("reads a photo's original back (M47); missing is not-found, a name that leaves the folder is not-found", async () => {
     await storage.createProject(settings("A"));
     await storage.savePhoto("A", photo("IMG_1.jpg"));
     expect(Buffer.from(await storage.readSource("A", "IMG_1.jpg")).toString("utf8")).toBe("source of IMG_1.jpg");
     await expect(storage.readSource("A", "IMG_9.jpg")).rejects.toMatchObject({ kind: "not-found" });
-    await expect(storage.readSource("A", "../settings.json")).rejects.toMatchObject({ kind: "bad-name" });
+    await expect(storage.readSource("A", "../settings.json")).rejects.toMatchObject({ kind: "not-found" });
   });
 
   it("saves an export in exports/ and keeps earlier ones (M49); the same name gets a number", async () => {
@@ -367,7 +367,7 @@ describe("sources and exports", () => {
     await storage.createProject(settings("A"));
     await rm(join(root, "A", "exports"), { recursive: true });
     expect(await storage.saveExport("A", "x.jpg", Buffer.from("x"))).toBe("x.jpg");
-    await expect(storage.saveExport("A", "../x.jpg", Buffer.from("x"))).rejects.toMatchObject({ kind: "bad-name" });
+    await expect(storage.saveExport("A", "../x.jpg", Buffer.from("x"))).rejects.toMatchObject({ kind: "not-found" });
     await expect(storage.saveExport("Nope", "x.jpg", Buffer.from("x"))).rejects.toMatchObject({ kind: "not-found" });
   });
 });
@@ -398,12 +398,12 @@ describe("last export and download (M50, M51)", () => {
     expect(await storage.lastExport("A")).toBe("exported_2026-12-10_14-32_10.jpg");
   });
 
-  it("reads an export back; missing is not-found, a name that leaves the folder is bad-name", async () => {
+  it("reads an export back; missing is not-found, a name that leaves the folder is not-found", async () => {
     await storage.createProject(settings("A"));
     const file = await storage.saveExport("A", "exported_2026-12-10_14-32.jpg", Buffer.from("jpg"));
     expect(Buffer.from(await storage.readExport("A", file)).toString("utf8")).toBe("jpg");
     await expect(storage.readExport("A", "exported_x.jpg")).rejects.toMatchObject({ kind: "not-found" });
-    await expect(storage.readExport("A", "../settings.json")).rejects.toMatchObject({ kind: "bad-name" });
+    await expect(storage.readExport("A", "../settings.json")).rejects.toMatchObject({ kind: "not-found" });
     await expect(storage.readExport("Nope", file)).rejects.toMatchObject({ kind: "not-found" });
   });
 });
@@ -467,5 +467,66 @@ describe("presets.json", () => {
     expect(await onDisk()).toEqual([small, ...DEFAULT_PRESETS]);
     expect(await storage.restoreDefaultPresets()).toEqual([small, ...DEFAULT_PRESETS]);
     expect(await onDisk()).toEqual([small, ...DEFAULT_PRESETS]);
+  });
+});
+
+describe("safe file names (M74)", () => {
+  const photo = (name: string) => ({ name, source: Buffer.from(`source of ${name}`), thumbnail: Buffer.from(`thumbnail of ${name}`), width: 4, height: 3 });
+  const unsafe = [
+    "",
+    "../settings.json",
+    "..%2Fsettings.json",
+    "..",
+    "a/../b.jpg",
+    ".hidden",
+    "/etc/passwd",
+    "C:\\Windows\\win.ini",
+    "..\\settings.json",
+    "IMG\0.jpg",
+  ];
+
+  beforeEach(async () => {
+    await storage.createProject(settings("A"));
+    await storage.savePhoto("A", photo("IMG_1.jpg"));
+  });
+
+  it("a thumbnail or original that isn't plain is not-found", async () => {
+    for (const name of unsafe) {
+      await expect(storage.readThumbnail("A", name), name).rejects.toMatchObject({ kind: "not-found" });
+      await expect(storage.readSource("A", name), name).rejects.toMatchObject({ kind: "not-found" });
+    }
+  });
+
+  it("a thumbnail on disk but not in the project's photo list is not-found", async () => {
+    await writeFile(join(root, "A", "thumbnails", "stray.jpg"), "x");
+    await expect(storage.readThumbnail("A", "stray.jpg")).rejects.toMatchObject({ kind: "not-found" });
+    expect(Buffer.from(await storage.readThumbnail("A", "IMG_1.jpg")).toString("utf8")).toBe("thumbnail of IMG_1.jpg");
+  });
+
+  it("an export name that isn't plain, or isn't a file in exports/, is not-found; a real export is served", async () => {
+    const file = await storage.saveExport("A", "exported_2026-12-10_14-32.jpg", Buffer.from("jpg"));
+    for (const name of [...unsafe, "../../presets.json"]) {
+      await expect(storage.readExport("A", name), name).rejects.toMatchObject({ kind: "not-found" });
+    }
+    await mkdir(join(root, "A", "exports", "sub"));
+    await expect(storage.readExport("A", "sub")).rejects.toMatchObject({ kind: "not-found" });
+    expect(Buffer.from(await storage.readExport("A", file)).toString("utf8")).toBe("jpg");
+  });
+
+  it("a project name that isn't plain is not-found, also for reads", async () => {
+    await storage.writePresets(DEFAULT_PRESETS);
+    for (const name of ["..", ".", "../A", "A/..", "/tmp", ".hidden", "A\0"]) {
+      await expect(storage.readSettings(name), name).rejects.toMatchObject({ kind: "not-found" });
+      await expect(storage.readThumbnail(name, "IMG_1.jpg"), name).rejects.toMatchObject({ kind: "not-found" });
+      await expect(storage.readExport(name, "presets.json"), name).rejects.toMatchObject({ kind: "not-found" });
+    }
+  });
+
+  it("storing a photo or export under a name that isn't plain is not-found, nothing written", async () => {
+    for (const name of unsafe) {
+      await expect(storage.savePhoto("A", photo(name)), name).rejects.toMatchObject({ kind: "not-found" });
+      await expect(storage.saveExport("A", name, Buffer.from("x")), name).rejects.toMatchObject({ kind: "not-found" });
+    }
+    expect((await readdir(join(root, "A"))).sort()).toEqual(["exports", "layout.json", "settings.json", "sources", "thumbnails"]);
   });
 });

@@ -3,6 +3,7 @@
  * headers, before any image is decoded (spec M18, M18b, M23, M23b, M24, M70).
  * Pure: no file access.
  */
+import { isPlainFileName } from "@/lib/storage/names";
 
 /** Photo kinds the import accepts (M18); HEIC is converted to JPG (M19). */
 export type PhotoKind = "jpeg" | "png" | "webp" | "heic";
@@ -19,8 +20,9 @@ const KINDS: Record<string, PhotoKind> = {
 /** The name a file is stored under: its file name without folders; HEIC becomes `.jpg` (M19, M23). */
 export function storedName(path: string): { name: string; kind: PhotoKind } | null {
   const base = path.split(/[\\/]/).pop() ?? "";
-  // Hidden files (e.g. macOS `._IMG_1.jpg` resource files) are not photos.
-  if (base.startsWith(".")) return null;
+  // Hidden files (e.g. macOS `._IMG_1.jpg` resource files) are not photos; nor is a name storage
+  // would refuse (`..`, NUL; M74).
+  if (!isPlainFileName(base)) return null;
   const dot = base.lastIndexOf(".");
   if (dot <= 0) return null;
   const kind = KINDS[base.slice(dot + 1).toLowerCase()];

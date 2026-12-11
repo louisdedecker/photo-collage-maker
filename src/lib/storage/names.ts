@@ -36,3 +36,11 @@ export function checkProjectName(name: string, existing: readonly string[], curr
   if (existing.some((other) => other !== current && other.toLowerCase() === lower)) return "unique";
   return null;
 }
+
+/**
+ * Whether `name` is a plain file name (M74): not empty, no folder separator (`/`, `\`), no `..`,
+ * no leading `.` (hidden files, `.`, `..`) and no NUL. Photo, thumbnail and export names must be.
+ */
+export function isPlainFileName(name: string): boolean {
+  return name !== "" && !name.startsWith(".") && !/[/\\\0]/.test(name) && !name.includes("..");
+}
