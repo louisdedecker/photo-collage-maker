@@ -50,8 +50,8 @@
     "exportPixels": "Export van {width} × {height} px",
     "layout": "Indeling",
     "system": {
-      "pinwheel": "Windmolen",
-      "slicing": "Snijden"
+      "pinwheel": "Pinwheel",
+      "slicing": "Slicing"
     },
     "order": "Volgorde",
     "orderOption": {
@@ -152,8 +152,8 @@
     "subtitle": "Alleen voor ontwikkeling: gekleurde rechthoeken staan voor foto’s.",
     "layout": "Indeling",
     "system": {
-      "pinwheel": "Windmolen",
-      "slicing": "Snijden"
+      "pinwheel": "Pinwheel",
+      "slicing": "Slicing"
     },
     "order": "Volgorde",
     "orderOption": {

@@ -50,8 +50,8 @@
     "exportPixels": "Export de {width} × {height} px",
     "layout": "Disposition",
     "system": {
-      "pinwheel": "Moulinet",
-      "slicing": "Découpe"
+      "pinwheel": "Pinwheel",
+      "slicing": "Slicing"
     },
     "order": "Ordre",
     "orderOption": {
@@ -152,8 +152,8 @@
     "subtitle": "Développement uniquement : des rectangles de couleur représentent les photos.",
     "layout": "Disposition",
     "system": {
-      "pinwheel": "Moulinet",
-      "slicing": "Découpe"
+      "pinwheel": "Pinwheel",
+      "slicing": "Slicing"
     },
     "order": "Ordre",
     "orderOption": {
