@@ -3,6 +3,8 @@ import { join, resolve } from "node:path";
 
 /** The dev server for the tests reads and writes projects here, never in the real `PROJECTS_DIR`. */
 export const E2E_PROJECTS_DIR = ".e2e-projects";
+/** The hosted mode's dev server keeps its sessions here (`e2e/hosted.spec.ts`). */
+export const E2E_SESSIONS_DIR = ".e2e-sessions";
 
 const root = resolve(__dirname, "..", E2E_PROJECTS_DIR);
 
@@ -31,4 +33,23 @@ export async function addProject(name: string, secondsAgo = 0): Promise<void> {
 export async function listProjectFolders(): Promise<string[]> {
   const entries = await readdir(root, { withFileTypes: true });
   return entries.filter((e) => e.isDirectory()).map((e) => e.name).sort();
+}
+
+const sessionsRoot = resolve(__dirname, "..", E2E_SESSIONS_DIR);
+
+/** Empties the hosted mode's sessions folder. */
+export async function resetSessions(): Promise<void> {
+  await rm(sessionsRoot, { recursive: true, force: true });
+  await mkdir(sessionsRoot, { recursive: true });
+}
+
+/** The session folders, sorted. */
+export async function listSessionFolders(): Promise<string[]> {
+  const entries = await readdir(sessionsRoot, { withFileTypes: true });
+  return entries.filter((e) => e.isDirectory()).map((e) => e.name).sort();
+}
+
+/** Every entry of the sessions folder, files included, sorted. */
+export async function listSessionsEntries(): Promise<string[]> {
+  return (await readdir(sessionsRoot)).sort();
 }

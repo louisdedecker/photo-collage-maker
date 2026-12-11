@@ -11,6 +11,7 @@ const eslintConfig = defineConfig([
     ".next/**",
     // Build folder of the E2E dev server (playwright.config.ts):
     ".next-e2e/**",
+    ".next-e2e-hosted/**",
     "out/**",
     "build/**",
     "next-env.d.ts",

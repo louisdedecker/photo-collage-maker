@@ -586,15 +586,15 @@ The hosted mode is `APP_MODE=hosted_single_session` (spec M80–M101, briefing `
 
 ### Task 46: Start page and starting a session
 - Spec: M81, M82, M83, §4 Start page (hosted mode)
-- 🔲 `/` in hosted mode: the start page (name, one line, "Your photos are deleted 4 hours after you start." with the hours from `SESSION_HOURS`, [Start a collage], footer); opening it creates nothing
-- 🔲 Server action `startSession`: refused with "The site is busy. Try again later." when `MAX_SESSIONS` sessions are alive or the disk-space guard (M75) trips; otherwise creates the session and redirects to `/s/<sessionId>`
-- 🔲 All texts in `messages/en.json`, `fr.json`, `nl.json`
-- 🔲 Unit tests: the cap at 19, 20 and 21 alive sessions; the disk guard refuses
-- 🔲 E2E test `e2e/hosted.spec.ts`, the hosted mode's one E2E file (a second Playwright project with its own dev server, port and projects folder, `APP_MODE=hosted_single_session`); later hosted tasks add their cases to it: open `/`, no session folder exists; click [Start a collage]: the address is `/s/<uuid>`, the project screen shows, drop a photo and [Arrange]: the collage shows
+- ✅ `/` in hosted mode: the start page (name, one line, "Your photos are deleted 4 hours after you start." with the hours from `SESSION_HOURS`, [Start a collage], footer); opening it creates nothing
+- ✅ Server action `startSession`: refused with "The site is busy. Try again later." when `MAX_SESSIONS` sessions are alive or the disk-space guard (M75) trips; otherwise creates the session and redirects to `/s/<sessionId>`
+- ✅ All texts in `messages/en.json`, `fr.json`, `nl.json`
+- ✅ Unit tests: the cap at 19, 20 and 21 alive sessions; the disk guard refuses
+- ✅ E2E test `e2e/hosted.spec.ts`, the hosted mode's one E2E file (a second Playwright project with its own dev server, port and projects folder, `APP_MODE=hosted_single_session`); later hosted tasks add their cases to it: open `/`, no session folder exists; click [Start a collage]: the address is `/s/<uuid>`, the project screen shows, drop a photo and [Arrange]: the collage shows
 - **STOP**:
-  - 🔲 (`APP_MODE=hosted_single_session`, restart) open `/`: the start page shows; nothing new in the projects folder
-  - 🔲 click [Start a collage]: the project screen at `/s/<id>`, 64 × 48 cm · 300 dpi
-  - 🔲 (`MAX_SESSIONS=1`, restart) start a second collage in another window: "The site is busy. Try again later."
+  - ✅ (E2E: e2e/hosted.spec.ts) (`APP_MODE=hosted_single_session`, restart) open `/`: the start page shows; nothing new in the projects folder
+  - ✅ (E2E: e2e/hosted.spec.ts) click [Start a collage]: the project screen at `/s/<id>`, 64 × 48 cm · 300 dpi
+  - ✅ (Playwright, not kept) (`MAX_SESSIONS=1`, restart) start a second collage in another window: "The site is busy. Try again later."
 
 ### Task 47: Session page, gone page, local pages off
 - Spec: M84, M90, M91, §4 Gone page (hosted mode)

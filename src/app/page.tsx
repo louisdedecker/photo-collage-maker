@@ -8,6 +8,8 @@ import { FooterInfo } from "@/components/footer-info";
 import { NewProjectButton } from "@/components/home/new-project-button";
 import { ProjectRow } from "@/components/home/project-row";
 import { NEW_PROJECT_SETTINGS, SETTINGS_CHOICES } from "@/components/settings/choices";
+import { StartPage } from "@/components/start/start-page";
+import { config } from "@/lib/config";
 import { storage } from "@/lib/storage";
 
 /** The tab title in the interface language (M66); the root layout's is a static fallback. */
@@ -16,8 +18,26 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("title") };
 }
 
-/** Home screen (spec §4): the projects on disk, most recently modified first (M1), or the empty state (M54). */
+/**
+ * `/`: the home screen in the local mode, the start page in the hosted mode (M80, M81). The mode is
+ * read per request, never at build time.
+ */
 export default function HomePage() {
+  return (
+    <Suspense fallback={null}>
+      <HomeForMode />
+    </Suspense>
+  );
+}
+
+async function HomeForMode() {
+  await connection();
+  if (config.appMode === "hosted_single_session") return <StartPage sessionHours={config.sessionHours} />;
+  return <LocalHome />;
+}
+
+/** Home screen (spec §4): the projects on disk, most recently modified first (M1), or the empty state (M54). */
+function LocalHome() {
   const t = useTranslations();
   const newProject = (
     <Suspense fallback={<NewProjectButton defaultValues={NEW_PROJECT_SETTINGS} choices={SETTINGS_CHOICES} />}>

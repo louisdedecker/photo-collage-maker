@@ -227,5 +227,11 @@
       "fr": "Français",
       "nl": "Nederlands"
     }
+  },
+  "Start": {
+    "tagline": "Maak van je foto’s één collage, klaar om te printen.",
+    "deletedAfter": "Je foto’s worden {hours} uur na de start verwijderd.",
+    "start": "Start een collage",
+    "busy": "De site is bezet. Probeer het later opnieuw."
   }
 }

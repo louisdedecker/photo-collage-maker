@@ -227,5 +227,11 @@
       "fr": "Français",
       "nl": "Nederlands"
     }
+  },
+  "Start": {
+    "tagline": "Turn your photos into one collage, ready to print.",
+    "deletedAfter": "Your photos are deleted {hours, plural, one {# hour} other {# hours}} after you start.",
+    "start": "Start a collage",
+    "busy": "The site is busy. Try again later."
   }
 }
