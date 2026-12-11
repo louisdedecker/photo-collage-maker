@@ -44,3 +44,7 @@ test("in the local mode a session address is not found, a project page still ope
   expect((await request.get(`/s/${crypto.randomUUID()}`)).status()).toBe(404);
   expect((await request.get("/projects/Trip")).status()).toBe(200);
 });
+
+test("the legal page is not found in the local mode (M97)", async ({ request }) => {
+  expect((await request.get("/legal")).status()).toBe(404);
+});

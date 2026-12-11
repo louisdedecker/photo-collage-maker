@@ -10,10 +10,11 @@ export type PageAnswer = "ok" | "gone" | "not-found";
 
 const SESSION_PAGE = /^\/s(?:\/|$)/;
 const PROJECT_PAGES = /^\/projects(?:\/|$)/;
+const LEGAL_PAGE = /^\/legal\/?$/;
 const SESSION_ID_SEGMENT = /^\/s\/([^/]+)$/;
 
 /**
- * Local mode: session addresses are not found. Hosted mode: `/projects/...` is not found (M91) and
+ * Local mode: session addresses and the legal page (M97) are not found. Hosted mode: `/projects/...` is not found (M91) and
  * `/s/<sessionId>` shows its session while it's alive, else the gone page (M90). Anything else: ok.
  */
 export async function pageAnswer(
@@ -21,7 +22,7 @@ export async function pageAnswer(
   mode: AppMode,
   isAlive: (sessionId: string) => Promise<boolean>,
 ): Promise<PageAnswer> {
-  if (mode === "local") return SESSION_PAGE.test(pathname) ? "not-found" : "ok";
+  if (mode === "local") return SESSION_PAGE.test(pathname) || LEGAL_PAGE.test(pathname) ? "not-found" : "ok";
   if (PROJECT_PAGES.test(pathname)) return "not-found";
   if (!SESSION_PAGE.test(pathname)) return "ok";
   const id = pathname.match(SESSION_ID_SEGMENT)?.[1];

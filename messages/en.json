@@ -227,7 +227,8 @@
       "en": "English",
       "fr": "Français",
       "nl": "Nederlands"
-    }
+    },
+    "legal": "Legal"
   },
   "Start": {
     "tagline": "Turn your photos into one collage, ready to print.",
@@ -239,6 +240,53 @@
   "Gone": {
     "message": "This collage doesn’t exist or was deleted. Collages are deleted {hours, plural, one {# hour} other {# hours}} after they’re started.",
     "startNew": "Start a new collage"
+  },
+  "Legal": {
+    "title": "Legal notice and privacy",
+    "whoRuns": {
+      "heading": "Who runs this site",
+      "body": "Photo Collage Maker is a free, non-commercial demo, run as a personal project.",
+      "contact": "Contact: <contact></contact>"
+    },
+    "demo": {
+      "heading": "Free demo, as is",
+      "body": "This site is a free demo, offered as is, without any guarantee. It can change, stop working or be taken offline at any time, without notice."
+    },
+    "photos": {
+      "heading": "Your photos, your responsibility",
+      "body": "Only upload photos you have the right to use. If people can be recognised in them, make sure they agree. Don’t upload illegal content."
+    },
+    "deleted": {
+      "heading": "Deleted after {hours, plural, one {# hour} other {# hours}}",
+      "body": "Your photos and collage are deleted {hours, plural, one {# hour} other {# hours}} after you start, or at once with “Delete now”. Export your collage before then: nothing can be recovered after deletion, and we’re not responsible for lost photos or work."
+    },
+    "link": {
+      "heading": "The link is the key",
+      "body": "Anyone with your collage’s link can see your photos. Don’t share it. We’re not responsible if you do."
+    },
+    "backups": {
+      "heading": "No backups",
+      "body": "Keep your own copies of your photos. This site is not a storage service, and its photos are not backed up."
+    },
+    "liability": {
+      "heading": "Liability",
+      "body": "As far as the law allows, we are not liable for any damage caused by using this site, such as lost photos, a failed export or the site being unavailable."
+    },
+    "privacy": {
+      "heading": "What we store, and analytics",
+      "stored": "We store only what you upload and make here: your photos, your collage’s settings and its latest export, on our server, to make your collage. All of it is deleted {hours, plural, one {# hour} other {# hours}} after you start.",
+      "analytics": "Visits are counted with Umami, analytics running on our own server: no cookies, no personal data, and never your collage’s link.",
+      "cookie": "The only cookie is the language you pick at the bottom of the page, if you pick one.",
+      "contact": "For any question about your data, mail <contact></contact>."
+    },
+    "reports": {
+      "heading": "Report illegal content",
+      "body": "To report illegal content, mail <contact></contact> with the collage’s link. We delete reported content as soon as possible."
+    },
+    "law": {
+      "heading": "Applicable law",
+      "body": "Belgian law applies."
+    }
   },
   "Session": {
     "timeLeft": "{form, select, hoursMinutes {Deleted in {hours} h {minutes} min} hours {Deleted in {hours} h} minutes {Deleted in {minutes} min} other {Deleted in less than a minute}}",

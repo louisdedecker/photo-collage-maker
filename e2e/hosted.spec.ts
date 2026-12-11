@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import sharp from "sharp";
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
-import { E2E_SESSIONS_DIR, listSessionFolders, listSessionsEntries, resetSessions, setSessionCreatedAt } from "./projects-dir";
+import { E2E_SESSIONS_DIR, HOSTED_CONTACT_EMAIL, listSessionFolders, listSessionsEntries, resetSessions, setSessionCreatedAt } from "./projects-dir";
 
 // The hosted mode's one E2E file (APP_MODE=hosted_single_session, its own dev server and sessions
 // folder: see playwright.config.ts). The tests share that folder: run them one after another.
@@ -256,4 +256,51 @@ test("a session that expires with the page open: the next action shows the gone 
   await page.getByLabel("DPI").press("Enter");
   await expect(page.getByText(GONE)).toBeVisible();
   await expect(page.getByTestId("time-left")).toHaveCount(0);
+});
+
+test("the footer's Legal link opens the legal page; the contact address is a mailto link, never in the HTML (M97, M98)", async ({
+  page,
+  request,
+}) => {
+  // The address is put together in the browser: the HTML the server sends never holds it.
+  for (const path of ["/", "/legal", `/s/${crypto.randomUUID()}`]) {
+    expect(await (await request.get(path)).text()).not.toContain(HOSTED_CONTACT_EMAIL);
+  }
+
+  await page.goto("/");
+  const footer = page.locator("footer");
+  await expect(footer.getByRole("link", { name: HOSTED_CONTACT_EMAIL })).toHaveAttribute("href", `mailto:${HOSTED_CONTACT_EMAIL}`);
+  await footer.getByRole("link", { name: "Legal" }).click();
+  await expect(page).toHaveURL(/\/legal$/);
+  await expect(page).toHaveTitle("Legal notice and privacy");
+  await expect(page.getByRole("heading", { name: "Legal notice and privacy" })).toBeVisible();
+  for (const heading of [
+    "Who runs this site",
+    "Free demo, as is",
+    "Your photos, your responsibility",
+    "Deleted after 4 hours",
+    "The link is the key",
+    "No backups",
+    "Liability",
+    "What we store, and analytics",
+    "Report illegal content",
+    "Applicable law",
+  ]) {
+    await expect(page.getByRole("heading", { name: heading })).toBeVisible();
+  }
+  await expect(page.getByText("Belgian law applies.")).toBeVisible();
+  // The contact lines: who runs the site, questions about your data, reports, and the footer.
+  await expect(page.getByRole("link", { name: HOSTED_CONTACT_EMAIL })).toHaveCount(4);
+  await page.screenshot({ path: "test-results/hosted-legal.png", fullPage: true });
+
+  // The gone page and the project screen have the same footer links.
+  await page.goto(`/s/${crypto.randomUUID()}`);
+  await expect(page.locator("footer").getByRole("link", { name: "Legal" })).toBeVisible();
+  await page.goto("/");
+  await page.getByRole("button", { name: "Start a collage" }).click();
+  await expect(page).toHaveURL(UUID);
+  const statusBar = page.locator("footer").filter({ visible: true });
+  await expect(statusBar.getByRole("link", { name: "Legal" })).toBeVisible();
+  await expect(statusBar.getByRole("link", { name: HOSTED_CONTACT_EMAIL })).toBeVisible();
+  await page.screenshot({ path: "test-results/hosted-footer.png" });
 });

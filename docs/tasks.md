@@ -656,14 +656,16 @@ The hosted mode is `APP_MODE=hosted_single_session` (spec M80–M101, briefing `
 
 ### Task 52: Legal page and contact address
 - Spec: M97, M98, §4 Legal page (hosted mode)
-- 🔲 `CONTACT_EMAIL` in `src/lib/config.ts`, empty in `.env.example`
-- 🔲 `/legal` in hosted mode ("not found" in local mode): "Legal notice and privacy" with the texts of M97, through next-intl (en, fr, nl), its own translated title; the deletion delay comes from `SESSION_HOURS`
-- 🔲 Contact address: the server sends it in pieces, a small client component puts it together into a `mailto:` link; not shown when `CONTACT_EMAIL` is empty
-- 🔲 Footer in hosted mode (start page, project screen, gone page, legal page): "Legal" link and the contact address, next to the version and language
-- 🔲 Unit test: the page's HTML never holds the full address
+- ✅ `CONTACT_EMAIL` in `src/lib/config.ts`, empty in `.env.example`
+- ✅ `/legal` in hosted mode ("not found" in local mode): "Legal notice and privacy" with the texts of M97, through next-intl (en, fr, nl), its own translated title; the deletion delay comes from `SESSION_HOURS`
+- ✅ Contact address: the server sends it in pieces, a small client component puts it together into a `mailto:` link; not shown when `CONTACT_EMAIL` is empty
+- ✅ Footer in hosted mode (start page, project screen, gone page, legal page): "Legal" link and the contact address, next to the version and language
+- ✅ Unit test: the page's HTML never holds the full address
 - **STOP**:
   - 🔲 read the legal page in English, French and Dutch: complete, nothing odd
   - 🔲 click the contact address: the mail app opens with `photo-collage@supertoaster.be`
+- ⚠️ **Questions**:
+  - 🔲 M97 asks for "who runs the site"; no name is in the spec or the config, so the page says "Photo Collage Maker is a free, non-commercial demo, run as a personal project." with the contact address, and no person's or company's name (Belgian law asks for the operator's name). Ok as is, or which name should it show (a fixed text in the messages, or a new setting such as `OPERATOR_NAME`)?
 
 ### Task 53: Analytics with Umami
 - Spec: M99, M100, §2 The address is the key

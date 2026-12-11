@@ -227,7 +227,8 @@
       "en": "English",
       "fr": "Français",
       "nl": "Nederlands"
-    }
+    },
+    "legal": "Juridisch"
   },
   "Start": {
     "tagline": "Maak van je foto’s één collage, klaar om te printen.",
@@ -239,6 +240,53 @@
   "Gone": {
     "message": "Deze collage bestaat niet of is verwijderd. Collages worden {hours} uur na de start verwijderd.",
     "startNew": "Start een nieuwe collage"
+  },
+  "Legal": {
+    "title": "Juridische informatie en privacy",
+    "whoRuns": {
+      "heading": "Wie deze site beheert",
+      "body": "Photo Collage Maker is een gratis, niet-commerciële demo, beheerd als persoonlijk project.",
+      "contact": "Contact: <contact></contact>"
+    },
+    "demo": {
+      "heading": "Gratis demo, zoals hij is",
+      "body": "Deze site is een gratis demo, aangeboden zoals hij is, zonder enige garantie. Hij kan op elk moment veranderen, niet meer werken of offline gehaald worden, zonder voorafgaande melding."
+    },
+    "photos": {
+      "heading": "Je foto’s, jouw verantwoordelijkheid",
+      "body": "Upload alleen foto’s die je mag gebruiken. Zijn er mensen op herkenbaar, zorg dan dat ze akkoord gaan. Upload geen illegale inhoud."
+    },
+    "deleted": {
+      "heading": "Verwijderd na {hours} uur",
+      "body": "Je foto’s en collage worden {hours} uur na de start verwijderd, of meteen met ‘Nu verwijderen’. Exporteer je collage voor die tijd: na het verwijderen kan niets teruggehaald worden, en we zijn niet verantwoordelijk voor verloren foto’s of werk."
+    },
+    "link": {
+      "heading": "De link is de sleutel",
+      "body": "Iedereen met de link van je collage kan je foto’s zien. Deel hem niet. We zijn niet verantwoordelijk als je dat toch doet."
+    },
+    "backups": {
+      "heading": "Geen back-ups",
+      "body": "Bewaar zelf kopieën van je foto’s. Deze site is geen opslagdienst, en er worden geen back-ups van de foto’s gemaakt."
+    },
+    "liability": {
+      "heading": "Aansprakelijkheid",
+      "body": "Voor zover de wet het toelaat, zijn we niet aansprakelijk voor schade door het gebruik van deze site, zoals verloren foto’s, een mislukte export of een site die niet beschikbaar is."
+    },
+    "privacy": {
+      "heading": "Wat we bewaren, en statistieken",
+      "stored": "We bewaren alleen wat je hier uploadt en maakt: je foto’s, de instellingen van je collage en de laatste export, op onze server, om je collage te maken. Alles wordt {hours} uur na de start verwijderd.",
+      "analytics": "Bezoeken worden geteld met Umami, statistieken op onze eigen server: geen cookies, geen persoonsgegevens, en nooit de link van je collage.",
+      "cookie": "De enige cookie is de taal die je onderaan de pagina kiest, als je er een kiest.",
+      "contact": "Voor vragen over je gegevens, mail naar <contact></contact>."
+    },
+    "reports": {
+      "heading": "Illegale inhoud melden",
+      "body": "Om illegale inhoud te melden, mail naar <contact></contact> met de link van de collage. We verwijderen gemelde inhoud zo snel mogelijk."
+    },
+    "law": {
+      "heading": "Toepasselijk recht",
+      "body": "Het Belgisch recht is van toepassing."
+    }
   },
   "Session": {
     "timeLeft": "{form, select, hoursMinutes {Verwijderd over {hours} u {minutes} min} hours {Verwijderd over {hours} u} minutes {Verwijderd over {minutes} min} other {Verwijderd over minder dan een minuut}}",

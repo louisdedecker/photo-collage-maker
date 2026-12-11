@@ -3,7 +3,7 @@ import { readConfig } from "./config";
 
 describe("readConfig", () => {
   it("uses the defaults when nothing is set", () => {
-    expect(readConfig({})).toEqual({ projectsDir: "./projects", maxPhotos: 100, maxPhotoMb: 10, maxPhotoMp: 100, maxExportMp: 43, minFreeDiskMb: 1000, maxProjectMb: 1500, allowPrototype: false, appMode: "local", sessionHours: 4, maxSessions: 20 });
+    expect(readConfig({})).toEqual({ projectsDir: "./projects", maxPhotos: 100, maxPhotoMb: 10, maxPhotoMp: 100, maxExportMp: 43, minFreeDiskMb: 1000, maxProjectMb: 1500, allowPrototype: false, appMode: "local", sessionHours: 4, maxSessions: 20, contactEmail: "" });
   });
 
   it("reads PROJECTS_DIR and MAX_PHOTOS from the environment", () => {
@@ -19,6 +19,7 @@ describe("readConfig", () => {
       appMode: "local",
       sessionHours: 4,
       maxSessions: 20,
+      contactEmail: "",
     });
   });
 
@@ -93,5 +94,11 @@ describe("readConfig", () => {
     expect(readConfig({ MAX_SESSIONS: "" }).maxSessions).toBe(20);
     expect(readConfig({ MAX_SESSIONS: "0" }).maxSessions).toBe(20);
     expect(readConfig({ MAX_SESSIONS: "abc" }).maxSessions).toBe(20);
+  });
+
+  it("reads CONTACT_EMAIL, trimmed, empty when missing (M98)", () => {
+    expect(readConfig({ CONTACT_EMAIL: " photo-collage@supertoaster.be " }).contactEmail).toBe("photo-collage@supertoaster.be");
+    expect(readConfig({ CONTACT_EMAIL: "" }).contactEmail).toBe("");
+    expect(readConfig({}).contactEmail).toBe("");
   });
 });

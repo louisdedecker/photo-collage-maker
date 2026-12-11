@@ -5,6 +5,8 @@ import { join, resolve } from "node:path";
 export const E2E_PROJECTS_DIR = ".e2e-projects";
 /** The hosted mode's dev server keeps its sessions here (`e2e/hosted.spec.ts`). */
 export const E2E_SESSIONS_DIR = ".e2e-sessions";
+/** The hosted mode's dev server shows this contact address (`CONTACT_EMAIL`, M98). */
+export const HOSTED_CONTACT_EMAIL = "photo-collage@example.com";
 
 const root = resolve(__dirname, "..", E2E_PROJECTS_DIR);
 

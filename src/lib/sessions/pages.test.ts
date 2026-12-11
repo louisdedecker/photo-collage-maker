@@ -17,6 +17,11 @@ describe("pageAnswer in the local mode (M80)", () => {
     expect(await pageAnswer(`/s/${ID}`, "local", spy)).toBe("not-found");
     expect(asked).toBe(false);
   });
+
+  it("answers not found for the legal page (M97: hosted mode only)", async () => {
+    expect(await pageAnswer("/legal", "local", nothingAlive)).toBe("not-found");
+    expect(await pageAnswer("/legal/", "local", nothingAlive)).toBe("not-found");
+  });
 });
 
 describe("pageAnswer in the hosted mode (M84, M90, M91)", () => {
@@ -42,5 +47,6 @@ describe("pageAnswer in the hosted mode (M84, M90, M91)", () => {
   it("leaves the start page and other pages alone", async () => {
     expect(await hosted("/")).toBe("ok");
     expect(await hosted("/projectsX")).toBe("ok");
+    expect(await hosted("/legal")).toBe("ok");
   });
 });

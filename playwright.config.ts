@@ -1,5 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
-import { E2E_PROJECTS_DIR, E2E_SESSIONS_DIR } from "./e2e/projects-dir";
+import { E2E_PROJECTS_DIR, E2E_SESSIONS_DIR, HOSTED_CONTACT_EMAIL } from "./e2e/projects-dir";
 
 const PORT = 3100;
 /** The hosted mode's dev server (`APP_MODE=hosted_single_session`), for `e2e/hosted.spec.ts` only. */
@@ -38,7 +38,12 @@ export default defineConfig({
     {
       command: `npm run dev -- --port ${HOSTED_PORT}`,
       url: `http://localhost:${HOSTED_PORT}`,
-      env: { PROJECTS_DIR: E2E_SESSIONS_DIR, NEXT_DIST_DIR: ".next-e2e-hosted", APP_MODE: "hosted_single_session" },
+      env: {
+        PROJECTS_DIR: E2E_SESSIONS_DIR,
+        NEXT_DIST_DIR: ".next-e2e-hosted",
+        APP_MODE: "hosted_single_session",
+        CONTACT_EMAIL: HOSTED_CONTACT_EMAIL,
+      },
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
     },

@@ -227,7 +227,8 @@
       "en": "English",
       "fr": "Français",
       "nl": "Nederlands"
-    }
+    },
+    "legal": "Mentions légales"
   },
   "Start": {
     "tagline": "Transformez vos photos en un seul collage, prêt à imprimer.",
@@ -239,6 +240,53 @@
   "Gone": {
     "message": "Ce collage n’existe pas ou a été supprimé. Les collages sont supprimés {hours, plural, one {# heure} other {# heures}} après leur début.",
     "startNew": "Commencer un nouveau collage"
+  },
+  "Legal": {
+    "title": "Mentions légales et vie privée",
+    "whoRuns": {
+      "heading": "Qui gère ce site",
+      "body": "Photo Collage Maker est une démo gratuite et non commerciale, gérée comme projet personnel.",
+      "contact": "Contact : <contact></contact>"
+    },
+    "demo": {
+      "heading": "Démo gratuite, en l’état",
+      "body": "Ce site est une démo gratuite, proposée en l’état, sans aucune garantie. Il peut changer, cesser de fonctionner ou être mis hors ligne à tout moment, sans préavis."
+    },
+    "photos": {
+      "heading": "Vos photos, votre responsabilité",
+      "body": "N’importez que des photos que vous avez le droit d’utiliser. Si des personnes y sont reconnaissables, assurez-vous qu’elles sont d’accord. N’importez aucun contenu illégal."
+    },
+    "deleted": {
+      "heading": "Supprimé après {hours, plural, one {# heure} other {# heures}}",
+      "body": "Vos photos et votre collage sont supprimés {hours, plural, one {# heure} other {# heures}} après le début, ou tout de suite avec « Supprimer maintenant ». Exportez votre collage avant : rien ne peut être récupéré après la suppression, et nous ne sommes pas responsables des photos ou du travail perdus."
+    },
+    "link": {
+      "heading": "Le lien est la clé",
+      "body": "Toute personne qui a le lien de votre collage peut voir vos photos. Ne le partagez pas. Nous ne sommes pas responsables si vous le faites."
+    },
+    "backups": {
+      "heading": "Pas de sauvegardes",
+      "body": "Gardez vos propres copies de vos photos. Ce site n’est pas un service de stockage, et ses photos ne sont pas sauvegardées."
+    },
+    "liability": {
+      "heading": "Responsabilité",
+      "body": "Dans la mesure permise par la loi, nous ne sommes pas responsables des dommages causés par l’utilisation de ce site, comme des photos perdues, un export qui échoue ou un site indisponible."
+    },
+    "privacy": {
+      "heading": "Ce que nous conservons, et statistiques",
+      "stored": "Nous ne conservons que ce que vous importez et créez ici : vos photos, les réglages de votre collage et son dernier export, sur notre serveur, pour réaliser votre collage. Tout est supprimé {hours, plural, one {# heure} other {# heures}} après le début.",
+      "analytics": "Les visites sont comptées avec Umami, un outil de statistiques sur notre propre serveur : pas de cookies, pas de données personnelles, et jamais le lien de votre collage.",
+      "cookie": "Le seul cookie est la langue que vous choisissez en bas de la page, si vous en choisissez une.",
+      "contact": "Pour toute question sur vos données, écrivez à <contact></contact>."
+    },
+    "reports": {
+      "heading": "Signaler un contenu illégal",
+      "body": "Pour signaler un contenu illégal, écrivez à <contact></contact> avec le lien du collage. Nous supprimons le contenu signalé dès que possible."
+    },
+    "law": {
+      "heading": "Droit applicable",
+      "body": "Le droit belge s’applique."
+    }
   },
   "Session": {
     "timeLeft": "{form, select, hoursMinutes {Supprimé dans {hours} h {minutes} min} hours {Supprimé dans {hours} h} minutes {Supprimé dans {minutes} min} other {Supprimé dans moins d’une minute}}",

@@ -32,6 +32,8 @@ export type AppConfig = {
   sessionHours: number;
   /** Hosted mode: max sessions alive at the same time (M83). */
   maxSessions: number;
+  /** Hosted mode: the contact address shown in the footer and on the legal page; empty: not shown (M98). */
+  contactEmail: string;
 };
 
 const DEFAULTS: AppConfig = {
@@ -47,6 +49,7 @@ const DEFAULTS: AppConfig = {
   appMode: "local",
   sessionHours: 4,
   maxSessions: 20,
+  contactEmail: "",
 };
 
 function positiveInteger(value: string | undefined): number | undefined {
@@ -81,6 +84,7 @@ export function readConfig(env: Record<string, string | undefined>): AppConfig {
     appMode: appMode(env.APP_MODE) ?? DEFAULTS.appMode,
     sessionHours: positiveInteger(env.SESSION_HOURS) ?? DEFAULTS.sessionHours,
     maxSessions: positiveInteger(env.MAX_SESSIONS) ?? DEFAULTS.maxSessions,
+    contactEmail: env.CONTACT_EMAIL?.trim() ?? DEFAULTS.contactEmail,
   };
 }
 
