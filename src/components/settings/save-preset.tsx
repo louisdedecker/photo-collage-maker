@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { isNameTooLong, MAX_NAME_LENGTH } from "@/lib/storage/names";
 import type { PresetRule, PresetSize } from "@/lib/storage/presets";
 
 type SavePresetProps = {
@@ -33,6 +34,7 @@ export function SavePreset({ values, onSave, onClose, className }: SavePresetPro
   function save() {
     const name = field.current?.value ?? "";
     if (!values) return;
+    if (isNameTooLong(name)) return setError("too-long");
     startTransition(async () => {
       const rule = await onSave(name, values);
       setError(rule);
@@ -74,7 +76,7 @@ export function SavePreset({ values, onSave, onClose, className }: SavePresetPro
       </div>
       {error === null ? null : (
         <p id={errorId} role="alert" className="text-sm text-destructive">
-          {tr(error)}
+          {error === "too-long" ? tr("too-long", { max: MAX_NAME_LENGTH }) : tr(error)}
         </p>
       )}
     </div>

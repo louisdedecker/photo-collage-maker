@@ -19,11 +19,13 @@
     "deleteConfirm": "Delete"
   },
   "NameRules": {
+    "too-long": "Name is too long (max {max} characters).",
     "required": "Enter a name.",
     "unique": "A project with this name already exists.",
     "forbidden": "A name can’t contain {chars} or start with a dot."
   },
   "PresetRules": {
+    "too-long": "Name is too long (max {max} characters).",
     "required": "Enter a preset name.",
     "unique": "A preset with this name already exists."
   },

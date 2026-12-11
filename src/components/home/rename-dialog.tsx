@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import type { NameRule } from "@/lib/storage/names";
+import { isNameTooLong, type NameRule } from "@/lib/storage/names";
 import { useNameRuleMessage } from "@/components/use-name-rule-message";
 import { renameProject } from "@/app/actions/projects";
 
@@ -40,6 +40,7 @@ export function RenameDialog({ name, open, onOpenChange }: RenameDialogProps) {
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const to = String(new FormData(event.currentTarget).get("name") ?? "");
+    if (isNameTooLong(to)) return setError("too-long");
     startTransition(async () => {
       const result = await renameProject(name, to);
       if (result.ok) handleOpenChange(false);

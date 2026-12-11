@@ -2,10 +2,11 @@
  * Shared presets (spec M9 to M12): pure list operations, no file access, so forms can use them too.
  * The storage layer reads and writes the list in `presets.json`.
  */
+import { isNameTooLong } from "./names";
 import type { Preset } from "./schemas";
 
-/** Which rule a preset name breaks: empty, or already used by another preset. */
-export type PresetRule = "required" | "unique";
+/** Which rule a preset name breaks: empty, too long (M73), or already used by another preset. */
+export type PresetRule = "required" | "too-long" | "unique";
 
 export type PresetResult = { ok: true; presets: Preset[] } | { ok: false; rule: PresetRule };
 
@@ -22,6 +23,7 @@ export type PresetSize = Omit<Preset, "name">;
 export function checkPresetName(name: string, presets: readonly Preset[]): PresetRule | null {
   const lower = name.trim().toLowerCase();
   if (lower === "") return "required";
+  if (isNameTooLong(lower)) return "too-long";
   if (presets.some((p) => p.name.trim().toLowerCase() === lower)) return "unique";
   return null;
 }

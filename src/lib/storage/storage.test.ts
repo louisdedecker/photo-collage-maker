@@ -58,6 +58,7 @@ describe("projects", () => {
     await storage.createProject(settings("Holiday"));
     expect(await storage.createProject(settings(""))).toEqual({ ok: false, rule: "required" });
     expect(await storage.createProject(settings("a/b"))).toEqual({ ok: false, rule: "forbidden" });
+    expect(await storage.createProject(settings("a".repeat(101)))).toEqual({ ok: false, rule: "too-long" });
     expect(await storage.createProject(settings("holiday"))).toEqual({ ok: false, rule: "unique" });
     expect(await storage.listProjects()).toEqual(["Holiday"]);
   });
@@ -98,6 +99,7 @@ describe("projects", () => {
     await storage.createProject(settings("Other"));
     expect(await storage.renameProject("Holiday", "")).toEqual({ ok: false, rule: "required" });
     expect(await storage.renameProject("Holiday", "a:b")).toEqual({ ok: false, rule: "forbidden" });
+    expect(await storage.renameProject("Holiday", "a".repeat(101))).toEqual({ ok: false, rule: "too-long" });
     expect(await storage.renameProject("Holiday", "OTHER")).toEqual({ ok: false, rule: "unique" });
     expect((await storage.listProjects()).sort()).toEqual(["Holiday", "Other"]);
   });

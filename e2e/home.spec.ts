@@ -174,3 +174,33 @@ test("New collage: switching the unit converts the size; Cancel creates nothing 
   await expect(dialog).toBeHidden();
   expect(await listProjectFolders()).toEqual([]);
 });
+
+test("names longer than 100 characters are refused: New collage, Rename and the preset name row (M73)", async ({ page }) => {
+  const tooLong = "a".repeat(101);
+  const message = "Name is too long (max 100 characters).";
+  await addProject("Summer");
+  await page.goto("/");
+
+  await page.getByRole("button", { name: "Actions for Summer" }).click();
+  await page.getByRole("menuitem", { name: "Rename" }).click();
+  const rename = page.getByRole("dialog", { name: "Rename project" });
+  await rename.getByLabel("New name").fill(tooLong);
+  await rename.getByRole("button", { name: "Rename" }).click();
+  await expect(rename.getByRole("alert")).toHaveText(message);
+  await rename.getByRole("button", { name: "Cancel" }).click();
+  expect(await listProjectFolders()).toEqual(["Summer"]);
+
+  await page.getByRole("button", { name: "New collage" }).click();
+  const dialog = page.getByRole("dialog", { name: "New collage" });
+  await dialog.getByLabel("Name").fill(tooLong);
+  await dialog.getByRole("button", { name: "Create" }).click();
+  await expect(dialog.getByRole("alert")).toHaveText(message);
+  expect(await listProjectFolders()).toEqual(["Summer"]);
+
+  await dialog.getByRole("button", { name: "Save current size as preset" }).click();
+  await dialog.getByLabel("Preset name").fill(tooLong);
+  await dialog.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(dialog.getByText(message)).toHaveCount(2);
+  const presets = await readFile(projectPath("presets.json"), "utf8").catch(() => "[]");
+  expect(presets).not.toContain(tooLong);
+});

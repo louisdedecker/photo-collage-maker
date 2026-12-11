@@ -21,6 +21,21 @@ describe("checkPresetName (M10)", () => {
   });
 });
 
+describe("checkPresetName: length (M73)", () => {
+  it("allows 100 characters and refuses 101 with the 'too-long' rule", () => {
+    expect(checkPresetName("a".repeat(100), [])).toBeNull();
+    expect(checkPresetName("a".repeat(101), [])).toBe("too-long");
+  });
+
+  it("doesn't count spaces around the name", () => {
+    expect(checkPresetName(`  ${"a".repeat(100)}  `, [])).toBeNull();
+  });
+
+  it("refuses a too-long preset in addPreset", () => {
+    expect(addPreset([], { name: "a".repeat(101), width: 10, height: 10, unit: "cm", dpi: 300 })).toEqual({ ok: false, rule: "too-long" });
+  });
+});
+
 describe("addPreset (M10)", () => {
   it("adds the preset at the end, name trimmed, the list itself unchanged", () => {
     const small = { name: "  Small ", width: 1200, height: 800, unit: "px", dpi: 72 } as const;

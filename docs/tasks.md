@@ -519,11 +519,11 @@ Source: [specs.md](specs.md). Tech: [tech_stack.md](tech_stack.md). Algorithm: [
 
 ### Task 39: Name length
 - Spec: M73, M3, M4, M10
-- 🔲 Max 100 characters in the name rules (`src/lib/storage/names.ts`) for projects, and in the preset name check; new rule `too-long` with the message "Name is too long (max 100 characters)." (en, fr, nl)
-- 🔲 Checked on create, rename (home dialog and Settings section) and preset save, in the browser and in the server actions
-- 🔲 Unit tests: 100 characters accepted, 101 refused, spaces around the name not counted
+- ✅ Max 100 characters in the name rules (`src/lib/storage/names.ts`) for projects, and in the preset name check; new rule `too-long` with the message "Name is too long (max 100 characters)." (en, fr, nl)
+- ✅ Checked on create, rename (home dialog and Settings section) and preset save, in the browser and in the server actions
+- ✅ Unit tests: 100 characters accepted, 101 refused, spaces around the name not counted
 - **STOP**:
-  - 🔲 (E2E) new collage with a 101-character name: the message shows, nothing is created; same in the Rename dialog and the preset name row
+  - ✅ (E2E: e2e/home.spec.ts) new collage with a 101-character name: the message shows, nothing is created; same in the Rename dialog and the preset name row
 
 ### Task 40: Safe file names in routes
 - Spec: M74, §2 Protected server

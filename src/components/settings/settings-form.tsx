@@ -18,7 +18,7 @@ import { useNameRuleMessage } from "@/components/use-name-rule-message";
 import type { LayoutSystemId, PhotoOrder } from "@/lib/layout";
 import { convertSize, DPI_MAX, DPI_MIN, exportPixels, sizeProblem, UNITS, type Unit } from "@/lib/size";
 import type { NameResult, Preset, Settings } from "@/lib/storage";
-import type { NameRule } from "@/lib/storage/names";
+import { isNameTooLong, type NameRule } from "@/lib/storage/names";
 import { SavePreset } from "./save-preset";
 import { usePresets } from "./use-presets";
 import { useSizeProblemMessage } from "./use-size-problem-message";
@@ -117,6 +117,7 @@ export function SettingsForm({ mode, defaultValues, choices, presets: savedPrese
   /** "edit" mode: saves the saved settings with `change` applied, after any save still running. */
   function commit(change: Partial<Settings>) {
     if (mode !== "edit" || !onSave) return;
+    if (change.name !== undefined && isNameTooLong(change.name)) return setNameError("too-long");
     saves.current = saves.current.then(async () => {
       const next = { ...saved.current, ...change };
       if (unchanged(saved.current, next)) return;
@@ -215,6 +216,7 @@ export function SettingsForm({ mode, defaultValues, choices, presets: savedPrese
       layoutSystem,
       order,
     };
+    if (isNameTooLong(settings.name)) return setNameError("too-long");
     startTransition(async () => {
       const result = await onCreate(settings);
       if (!result.ok) setNameError(result.rule);

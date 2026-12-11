@@ -19,11 +19,13 @@
     "deleteConfirm": "Verwijderen"
   },
   "NameRules": {
+    "too-long": "De naam is te lang (max. {max} tekens).",
     "required": "Vul een naam in.",
     "unique": "Er bestaat al een project met deze naam.",
     "forbidden": "Een naam mag geen {chars} bevatten en niet met een punt beginnen."
   },
   "PresetRules": {
+    "too-long": "De naam is te lang (max. {max} tekens).",
     "required": "Vul een naam voor de voorinstelling in.",
     "unique": "Er bestaat al een voorinstelling met deze naam."
   },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkProjectName } from "./names";
+import { checkProjectName, MAX_NAME_LENGTH } from "./names";
 
 describe("project name rules (M3)", () => {
   it("accepts a plain name that no project uses", () => {
@@ -35,5 +35,15 @@ describe("project name rules (M3)", () => {
     expect(checkProjectName("Holiday", ["Holiday", "Other"], "Holiday")).toBeNull();
     expect(checkProjectName("HOLIDAY", ["Holiday", "Other"], "Holiday")).toBeNull();
     expect(checkProjectName("Other", ["Holiday", "Other"], "Holiday")).toBe("unique");
+  });
+
+  it("allows 100 characters and refuses 101 with the 'too-long' rule (M73)", () => {
+    expect(MAX_NAME_LENGTH).toBe(100);
+    expect(checkProjectName("a".repeat(100), [])).toBeNull();
+    expect(checkProjectName("a".repeat(101), [])).toBe("too-long");
+  });
+
+  it("doesn't count spaces around the name toward its length (M73)", () => {
+    expect(checkProjectName(`  ${"a".repeat(100)}  `, [])).toBeNull();
   });
 });

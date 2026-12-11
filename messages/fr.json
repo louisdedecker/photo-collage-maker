@@ -19,11 +19,13 @@
     "deleteConfirm": "Supprimer"
   },
   "NameRules": {
+    "too-long": "Le nom est trop long ({max} caractères max.).",
     "required": "Saisissez un nom.",
     "unique": "Un projet porte déjà ce nom.",
     "forbidden": "Un nom ne peut pas contenir {chars} ni commencer par un point."
   },
   "PresetRules": {
+    "too-long": "Le nom est trop long ({max} caractères max.).",
     "required": "Saisissez un nom de préréglage.",
     "unique": "Un préréglage porte déjà ce nom."
   },

@@ -1,10 +1,18 @@
 /**
- * Project name rules (spec M3, M4). Pure: no file access, so forms can use it too.
+ * Project name rules (spec M3, M4, M73). Pure: no file access, so forms can use it too.
  * The folder name is the project name.
  */
 
 /** Which rule a name breaks. */
-export type NameRule = "required" | "unique" | "forbidden";
+export type NameRule = "required" | "too-long" | "unique" | "forbidden";
+
+/** Longest project or preset name, spaces around it not counted (M73). */
+export const MAX_NAME_LENGTH = 100;
+
+/** Whether `name`, without the spaces around it, is longer than `MAX_NAME_LENGTH` (M73). */
+export function isNameTooLong(name: string): boolean {
+  return name.trim().length > MAX_NAME_LENGTH;
+}
 
 /** Characters a project name may not contain (they can't be in a folder name everywhere). */
 export const FORBIDDEN_NAME_CHARS = ["/", "\\", ":", "*", "?", '"', "<", ">", "|"] as const;
@@ -20,6 +28,7 @@ export const PRESETS_FILE = "presets.json";
 export function checkProjectName(name: string, existing: readonly string[], current?: string): NameRule | null {
   const trimmed = name.trim();
   if (trimmed === "") return "required";
+  if (isNameTooLong(trimmed)) return "too-long";
   // A leading dot would make a hidden folder ('.', '..' aren't folder names at all).
   if (FORBIDDEN_NAME_CHARS.some((c) => trimmed.includes(c)) || trimmed.startsWith(".")) return "forbidden";
   const lower = trimmed.toLowerCase();
