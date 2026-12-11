@@ -3,7 +3,7 @@ import { readConfig } from "./config";
 
 describe("readConfig", () => {
   it("uses the defaults when nothing is set", () => {
-    expect(readConfig({})).toEqual({ projectsDir: "./projects", maxPhotos: 100, maxPhotoMb: 10 });
+    expect(readConfig({})).toEqual({ projectsDir: "./projects", maxPhotos: 100, maxPhotoMb: 10, allowPrototype: false });
   });
 
   it("reads PROJECTS_DIR and MAX_PHOTOS from the environment", () => {
@@ -11,6 +11,7 @@ describe("readConfig", () => {
       projectsDir: "/data/projects",
       maxPhotos: 25,
       maxPhotoMb: 10,
+      allowPrototype: false,
     });
   });
 
@@ -27,5 +28,12 @@ describe("readConfig", () => {
     expect(readConfig({ MAX_PHOTO_MB: "abc" }).maxPhotoMb).toBe(10);
     expect(readConfig({ MAX_PHOTO_MB: "0" }).maxPhotoMb).toBe(10);
     expect(readConfig({ MAX_PHOTO_MB: "-3" }).maxPhotoMb).toBe(10);
+  });
+
+  it("reads ALLOW_PROTOTYPE, and keeps /prototype closed in production when it's missing or unclear", () => {
+    expect(readConfig({ ALLOW_PROTOTYPE: "true" }).allowPrototype).toBe(true);
+    expect(readConfig({ ALLOW_PROTOTYPE: " 1 " }).allowPrototype).toBe(true);
+    expect(readConfig({ ALLOW_PROTOTYPE: "false" }).allowPrototype).toBe(false);
+    expect(readConfig({ ALLOW_PROTOTYPE: "maybe" }).allowPrototype).toBe(false);
   });
 });
