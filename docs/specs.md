@@ -1,6 +1,6 @@
 # Specs — Photo Collage Maker
 
-Source: [briefing.md](briefing.md), plus the answers given during step 2 (marked *(answer)*).
+Source: [briefing.md](briefing.md), plus the answers given during step 2 (marked *(answer)*). The hosted mode (M80–M101) comes from [features/hosted_app_v1_briefing.md](features/hosted_app_v1_briefing.md).
 
 ## 1. Goal
 
@@ -8,6 +8,7 @@ Source: [briefing.md](briefing.md), plus the answers given during step 2 (marked
 - The app chooses the layout and the order (by default loosely following file names, M31, M59): photos sit side by side in frames of mixed sizes, close to their own proportions, with a little cropping and an organic look (no visible grid).
 - The result is exported as one full-size JPG, ready for print (e.g. a 64 × 48 cm puzzle at 300 dpi).
 - User: one person, using the app locally for personal projects.
+- Hosted mode: the same app can also run online, open to anyone who has its address: one visitor starts a collage, uploads photos, arranges, exports the JPG and leaves; everything is deleted 4 hours later (M80–M101).
 
 ## 2. Principles
 
@@ -23,6 +24,10 @@ Source: [briefing.md](briefing.md), plus the answers given during step 2 (marked
 - **Preview = export**: the layout is stored as fractions of the canvas (not pixels), so the on-screen preview and the full-size export draw exactly the same thing, crops included.
 - **Files, not a database**: everything is saved as files under `/projects/`, one folder per project, plus one shared presets file. All file access goes through one storage layer, so it can move to cloud storage later.
 - **Runs locally, stays hostable**: nothing may depend on the app running on the user's own machine (e.g. no "open in Finder").
+- **Two app modes, one code base**: one setting in the environment configuration (`APP_MODE`) picks the mode. `local` (default, also when missing or unknown) is the app as described everywhere else in this spec. `hosted_single_session` is the hosted mode: one collage per session, sessions deleted after a few hours (M80–M101). The layout engine, import, export and the collage view are the same in both. *(answer)*
+- **The address is the key** (hosted mode): a session's address can't be guessed, and anyone who has it sees its photos. It must never leak: not to other sites (no referrer), not to the analytics, not to the logs.
+- **Switched off means refused** (hosted mode): a feature that is off in a mode is refused by the server, not only hidden in the interface.
+- **Deleted means deleted** (hosted mode): a session's photos are kept nowhere else (no backups, no snapshots), so the deletion promise holds.
 - **Autosave**: every change is saved immediately. There is no Save button.
 - **Limits in configuration**: the max number of photos per project (100), the max size of one photo (10 MB), the max pixels of one photo (100 MP), the max size of the export (43 MP), the max MB per project (1,500 MB) and the min free disk (1,000 MB) are set in the environment configuration, not in the code.
 - **Protected server**: nothing the user types or drops can make the server run out of memory or disk: sizes, DPI, photos, uploads, names and exports all have limits, checked on the server, never only in the browser. *(answer)*
@@ -115,6 +120,28 @@ Source: [briefing.md](briefing.md), plus the answers given during step 2 (marked
 | M75 | Disk-space guard | Import and export are refused when the disk holding `PROJECTS_DIR` has less than 1,000 MB free (configurable, `MIN_FREE_DISK_MB`): "Not enough disk space. Free some space and try again." Nothing is written. *(answer)* |
 | M76 | Project storage limit | A project's photos and exports take at most 1,500 MB (configurable, `MAX_PROJECT_MB`). A drop that would go over is refused as a whole, like M24: "Only 120 MB left in this project (limit 1,500 MB). This drop is 300 MB." An export that would go over is refused: "This project is full (limit 1,500 MB). Delete photos or old exports." *(answer)* |
 | M77 | One import at a time | Only one import is prepared at a time on the server, across all projects (HEIC conversion and thumbnails are CPU heavy). A second one waits: the left pane shows "Waiting for another import…", then the usual progress (M22). *(answer)* |
+| M80 | App mode | `APP_MODE` in the environment configuration: `local` (default, also when missing or unknown) or `hosted_single_session`. `local` changes nothing to the app. M81–M101 apply only to `hosted_single_session`. *(answer)* |
+| M81 | Start page | `/` shows the start page: the app's name, one line on what it does, "Your photos are deleted 4 hours after you start." and a [Start a collage] button. Opening the page creates nothing, so bots and link previews don't start sessions. No demo code. *(answer)* |
+| M82 | Start a session | [Start a collage] creates a session with a random, unguessable ID (128 bits) and its collage with the default settings: "Puzzle landscape" 64 × 48 cm, 300 dpi, Pinwheel, by file name (M9, M58, M59). The browser then goes to the session's address `/s/<sessionId>`. *(answer)* |
+| M83 | Session cap | At most 20 sessions are alive at the same time (configurable, `MAX_SESSIONS`). Over the cap, or when the disk-space guard trips (M75), [Start a collage] creates nothing and the start page shows "The site is busy. Try again later." No limit per IP address. *(answer)* |
+| M84 | Session address | `/s/<sessionId>` is the project screen of that session's collage. It can be bookmarked and opened again, in any browser or device, until the session is deleted. The address is the only key: no account, no cookie needed. |
+| M85 | Link notice | The project screen shows "Anyone with this link can see your photos. Don't share it." |
+| M86 | Session lifetime | A session and all its files are deleted 4 hours after it was created (configurable, `SESSION_HOURS`). The creation time is stored in the session. From that moment, every page, route and action treats the session as gone, even if its files are still on disk. *(answer)* |
+| M87 | Cleanup | The server deletes the folders of expired sessions every 15 minutes, and once when it starts (sessions that expired while it was down). No cron job. |
+| M88 | Time left | The top bar shows the time left, e.g. "Deleted in 3 h 20 min", where the local mode has "← Projects" and the name. In the last 30 minutes it turns amber and adds "Export your collage before it's deleted." *(answer)* |
+| M89 | Delete now | A [Delete now] button next to the time left asks "Delete your collage and photos now? This can't be undone." [Delete] [Cancel]. [Delete] deletes the session and all its files at once and opens the start page with "Your collage and photos were deleted." *(answer)* |
+| M90 | Gone page | An address `/s/<sessionId>` whose session is expired, deleted or never existed shows "This collage doesn't exist or was deleted. Collages are deleted 4 hours after they're started." with a [Start a new collage] button (to the start page). One message for all cases (HTTP 404). *(answer)* |
+| M91 | Local features off | The home screen (project list, M1, M54) and `/projects/...` answer "not found". Creating, renaming and deleting a project (M2, M4, M6) are not offered and are refused by the server. |
+| M92 | Built-in presets only | The preset picker lists the two puzzle presets (M9), read-only: no [+], no bin, no "Save current size as preset…", no "Restore default presets". Saving or deleting a preset is refused by the server. No presets file is shared between sessions. |
+| M93 | No project name | The Settings section has no Name field; the top bar shows no name and no "← Projects". *(answer)* |
+| M94 | Latest export only | A new export replaces the session's previous one, to save disk; the status bar and the toast show it as in the local mode (M50, M51). |
+| M95 | Session-scoped access | Every page, route, server action and image address takes the session from the address and works only if that session exists and isn't expired; nothing can reach a file outside that session's folder (extends M74). |
+| M96 | Limits per session | The project limits apply per session: photos (M24), photo size and pixels (M18b, M70), export size and DPI (M68, M69), upload cap (M71), storage (M76). The queues (M72, M77) and the disk-space guard (M75) are shared by all sessions. |
+| M97 | Legal page | `/legal`, "Legal notice and privacy", linked in the footer of every screen, translated like every text (M53). It says: who runs the site and how to contact them; free demo, as is, no guarantee; only upload photos you may use, nothing illegal; deleted 4 hours after you start, nothing can be recovered; anyone with the link sees the photos; no backups, keep your own copies; no liability as far as the law allows; report illegal content by mail with the collage's link; what is stored and for how long, and the analytics (no cookies, no personal data); Belgian law applies. *(answer)* |
+| M98 | Contact address | The contact address (`CONTACT_EMAIL`, e.g. the alias `photo-collage@supertoaster.be`) shows in the footer and on the legal page as a normal `mailto:` link. It is never written as such in the page's HTML: the browser puts it together, so spam bots that don't run scripts never see it. Empty: not shown. |
+| M99 | Analytics | Self-hosted Umami, in the hosted mode only and only when its script address and site ID are set in the environment configuration. No cookies, no personal data. |
+| M100 | What analytics sees | Page views of the start page, and of session pages sent as `/s/[session]`, never the real address. Events: session created, photos imported (count only), Rearrange, export done, Delete now. Never a session ID, file name, photo or anything the user typed. |
+| M101 | Address never leaks | Pages tell the browser to send no referrer, so the session address never reaches another site. The app's logs never hold a session ID. |
 
 ### Should
 
@@ -314,6 +341,143 @@ Used in two places: "New collage" (as a dialog) and the "Settings" section of th
 - Export: button → progress bar → back to [Export]; toast "Exported exported_2026-12-10_14-32.jpg" [Download] for ~10 s (M50).
 - Saved: "Saved" in the status bar after each change (M46).
 
+### Start page (hosted mode)
+
+```
+┌──────────────────────────────────────────┐
+│  Photo Collage Maker                     │
+├──────────────────────────────────────────┤
+│                                          │
+│   Turn your photos into one collage,     │
+│   ready to print.                        │
+│   Your photos are deleted 4 hours        │
+│   after you start.                       │
+│                                          │
+│           [Start a collage]              │
+│                                          │
+├──────────────────────────────────────────┤
+│ Legal · contact     v0.1.42  [English ▾] │
+└──────────────────────────────────────────┘
+```
+
+#### Content
+
+- Title "Photo Collage Maker", one line on what the app does, the 4-hour notice (M81).
+- Footer: link to the legal page (M97), contact address (M98), app version (M67), language dropdown (M66).
+
+#### Actions
+
+- **[Start a collage]** (click) → creates a session and opens `/s/<sessionId>` (M82); refused when the site is full (M83).
+- **Legal notice** (click) → opens `/legal` (M97).
+- **Contact address** (click) → opens the mail app (M98).
+- **Language dropdown** (select) → switches the interface language and remembers it (M66).
+
+#### States and messages
+
+- Site full or disk low: "The site is busy. Try again later." under the button (M83).
+- After [Delete now]: "Your collage and photos were deleted." (M89).
+
+### Project screen (hosted mode)
+
+The project screen above, with these differences:
+
+```
+┌────────────────────────────────────────────────────────────────────────────────────┐
+│ Deleted in 3 h 20 min [Delete now]  64×48 cm · 300 dpi  [Rearrange] [Export]       │
+├────────────────────────────────────────────────────────────────────────────────────┤
+│ Anyone with this link can see your photos. Don't share it.                         │
+├────────────────────┬───────────────────────────────────────────────────────────────┤
+│ ▸ Settings         │                                                               │
+│ Photos  42 / 100   │            (left pane and work area as in local mode)         │
+│ ...                │                                                               │
+├────────────────────┴───────────────────────────────────────────────────────────────┤
+│ Saved · last export: exported_…jpg   Legal notice · contact   v0.1.42  [English ▾] │
+└────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### Content
+
+- **Top bar**: the time left (M88) and [Delete now] (M89) replace "← Projects" and the name (M93); the rest as in local mode.
+- **Link notice** under the top bar (M85).
+- **Settings section**: no Name field (M93); the preset picker holds the two puzzle presets, read-only (M92).
+- **Status bar**: as in local mode, plus the legal page link (M97) and the contact address (M98).
+
+#### Actions
+
+- **[Delete now]** (click) → confirmation dialog (M89):
+  - **[Delete]** → deletes the session and its files, opens the start page with "Your collage and photos were deleted."
+  - **[Cancel]** → closes the dialog.
+- **Legal notice** (click) → opens `/legal` (M97).
+- **Contact address** (click) → opens the mail app (M98).
+- Every other action as in local mode, except the preset [+], bin, "Save current size as preset…" and "Restore default presets", which aren't there (M92).
+
+#### States and messages
+
+- Time left: "Deleted in 3 h 20 min"; in the last 30 minutes amber, with "Export your collage before it's deleted." (M88).
+- Delete confirmation: "Delete your collage and photos now? This can't be undone." [Delete] [Cancel] (M89).
+- Session expires while the page is open: the next action or reload shows the gone page (M86, M90).
+
+### Gone page (hosted mode)
+
+```
+┌──────────────────────────────────────────┐
+│  Photo Collage Maker                     │
+├──────────────────────────────────────────┤
+│                                          │
+│   This collage doesn't exist or was      │
+│   deleted. Collages are deleted 4 hours  │
+│   after they're started.                 │
+│                                          │
+│          [Start a new collage]           │
+│                                          │
+├──────────────────────────────────────────┤
+│ Legal · contact     v0.1.42  [English ▾] │
+└──────────────────────────────────────────┘
+```
+
+#### Content
+
+- The message (M90) and the footer of the start page.
+
+#### Actions
+
+- **[Start a new collage]** (click) → opens the start page (M90).
+- **Legal notice**, **contact address**, **language dropdown** → as on the start page.
+
+#### States and messages
+
+- One message for an expired, deleted or unknown session (M90).
+
+### Legal page (hosted mode)
+
+```
+┌──────────────────────────────────────────┐
+│  Photo Collage Maker                     │
+├──────────────────────────────────────────┤
+│  Legal notice and privacy                │
+│  Who runs this site · Free demo, as is · │
+│  Your photos · Deleted after 4 hours ·   │
+│  The link is the key · No backups ·      │
+│  Liability · Analytics · Reports · Law   │
+├──────────────────────────────────────────┤
+│ Legal · contact     v0.1.42  [English ▾] │
+└──────────────────────────────────────────┘
+```
+
+#### Content
+
+- The texts listed in M97, with the contact address (M98).
+
+#### Actions
+
+- **Contact address** (click) → opens the mail app (M98).
+- **Language dropdown** (select) → as everywhere (M66).
+- The browser's back button returns to the page before; the page has no other button.
+
+#### States and messages
+
+- No contact address set: the contact lines are left out (M98).
+
 ## 5. Data
 
 All data lives under `/projects/`:
@@ -327,6 +491,11 @@ All data lives under `/projects/`:
   - `exports/`: `exported_[date]_[time].jpg` files.
 - The layout before the last Rearrange (for Undo rearrange): in memory only, not stored.
 - The chosen language: a `locale` cookie in the browser (`en`, `fr` or `nl`), not in the project files (M66).
+- Hosted mode (M80): `sessions/` instead of `/projects/`:
+  - `sessions/[sessionId]/`: one session's collage: `session.json` (creation time), `settings.json`, `layout.json`, `sources/`, `thumbnails/`, `exports/` (the latest export only, M94).
+  - No `presets.json`: the two puzzle presets are built in (M92).
+  - `sessions/` is left out of backups and snapshots (M86).
+- Environment configuration for the hosted mode: `APP_MODE`, `SESSION_HOURS` (4), `MAX_SESSIONS` (20), `CONTACT_EMAIL`, the Umami script address and site ID; the limits of the local mode apply too.
 
 ## 6. Limits and edge cases
 
@@ -377,8 +546,18 @@ All data lives under `/projects/`:
 - Same ratio (M14, M14b): two sizes have the same ratio when their width ÷ height differ by at most 0.5%, so the rounding of a unit switch (whole px, 0.01 cm) never asks (Task 22).
 - Renaming in the Settings section moves the page to the new address; "Saved" and the open Settings section stay (Task 22).
 
+- Hosted mode, start (M82, M83): sessions are counted as alive until their `SESSION_HOURS` are up, whether or not the cleanup has run yet.
+- Hosted mode, expiry during work: an import or export already running when the session expires may finish, but its result is deleted with the session; the page then shows the gone page.
+- Hosted mode, time left (M88): rounded down to the minute, updated while the page is open.
+- Hosted mode, unknown address: a session ID that isn't a well-formed ID is the gone page too (M90), never an error.
+- Hosted mode, language (M66): the `locale` cookie is the only cookie; it is functional, not tracking.
+- Hosted set-up (outside the app, from the briefing): Docker container as a non-root user with only `sessions/` writable, limited to 2 CPUs and 3 GB of memory; image work uses one thread per job; Caddy in front (HTTPS, request body limit, `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`, `frame-ancestors 'none'`) and logging no session IDs; alerts on disk, CPU and RAM; the benchmark run on the VPS before the site opens.
+
 ## 7. Open questions
 
+- 🔲 Umami's address: serve it under the app's own domain (e.g. `/stats/` through Caddy, so the security headers allow it as the site itself), or on its own subdomain (the headers must then allow that address).
+- 🔲 Umami's own Docker limits (Umami and its database also use CPU, RAM and disk on the VPS).
+- ✅ Hosted mode (2026-12-11) → `APP_MODE=hosted_single_session`: no demo code, a start page with [Start a collage], at most 20 sessions, deleted after 4 hours (`SESSION_HOURS`), [Delete now], one gone page, no project name, built-in presets only, latest export only, one legal and privacy page, Umami without the session ID (M80–M101).
 - ✅ More protection (2026-12-11) → safe file names in routes, disk-space guard, 1,500 MB per project, one import at a time (M74–M77); the optional password and sign-in attempts were dropped from this round (see [briefing_future_features.md](briefing_future_features.md), authentication).
 - ✅ Limits and protection (2026-12-11) → export max 43 MP (64 × 48 cm at 300 dpi) and 65,000 px a side, DPI 72–300, photos max 100 MP, upload cap, one export at a time, names max 100 characters, all checked on the server (M68–M73).
 - ✅ Library vs collage (feedback round, 2026-12-10) → the collage is a selection from the library; imports ask before adding; × on a collage photo only removes it from the collage (M29–M31, M38, M60, M62–M65).
