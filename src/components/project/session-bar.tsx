@@ -26,9 +26,8 @@ import { useProjectStore, useProjectStoreApi } from "./project-store-provider";
 export type SessionTimes = { expiresAt: number; renderedAt: number };
 
 /**
- * Hosted mode, in the top bar where the local mode has "← Projects" and the name (spec M88, M89,
- * M93): the time left, [Delete now], and the refresh that shows the gone page once the session
- * is gone (M86, M90).
+ * Hosted mode, in the top bar after the size summary (spec M88, M89, M93): the time left,
+ * [Delete now], and the refresh that shows the gone page once the session is gone (M86, M90).
  */
 export function SessionBar({ times }: { times: SessionTimes }) {
   return (

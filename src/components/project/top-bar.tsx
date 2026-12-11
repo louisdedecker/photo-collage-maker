@@ -14,8 +14,8 @@ import { UndoRearrangeButton } from "./undo-rearrange-button";
 type TopBarProps = {
   name: string;
   /**
-   * Hosted mode: the session's times. The time left and [Delete now] take the place of "← Projects"
-   * and the name (M88, M89, M93); the session ID is never shown.
+   * Hosted mode: the session's times. No "← Projects" and no name; the time left and [Delete now]
+   * come after the size summary (M88, M89, M93); the session ID is never shown.
    */
   session?: SessionTimes;
   /** The export size for the summary "64×48 cm · 300 dpi" (S3). */
@@ -40,9 +40,7 @@ export function TopBar({ name, session, size, photosUsed, hasLayout, sizeProblem
   return (
     <header className="flex items-center gap-3 border-b px-3 py-2">
       <Image src="/logo.png" alt="" width={24} height={24} priority className="shrink-0 rounded-md" />
-      {session ? (
-        <SessionBar times={session} />
-      ) : (
+      {session ? null : (
         <>
           <Link href="/" className={buttonVariants({ variant: "ghost", size: "sm" })}>
             <ArrowLeftIcon aria-hidden />
@@ -61,6 +59,11 @@ export function TopBar({ name, session, size, photosUsed, hasLayout, sizeProblem
           photos: photosUsed,
         })}
       </span>
+      {session ? (
+        <div className="ml-4 flex items-center gap-3">
+          <SessionBar times={session} />
+        </div>
+      ) : null}
       <div className="ml-auto flex items-center gap-2">
         <UndoRearrangeButton />
         <RearrangeButton disabled={!hasLayout} />

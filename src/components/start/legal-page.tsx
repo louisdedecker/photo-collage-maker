@@ -1,6 +1,7 @@
 import { useTranslations } from "next-intl";
 import { ContactLink } from "@/components/contact-link";
 import type { ContactPieces } from "@/lib/contact";
+import { BackLink } from "./back-link";
 import { HostedShell } from "./hosted-shell";
 
 /** The sections of the legal page, in the spec's order (§4 Legal page, M97). */
@@ -46,6 +47,7 @@ export function LegalPage({ sessionHours, contact }: { sessionHours: number; con
   return (
     <HostedShell centred={false}>
       <article className="flex w-full max-w-2xl flex-col gap-6 text-pretty">
+        <BackLink label={t("back")} />
         <h2 className="text-xl font-semibold">{t("title")}</h2>
         {SECTIONS.filter((section) => bodies[section] !== null).map((section) => (
           <section key={section} aria-labelledby={`legal-${section}`} className="flex flex-col gap-1.5">

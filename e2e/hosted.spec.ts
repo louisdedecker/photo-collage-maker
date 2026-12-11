@@ -293,6 +293,13 @@ test("the footer's Legal link opens the legal page; the contact address is a mai
   await expect(page.getByRole("link", { name: HOSTED_CONTACT_EMAIL })).toHaveCount(4);
   await page.screenshot({ path: "test-results/hosted-legal.png", fullPage: true });
 
+  // "← Back" returns to the page the user came from; opened directly, it goes to the start page.
+  await page.getByRole("link", { name: "← Back" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await page.goto("/legal");
+  await page.getByRole("link", { name: "← Back" }).click();
+  await expect(page).toHaveURL(/\/$/);
+
   // The gone page and the project screen have the same footer links.
   await page.goto(`/s/${crypto.randomUUID()}`);
   await expect(page.locator("footer").getByRole("link", { name: "Legal" })).toBeVisible();
@@ -303,6 +310,13 @@ test("the footer's Legal link opens the legal page; the contact address is a mai
   await expect(statusBar.getByRole("link", { name: "Legal" })).toBeVisible();
   await expect(statusBar.getByRole("link", { name: HOSTED_CONTACT_EMAIL })).toBeVisible();
   await page.screenshot({ path: "test-results/hosted-footer.png" });
+
+  // From a collage, "← Back" on the legal page returns to the collage (its address is the only key).
+  const session = page.url();
+  await statusBar.getByRole("link", { name: "Legal" }).click();
+  await expect(page).toHaveURL(/\/legal$/);
+  await page.getByRole("link", { name: "← Back" }).filter({ visible: true }).click();
+  await expect(page).toHaveURL(session);
 });
 
 test("every page tells the browser to send no referrer: the start page, a session, the legal page, the gone page (M101)", async ({
